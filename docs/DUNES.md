@@ -1,0 +1,170 @@
+# وحش الوحل: تطعيس (off-road dunes): design and architecture
+
+First draft, 24 December 2026. Lives in [`dunes/`](../dunes) beside the motocross game and shares its physics library. Nothing here changes the motocross game.
+
+![The cars, all drawn in code](img/dunes-cars.png)
+![One car before upgrades, part-built and fully built](img/dunes-upgrades.png)
+![Riding by day in the Riyadh red sands and by night on the red dune](img/dunes-play.png)
+
+## The game in one paragraph
+
+Side view, played sideways (landscape) on a phone. You drive a cartoon 4x4 up and over desert dunes (تطعيس): long climbs, a rounded crest, a steep slip face down the other side. Coins on the slopes and in the air pay for a garage where turbo, suspension, lift arms (مقصات) and tyres change both how the car drives and how it looks. Four maps inspired by Gulf dune areas, each with a day run, a night run with headlights, and an endless run that gets harder with distance. No ads.
+
+## Principles
+
+- **Every upgrade is felt on the next run and seen at once.** A bigger tyre is drawn bigger, a lift raises the body, a turbo adds a scoop, then a snorkel, then a light bar. A test proves that upgrades make the car faster and that the last dune needs one.
+- **Original art, no brands.** Cars are drawn in code. Names use Gulf folk type words with invented names (see Names).
+- **Logic apart from drawing.** The simulation has no DOM and no drawing, so the same code runs in Node tests and later on a server for multiplayer.
+- **Landscape only.** If the phone is upright, the whole game is turned sideways in code, so it also works inside apps that don't rotate.
+
+## Files
+
+| File | What it holds |
+| --- | --- |
+| `dunes/index.html` | Screens and styles |
+| `dunes/src/app.js` | Screens, landscape layout, touch and keys, saving, garage, sound, main loop |
+| `dunes/src/data/cars.js` | `CARS`: every car's size, mass, power, grip, suspension and colours |
+| `dunes/src/data/upgrades.js` | `UPGRADES`, prices, and `computeStats(car, levels)`, the one place that turns a car and its upgrades into physics numbers |
+| `dunes/src/data/maps.js` | `MAPS`: dune sizes, slopes, sand softness, colours, rewards, the final climb |
+| `dunes/src/core/terrain.js` | `makeCourse(map, mode)`: the course as a height list, coins and flags, from a seed |
+| `dunes/src/core/sim.js` | `createSim(...)`: planck.js world, car, engine, sand drag, flips, coins, flags, finish |
+| `dunes/src/render/car.js` | `drawCar`: body styles, wheels, arms, springs, upgrade parts, driver |
+| `dunes/src/render/scene.js` | Sky, far dunes, sand, coins, flags, sand spray, night and headlights, camera |
+| `dunes/tests/` | Node tests: upgrades, names, fixed courses, an automatic driver on the maps |
+| `../planck.min.js` | planck.js 1.3.0 (Box2D in JavaScript, MIT), shared with the motocross game |
+
+No build step. Scripts load in this order and share one global, `DUNES`:
+
+```
+planck.min.js → data/* → core/terrain.js → core/sim.js → render/* → app.js
+```
+
+## Architecture
+
+```
+            data (cars, upgrades, maps)
+                      │  computeStats()
+                      ▼
+  input ──► core/sim.js ◄── core/terrain.js (course from a seed)
+ (4 bools     │ fixed 1/120 s steps
+  per step)   ▼
+           state()  ──►  render/scene.js + render/car.js  ──► canvas
+           events() ──►  app.js (sound, toasts, coins, saving, end screen)
+```
+
+- `core` never reads the screen, the clock or `Math.random`. Given the same course, stats and inputs it produces the same run. That is what a replay, a ghost or a server needs.
+- `render` reads `state()` only. Particles (sand spray, smoke) are drawing-only and may use random numbers.
+- `app` owns everything about the device: screens, layout, touch, sound and saving.
+
+## Data model
+
+**Car** (`cars.js`): `id`, `name`, `style` (body drawing: `pickup`, `short`, `suv`, `long`, `wide`), `price`, `body` (length, height, wheelbase, wheel radius, lift in metres), `mass` (kg), `torque` (N·m at the wheels), `vmax` (m/s), `grip`, `air` (tilt strength), `susp` (spring Hz, damping, travel), `look` (colours). A car is one object; adding the remaining 13 cars of the planned 20 is data only.
+
+**Upgrade** (`upgrades.js`): `id`, Arabic `name`, short `what`, `price` per level (5 levels). Price is multiplied by `1 + carPrice / 4000`.
+
+| Upgrade | Per level | Seen on the car |
+| --- | --- | --- |
+| تيربو (turbo) | +16% torque, +6% top speed | Hood scoop (1), snorkel (3), roof light bar and longer headlight beam (5), smoke and whistle when on the gas |
+| مساعدات (suspension) | Softer springs, more damping, more travel, +9% tilt control, slight flotation | Spring colour goes grey, blue, green, yellow, orange, red |
+| مقصات (lift arms) | Body 8.5 cm higher, 5 cm more travel each way | Body rises, longer arms show under it |
+| كفرات (tyres) | 7.5% bigger, +5% grip, less sand drag; re-geared so pulling power stays | Bigger tyres with more, deeper knobs |
+
+`computeStats(car, levels)` returns the numbers the simulation uses. The garage bars (قوة، سرعة، مسكة، رفعة، ثبات) come from the same numbers, on fixed ranges so cars compare honestly.
+
+**Map** (`maps.js`): `id`, `name`, `place`, `seed`, number of `dunes`, height range `h`, windward `slope` at the start and end (degrees), `lee` slope, `gap` between dunes, flag spacing `cpEvery`, sand softness `soft`, sand friction `sandGrip`, `reward`, star `time`, optional `finale` (one giant climb), and colours for sand and for day and night sky.
+
+## Physics
+
+- Metres, seconds, y up. Gravity 12.5 m/s² (a little more than Earth for snappier jumps). Fixed step 1/120 s.
+- The ground is a height list, one point every 0.5 m, built into 80 m chain pieces. The endless road builds ahead and deletes pieces far behind.
+- A dune is a flat gap, a cosine climb whose steepest point matches the map's slope, a short crest, and a steeper slip face down.
+- The car is a box body, a roof sensor, and two wheels on spring joints with limits (Box2D `WheelJoint`). Both wheels are driven: four-wheel drive, drawn as two wheels.
+- Soft sand drags each wheel that touches it; flotation from tyres and suspension reduces the drag.
+- Leaning (back, forward) is strong in the air and weak on the ground.
+- A flip is the roof touching sand, or lying upside down for 0.6 s. Seven seconds without progress counts as stuck (the dune is too steep for this car).
+
+## Maps
+
+| Map | Inspired by | Dunes | Steepest climb | What it asks |
+| --- | --- | --- | --- | --- |
+| رمال الرياض الحمرا | Red sands near Riyadh, Saudi Arabia | 10, 3 to 9 m | 24° | Learning; the starter car finishes |
+| التل الأحمر | Big Red, UAE | 12, 6 to 16 m | 30° | Speed and landings |
+| رمال وهيبة | Wahiba Sands, Oman | 14, 8 to 22 m | 35°, softest sand | Momentum; tyres help |
+| تل مرعب | Tal Moreeb, Liwa, UAE | 8 dunes, then one 90 m climb at 37° | 37° | The final climb needs at least turbo level 2 |
+
+Each has day and night. Shapes are made up from a seed; only the colours and the idea come from the real places.
+
+## Modes and coins
+
+- **Level (day or night)**: reach the checkered flag. Stars: finish, beat the target time, no flips. A flip returns you to the last flag. First finish pays the map's reward (night x1.5), later finishes 30%.
+- **تطعيس حر (endless)**: dunes get taller and steeper with distance. A flip or getting stuck ends the run. One coin per 50 m on top of what you collect. Best distance saved per map.
+- Coins you collect are kept even if you quit mid-run.
+- The draft starts you with 250 coins so the first upgrade is one tap away.
+
+## Controls and screen
+
+- Landscape only. Right side: gas (largest), brake that becomes reverse when stopped. Left side: lean back, lean forward. Keyboard: arrows or WASD, `R` restarts, `Esc` pauses.
+- If the phone is held upright, the game draws itself turned 90° so it appears sideways when the phone is turned. Installed as a web app (`manifest.json`), it locks to landscape. The full-screen button also asks the browser to lock landscape where allowed (Android Chrome).
+- Drawing resolution drops a step if frames run long.
+
+## Saving
+
+`localStorage.dunebash`, one JSON object, separate from the motocross save.
+
+| Key | Content |
+| --- | --- |
+| `v` | Save version (1) |
+| `c` | Coins |
+| `car` | Chosen car |
+| `own` | Owned cars |
+| `up` | Upgrade levels per car: `{turbo, susp, arms, wheels}` |
+| `lv` | Per map and time of day (`riyadh-d`, `riyadh-n`): `m` stars as bits, `t` best time |
+| `en` | Best endless distance per map |
+| `snd` | Sound on or off |
+
+## Ready for multiplayer later
+
+- Courses come from a seed, so every player gets the same dunes with no download.
+- The simulation is deterministic for one machine and one build: same inputs, same run. A race can be checked by replaying inputs (4 bits per step).
+- Plan for racing: each player simulates their own car locally; others are shown from snapshots of `state()` (position, angle, wheels) sent a few times a second, as the motocross game already does with ghosts. Cars do not collide, so there is no need for lockstep physics.
+- Cross-device exact replay would need fixed-point or a native core; ghosts and live racing don't.
+
+## Technology: why the browser for now, and the native question
+
+The draft extends the existing web setup: no build, plays in any phone browser today, and wraps into an Android app later (Capacitor or a Trusted Web Activity) without rewriting.
+
+| Option | For | Against |
+| --- | --- | --- |
+| Web (this draft) + Capacitor wrapper | Same code as the motocross game, instant preview on a phone, tests in Node | Physics speed on cheap phones, store wrapper to maintain |
+| Godot 4 (GDScript or C#) | Real engine, good 2D physics, exports to Android and iOS, free | Rewrite of the game logic; Box2D-style feel must be tuned again |
+| Rust core + thin native UIs | Matches your plan for the motocross core; exact replays; shareable server code | Most work before anything is playable |
+
+Suggestion: keep the web version as the place where the game is designed and tuned, and choose the native route together with the motocross game so both share it. The split above (data, core, render, app) carries over to any of the three.
+
+## Names
+
+Following the nickname research (24 Dec 2026): most off-road models have no folk nickname in the Gulf, and the well-sourced folk words still point to a specific model. So each car uses a Gulf type word with an invented name: شاص الصقر, ربع الرمال, جيب الغزال, ونيت العنيد, جيب الذيب, جيب الطويل, العريض. Names of real people and brand-derived words (such as جمس) are avoided. All are marked `nameStatus: 'draft'` until someone from the Gulf reviews them. A test fails if a car name contains a brand word.
+
+## Testing
+
+`npm run dunes` (also on GitHub with the rest of CI), no browser needed:
+
+- every upgrade level improves its number and costs more;
+- car ids are unique, one car is free, no name contains a brand word;
+- each map's course is identical every time;
+- an automatic driver finishes the first map with the starter car;
+- on Tal Moreeb the starter car is stopped by the final climb and turbo level 2 gets up it;
+- a fully upgraded car is faster than the stock one;
+- the endless road keeps growing past 1500 m with a bounded amount of ground in memory.
+
+Not yet tested: a real phone, touch in a real browser, and real players. The screens were checked by drawing frames in Node and by clicking through every screen in a simulated page.
+
+## Open questions
+
+1. **Name of the game.** «وحش الوحل: تطعيس» is a working title. A separate name (for example «وحش الرمل») may sell better in the Gulf.
+2. **Car list.** 7 of the planned 20 cars are in. Which body types and how many pickups versus SUVs?
+3. **Gulf review of names**, and of words in the interface (the draft mixes Gulf words like تطعيس with Levantine phrases).
+4. **Economy.** Coins per run and upgrade prices are first guesses. One full car costs about 11,000 coins.
+5. **Flip penalty.** Levels send you back to the last flag; endless ends the run. Should endless keep three lives like the motocross game?
+6. **Native route** (table above), shared with the motocross game.
+7. **Multiplayer shape**: ghost races (no server) first, or live races?
