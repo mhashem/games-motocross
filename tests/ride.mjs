@@ -1,0 +1,38 @@
+// Rides the tracks and fails if one cannot be finished.
+//   node tests/ride.mjs levels   [--shard 1/5] [--bikes 0,1,2] [--seeds 2] [--only 1-10] [--json file]
+//   node tests/ride.mjs mountain | endless | extra
+import { writeFileSync } from 'node:fs';
+import { serve, launch, open } from './lib.mjs';
+const [mode = 'levels', ...rest] = process.argv.slice(2), arg = (k, d) => { const i = rest.indexOf('--' + k); return i < 0 ? d : rest[i + 1]; };
+const [sh, of] = arg('shard', '1/1').split('/').map(Number), seeds = +arg('seeds', 2), bikes = arg('bikes', '0,1,2').split(',').map(Number), [from, to] = arg('only', '1-100').split('-').map(Number);
+if (!['levels', 'mountain', 'endless', 'extra'].includes(mode)) { console.error('unknown mode: ' + mode); process.exit(2); }
+const site = await serve(), browser = await launch('chromium'), { page, errors } = await open(browser, site.url, { bot: true, viewport: { width: 500, height: 300 } });
+page.setDefaultTimeout(0);
+let bad = 0; const out = {}, fail = s => { bad++; console.log('FAIL  ' + s); if (process.env.GITHUB_ACTIONS) console.log('::error::' + s); };
+
+if (mode === 'levels') {
+  // every bike must finish at least once, and most tries must succeed
+  for (let i = from - 1; i < to; i++) { if (i % of !== sh - 1) continue; const runs = [];
+    for (const b of bikes) for (let n = 0; n < seeds; n++) runs.push({ b, ...await page.evaluate(([i, b, n]) => { const L = G.LV[i]; G.start({ ...L }, b); return ride({ seed: n * 31 + i * 7 + b + 1, chase: L.chase, cap: 420 }); }, [i, b, n]) });
+    const name = await page.evaluate(i => G.LV[i].n, i), ok = runs.filter(r => r.ok), best = Math.min(...ok.map(r => r.t)); out[i] = { name, runs };
+    console.log(`${String(i + 1).padStart(3)}  ${ok.length}/${runs.length} finished  falls ${runs.map(r => r.falls).join(',')}  best ${best}  ${name}`);
+    for (const b of bikes) if (!ok.some(r => r.b === b)) fail(`level ${i + 1} (${name}): bike ${b} never finished, ${runs.filter(r => r.b === b).map(r => r.at).join(' / ')}`);
+    if (ok.length < runs.length * .6) fail(`level ${i + 1} (${name}): only ${ok.length} of ${runs.length} rides finished`); }
+} else if (mode === 'mountain') {
+  for (let p = 0; p < 8; p++) { if (p % of !== sh - 1) continue; for (const b of bikes) { const r = await page.evaluate(([p, b]) => { G.start(G.MT.level(p), b); return ride({ seed: p * 7 + b + 1, cap: 6000 }); }, [p, b]); console.log(`part ${p + 1}  bike ${b}  ${r.ok ? 'finished' : 'STUCK'}  ${r.t} s  ${r.falls} falls`); if (!r.ok) fail(`mountain part ${p + 1}, bike ${b}: ${r.at}`); } }
+} else if (mode === 'endless') {
+  // two hours of riding in total: distance must keep growing and the world must not pile up
+  for (const b of bikes) for (let n = 0; n < seeds; n++) { const r = await page.evaluate(([b, n]) => { let q = n * 7919 + b * 131 + 11; Math.random = () => (q = (q * 16807) % 2147483647) / 2147483647; G.start({ n: 'e', w: (n * 3 + b) % 8, help: 1, t: 0, endless: 1, seed: n * 77 + b }, b, { k: 'end' }); const L = [], near = new Set(); let last = 0, still = 0; for (let T = 60; T <= 1200; T += 60) { const r = ride({ seed: n * 31 + T + b + 1, cap: T }), m = Math.round(r.x / 50); if (m - last < 5) { still++; near.add(G.E.info().all.filter(o => Math.abs((o.x ?? o.x0) - r.x) < 500).map(o => o.k).join(' ') + ' at ' + r.at + ' ' + JSON.stringify(r.hard)); } L.push(m); last = m; G.setFar(m); } return { L, still, near: [...near].join(' ; '), obs: G.E.info().obs, falls: G.state().falls }; }, [b, n]);
+    console.log(`bike ${b}  ${r.L.join(' ')} m  ${r.falls} falls  ${r.obs} objects`); if (r.still) console.log('        slow near ' + r.near); if (r.still > 3) fail(`endless, bike ${b} seed ${n}: stuck for ${r.still} minutes near ${r.near}`); if (r.obs > 400) fail(`endless: ${r.obs} objects kept`); }
+} else {
+  // a month of daily tracks, and random drawings
+  const days = [...Array(31)].map((_, i) => 20270101 + i);
+  for (const d of days) { const r = await page.evaluate(d => { G.start(G.dayLevel(d), d % 3); return ride({ seed: d % 997, cap: 300 }); }, d); if (!r.ok) fail(`daily ${d}: ${r.at}`); }
+  console.log(`${days.length} daily tracks`); let done = 0; const N = 40;
+  for (let n = 0; n < N; n++) { const r = await page.evaluate(n => { let q = n * 7919 + 3; const R = () => (q = (q * 16807) % 2147483647) / 2147483647, h = []; let v = 24; for (let i = 0; i < 150; i++) { v = Math.max(3, Math.min(60, v + (R() - .5) * 9)); h.push(Math.round(v)); } const s = []; for (let i = 0; i < 6; i++) s.push(['mwblrc'[R() * 6 | 0], 14 + i * 21 + (R() * 6 | 0)]); const T = { w: n % 8, h, s }; if (JSON.stringify(G.trackDec(G.trackEnc(T))) !== JSON.stringify(T)) throw Error('track code changed the drawing'); G.start(G.trackLevel(T), n % 3); return ride({ seed: n + 1, cap: 300 }); }, n); done += r.ok; if (!r.ok) console.log(`drawing ${n}: ${r.at}`); }
+  // a drawing can be anything, so a few impossible ones are normal: the author has to finish it before sending it
+  console.log(`${done}/${N} random drawings finished`); if (done < N * .85) fail(`only ${done} of ${N} random drawings can be finished`);
+}
+for (const e of errors) fail('page error: ' + e);
+if (arg('json')) writeFileSync(arg('json'), JSON.stringify(out));
+await browser.close(); site.close(); console.log(bad ? `${bad} problems` : 'all good'); process.exit(bad ? 1 : 0);

@@ -1,0 +1,17 @@
+{
+  "name": "mud-beast",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run check && npm run ui && npm run ride",
+    "check": "node --test tests/data.test.mjs",
+    "ui": "node tests/ui.mjs",
+    "ride": "node tests/ride.mjs levels",
+    "ride:mountain": "node tests/ride.mjs mountain",
+    "ride:endless": "node tests/ride.mjs endless",
+    "ride:extra": "node tests/ride.mjs extra"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

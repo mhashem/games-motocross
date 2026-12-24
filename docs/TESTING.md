@@ -1,0 +1,24 @@
+# Testing
+
+GitHub Actions runs all of this on every push and pull request (`.github/workflows/ci.yml`), and once a week.
+
+| Job | Command | What it proves |
+| --- | --- | --- |
+| Level data | `npm run check` | 100 levels, ten per world; names, target times and piece sizes are valid; no two levels are alike; help only goes down; star gates can be passed; the mountain has not changed under players' feet |
+| Touch tests | `node tests/ui.mjs chromium` (also `webkit`, `firefox`) | Every screen fits four screen sizes, and riding, stars, saving, old saves, codes, drawing, garage, endless and mountain work. WebKit is the engine inside Safari |
+| Levels | `npm run ride` | An automatic rider finishes each of the 100 levels with each of the three bikes |
+| Mountain | `npm run ride:mountain` | It finishes all 80 camps with each bike |
+| Endless | `npm run ride:endless` | Distance keeps growing for 20 minutes a run, and old track is cleared from memory |
+| Daily and drawn tracks | `npm run ride:extra` | A month of daily tracks, and at least 85% of random drawings, can be finished |
+
+## The automatic rider
+
+`tests/bot.js` plays through the same controls as a person, at full computer speed. It picks a new pace after each fall and makes mistakes on purpose, from fixed seeds, so a failure can be repeated. For one level:
+
+```
+node tests/ride.mjs levels --only 44-44 --seeds 5
+```
+
+It shows that a track can be finished and where riders keep falling. It does not show whether a level is fun, or how hard it feels to a person.
+
+When a touch test fails on GitHub, the run page has a picture of the screen under Artifacts.

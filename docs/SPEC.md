@@ -22,28 +22,29 @@ Paints, bought per bike: ناري 150, بحري 150, ليموني 250, بنفس�
 
 ## Levels
 
-A level opens when the previous one is finished; the last three also need a total number of stars. Three stars each: finish, beat the target time, no falls. Stars add up over several runs.
+100 levels: ten worlds of ten, played in this order. A level opens when the previous one is finished, and each world also asks for a number of stars. Three stars each: finish, beat the target time, no falls. Stars add up over several runs. The tenth level of a world is its final one and gives 50 coins the first time.
 
-| # | Name | World | Target | Help | Stars needed |
-| --- | --- | --- | --- | --- | --- |
-| 1 | أول كبسة | الغابة | 19 s | 1 | - |
-| 2 | وحل وضحك | الغابة | 20 s | 0.95 | - |
-| 3 | الجسر | الغابة | 24 s | 0.9 | - |
-| 4 | الدرج | الخريف | 25 s | 0.75 | - |
-| 5 | الميزان | الخريف | 29 s | 0.7 | - |
-| 6 | لا توقف | الخريف | 29 s | 0.65 | - |
-| 7 | المصعد | الغروب | 38 s | 0.55 | - |
-| 8 | حجارة النهر | الغروب | 32 s | 0.5 | - |
-| 9 | راس الجبل | الغروب | 32 s | 0.45 | - |
-| 10 | التلج | التلج | 36 s | 0.35 | 14 |
-| 11 | خبير | التلج | 52 s | 0.25 | 17 |
-| 12 | التحدي الأخير | التلج | 62 s | 0.15 | 20 |
+| World | Levels | Stars to enter | Balance help | What is new |
+| --- | --- | --- | --- | --- |
+| الغابة | 1-10 | 0 | 1 to 0.9 | Hills, logs, mud, water, bridge |
+| الخريف | 11-20 | 12 | 0.88 to 0.76 | Steps, gaps, seesaw, falling planks, crates |
+| الشط | 21-30 | 26 | 0.76 to 0.66 | Springs, sand, stones in water |
+| الصحرا | 31-40 | 41 | 0.66 to 0.56 | Speed pads, long leaps, wind, a storm that chases |
+| الغروب | 41-50 | 57 | 0.56 to 0.48 | Lifts, hammers, spinning drums |
+| المستنقع | 51-60 | 74 | 0.48 to 0.42 | Heavy mud, fans, rain, a flood that chases |
+| التلج | 61-70 | 92 | 0.42 to 0.35 | Ice, an avalanche that chases |
+| المنجم | 71-80 | 110 | 0.35 to 0.28 | Low roofs, elevators, darkness |
+| البركان | 81-90 | 129 | 0.28 to 0.2 | Lava, pulsing fans |
+| القمر | 91-100 | 148 | 0.2 to 0.12 | Low gravity, everything together |
+
+Seven levels have something chasing the rider, and some are dark or rainy. The full list, with each track and target time, is in [`levels.js`](../levels.js). A level says what is new in it on its card and at the start.
 
 ## Endless road
 
 - Three helmets. A crash costs one; being rescued when stuck does not. The run ends at zero.
 - Every 1000 m gives a helmet back, up to three.
 - Difficulty is `metres / 2400`, up to 1.3. Balance help falls from 1 to 0.12.
+- Uses the special parts too (springs, fans, hammers and the rest).
 - Four pieces are added at a time, each followed by a flag. Night comes and goes every 1500 m.
 - Some coins are worth 5; the chance rises with distance to 30%.
 - The best distance is saved and marked on the road with a flag.
@@ -59,6 +60,7 @@ A level opens when the previous one is finished; the last three also need a tota
 
 - A coin gives 1 or 5; a full flip landed upright gives 5.
 - A fall is any of: helmet hits the ground, dropping into a pit or deep water, or lying over for 0.8 s.
+- Being caught by whatever chases you is also a fall.
 - Seven seconds of gas without progress puts the bike back at the last flag.
 - Mud slows the bike by up to 20%; water washes it off.
 
@@ -84,11 +86,28 @@ Pieces are separated by `|`; numbers follow the name. Lengths are in steps of 14
 | `coins` | count | `loose` | `tyre` or `crate`, count |
 | `cp` (flag) | none | | |
 
+Special parts, in `parts.js`:
+
+| Piece | Numbers | What it does |
+| --- | --- | --- |
+| `sand` | length, height | Slows the bike |
+| `ice` | length, rise | Very little grip |
+| `boost` | none | Pushes the bike to 14.6 m/s |
+| `leap` | width | Speed pad, then a wide gap |
+| `spring` | height | Throws the bike up to a ledge |
+| `wind` | length, force | Pushes back |
+| `fan` | width, pulse | Pit crossed on rising air; with pulse 1 it stops and starts |
+| `tunnel` | length | Low roof: a jump or a wheelie hits it |
+| `hammer` | count | Swinging weight to pass at the right moment |
+| `drum` | count | Rollers turning against you |
+| `elevator` | height | Platform up to a higher road |
+
+In a level, `/` is short for a flag.
+
 ## Test status
 
-- The automatic rider finished all 12 levels and all 8 mountain parts with each of the three bikes.
-- Screens were walked through by simulated touch at 390x844, 844x390 and 320x568 in Chromium, with no page errors.
-- Not tested: a real phone, Safari.
+- Everything below runs on GitHub for every push: see [TESTING.md](TESTING.md).
+- Not tested: a real phone, and real players. The automatic rider balances better than most people.
 
 ## Open work
 

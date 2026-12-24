@@ -6,6 +6,7 @@ A static page with no build step, server, account or runtime dependency apart fr
 planck.min.js  physics library        -> planck
 bikes.js       bikes, rider, paint    -> BIKES
 levels.js      tracks as data         -> LEVELS, WORLDS, PIECES, MOUNTAIN
+parts.js       moving track parts     -> makeParts(helpers)
 engine.js      game core              -> makeEngine(api)
 index.html     app: screens, input, sound, saving, codes, modes, main loop
 ```
@@ -29,6 +30,8 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 
 `step()` and `info()` are also returned, for the automatic rider in `tests/`.
 
+`parts.js` holds every special part (springs, fans, hammers and so on). Each has a piece that lays it on the track, a body, a step and a drawing, so a new part is added in one file.
+
 ## The engine calls the app
 
 | Callback | Meaning |
@@ -41,7 +44,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 | `mark()` | Position of the best-distance flag |
 | `ghost()`, `hide()` | Ghost pose to draw; whether to hide the bike |
 | `star(value)`, `finish()`, `fall(soft)` | Coin taken, finish crossed, fall. `soft` is a rescue of a stuck bike, which costs no helmet |
-| `say()`, `crash()`, `thud()`, `splash()` | Message and sound events |
+| `say()`, `crash()`, `thud()`, `splash()`, `boost(up)` | Message and sound events |
 
 ## Main loop
 
@@ -84,16 +87,23 @@ Everything is painted in code; there are no image files. Textures and trees are 
 | `mt` | Mountain: `p` part, `c` camp, `f` falls, `t` time |
 | `y` | Daily track: `d` date, `t` time, `g` ghost |
 | `r`, `k` | Three drawn tracks and the open one |
+| `u`, `v` | Highest level opened by the upgrade; version of the save |
 | `tip`, `q` | Control hints seen; sound off |
 
 New keys need a default in `sv`. Existing keys must keep their meaning.
+
+The first version had 12 levels. A save without `v` is upgraded on load: each old level's result moves to its new number (`OLD` in `index.html`).
 
 ## Share codes
 
 A message contains `WW1:<track>~<ghost>:`, in 64 URL-safe characters:
 
-- `L` + level index, `D` + date, or `T` + drawn track + `.`
+- `M` + level index (`L` in codes from the 12-level version), `D` + date, or `T` + drawn track + `.`
 - Drawn track: world, 150 heights (0..63), then up to 16 objects of one letter and a position.
 - Ghost: bike, time in tenths, then 8 characters per sample (x, y, angle), 5 samples a second, 900 at most (3 minutes).
 
 The daily track is generated from the date, so everyone gets the same one with no server. The mountain also uses fixed seeds. Changing `PIECES`, `MOUNTAIN` or `dayLevel` therefore changes tracks that players already know.
+
+## Test hook
+
+If a page defines `window.onGame` before the game starts, the game calls it with its internals. Only the tests do this.

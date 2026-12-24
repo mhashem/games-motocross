@@ -41,7 +41,7 @@ Icons only, with spoken labels for screen readers. On the first level run, a sho
 ## Screens
 
 - **Home**: the chosen bike, then three choices: play the next level, endless, mountain.
-- **Levels**: a mud road winding through the four worlds. Tapping a stop opens its goals and best time.
+- **Levels**: a mud road winding through the ten worlds, with buttons to jump between them. Tapping a stop opens its goals and best time.
 - **Garage**: bikes and paint. **Tracks**: daily track, drawing board, code entry.
 - **End**: a tilted photo of the exact moment the run ended, then the result, coins and next action.
 
@@ -51,4 +51,4 @@ The four tabs are at the bottom in portrait and at the side in landscape.
 
 Three things rise together: the pieces, their sizes and how little the game balances for you (`help`, from 1 down to 0.07). Each level introduces or combines an obstacle, with flags between hard parts. The endless road adds night. The mountain puts six pieces between camps instead of one or two.
 
-Tracks are checked with an automatic rider (`tests/ride.py`). It shows that a track can be finished and where it is unfairly hard. It balances better than a person, so its times are a lower bound.
+No two levels may share close to half of their layout, and a test enforces it. Tracks are checked with an automatic rider (`tests/bot.js`). It shows that a track can be finished and where it is unfairly hard. It balances better than a person, so its times are a lower bound.

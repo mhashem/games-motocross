@@ -1,0 +1,67 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: Level data
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Scripts parse
+        run: for f in engine.js parts.js bikes.js levels.js; do node --check $f; done
+      - run: npm run check
+  ui:
+    name: Touch tests (${{ matrix.browser }})
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/ui.mjs ${{ matrix.browser }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with: { name: 'screens-${{ matrix.browser }}', path: test-results, if-no-files-found: ignore }
+  ride:
+    name: Ride ${{ matrix.name }}
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: levels 1 of 4, args: levels --shard 1/4 --seeds 5 }
+          - { name: levels 2 of 4, args: levels --shard 2/4 --seeds 5 }
+          - { name: levels 3 of 4, args: levels --shard 3/4 --seeds 5 }
+          - { name: levels 4 of 4, args: levels --shard 4/4 --seeds 5 }
+          - { name: mountain, args: mountain }
+          - { name: endless, args: endless --seeds 3 }
+          - { name: daily and drawn, args: extra }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ride.mjs ${{ matrix.args }}

@@ -1,0 +1,58 @@
+// Uses the game the way a person does, by touch, on phone-sized screens.
+//   node tests/ui.mjs [chromium|webkit|firefox]     webkit is the engine inside Safari
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { serve, launch, open } from './lib.mjs';
+const name = process.argv[2] || 'chromium', site = await serve(), browser = await launch(name); let bad = 0;
+mkdirSync('test-results', { recursive: true });
+const touch = name === 'firefox' ? {} : { hasTouch: true, isMobile: true };
+const check = async (title, opts, f) => { const o = await open(browser, site.url, { viewport: { width: 390, height: 844 }, ...touch, ...opts }), { page, errors } = o; page.setDefaultTimeout(15000);
+  o.tap = q => touch.hasTouch ? page.tap(q) : page.click(q); o.S = () => page.evaluate(() => G.state()); o.shown = q => page.waitForSelector(q, { state: 'visible' }); o.playing = () => page.waitForFunction(() => G.state().run);
+  o.sv = () => page.evaluate(() => JSON.parse(localStorage.mudbeast));
+  try { await f(o); assert.deepEqual(errors, [], 'page errors'); console.log('ok    ' + title); }
+  catch (e) { bad++; const s = `${title}: ${String(e.message).slice(0, 500)}`; console.log('FAIL  ' + s); if (process.env.GITHUB_ACTIONS) console.log('::error::' + s.replace(/\n/g, ' ')); await page.screenshot({ path: `test-results/${name}-${title.replace(/\W+/g, '-')}.png` }).catch(() => {}); }
+  await o.c.close(); };
+const stars = (n, m = 7) => Object.fromEntries([...Array(n)].map((_, i) => [i, { m, t: 20 }]));
+const SIZES = [[390, 844], [844, 390], [320, 568], [820, 1180]];
+
+for (const [width, height] of SIZES) await check(`screens fit at ${width}x${height}`, { viewport: { width, height }, save: { v: 2, c: 420, d: stars(23), e: { m: 640 }, mt: { p: 2, c: 4, f: 9, t: 900 } } }, async o => {
+  const { page, tap } = o, fits = async where => { const r = await page.evaluate(() => { const out = [], seen = [...document.querySelectorAll('button')].filter(b => b.offsetParent && !b.closest('.body,#chips,#paints,#tools')); for (const b of seen) { const r = b.getBoundingClientRect(); if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`${b.id || b.textContent} is off screen`); if (r.width < 40 || r.height < 40) out.push(`${b.id || b.textContent} is only ${r.width | 0}x${r.height | 0}`); } if (document.documentElement.scrollWidth > innerWidth) out.push('page scrolls sideways'); return out; }); assert.deepEqual(r, [], where); };
+  await o.shown('#m1'); await fits('home'); await tap('#n1'); await o.shown('#v23'); await fits('levels'); await tap('#v22'); await o.shown('#lp'); await fits('level card'); await tap('#lx');
+  await tap('#n2'); await o.shown('#paints'); await fits('garage'); await tap('#n3'); await o.shown('#day'); await fits('tracks'); await tap('#mk'); await o.shown('#dc'); await fits('drawing'); await tap('#dbk'); await tap('#cd'); await o.shown('#cg'); await fits('code'); await tap('#cx'); await tap('#n0');
+  await tap('#m1'); await o.playing(); await fits('riding'); await tap('#pause'); await o.shown('#go1'); await fits('pause'); await tap('#go1'); await page.evaluate(() => G.finish()); await o.shown('#en'); await page.waitForTimeout(700); await fits('end'); });
+
+await check('gas moves the bike, brake stops it, and the hints show once', {}, async o => { const { page } = o; await o.tap('#m1'); await o.playing(); assert.equal(await page.locator('.tip').count(), 4);
+  const hold = async (id, ms) => { await page.dispatchEvent(id, 'pointerdown', { pointerId: 1 }); await page.waitForTimeout(ms); await page.dispatchEvent(id, 'pointerup', { pointerId: 1 }); }, x = () => page.evaluate(() => G.E.state().x), a = await x(); await hold('#gas', 1600); const b = await x(); assert.ok(b > a + 40, `moved ${b - a}`); await hold('#brake', 1200); assert.ok(await page.evaluate(() => G.E.state().v) < 3);
+  assert.equal(await page.locator('.tip').count(), 2); assert.equal((await o.sv()).tip, 1); });
+
+await check('finishing opens the next level and keeps the best result', {}, async o => { const { page } = o; await o.tap('#m1'); await o.playing(); assert.equal((await o.S()).i, 0); await page.waitForTimeout(600); await page.evaluate(() => G.finish()); await o.shown('#en'); let s = await o.sv(); assert.equal(s.d[0].m, 7); assert.ok(s.g[0].length > 4); await o.tap('#en'); await o.playing(); assert.equal((await o.S()).i, 1);
+  await page.evaluate(() => { G.play(G.lvl(0)); }); await page.waitForFunction(() => G.state().run && G.state().i === 0 && G.state().time > .2); await page.waitForTimeout(2500); await page.evaluate(() => G.finish()); await o.shown('#en'); const t = (await o.sv()).d[0].t; assert.ok(t <= s.d[0].t, 'best time got worse'); });
+
+await check('a world opens with enough stars, and says so when there are too few', { save: { v: 2, d: stars(10, 1) } }, async o => { const { page } = o; await o.tap('#n1'); await o.tap('#v10'); assert.match(await page.innerText('#lw'), /12/); assert.ok(await page.isHidden('#lp')); await o.tap('#lx'); await page.evaluate(() => { G.sv.d[0].m = 7; }); await o.tap('#n0'); await o.tap('#n1'); await o.tap('#v10'); assert.ok(await page.isVisible('#lp')); });
+
+await check('all 100 levels and ten worlds are on the map', { save: { v: 2, d: stars(100) } }, async o => { const { page } = o; await o.tap('#n1'); assert.equal(await page.locator('.nd').count(), 100); assert.equal(await page.locator('.nd.no').count(), 0); await o.tap('#w0'); await page.waitForTimeout(1500); await page.evaluate(() => document.getElementById('v99').scrollIntoView({ block: 'center' })); await o.tap('#v99'); await o.tap('#lp'); await o.playing(); assert.equal((await o.S()).i, 99); await page.evaluate(() => G.finish()); await o.shown('#en'); });
+
+await check('every level starts and draws without errors', { viewport: { width: 500, height: 300 } }, async o => { const { page } = o; const r = await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 500; c.height = 300; const g = c.getContext('2d'), out = []; for (let i = 0; i < 100; i++) { G.start({ ...G.LV[i] }, i % 3); const end = G.E.state().end; for (let x = 300; x < end; x += 420) { G.E.jump(x); G.E.update(1 / 30, true); G.E.draw(g, 500, 300, .7, 1); } const d = g.getImageData(0, 0, 500, 300).data; const s = new Set(); for (let k = 0; k < d.length; k += 4004) s.add(d[k] + ',' + d[k + 1] + ',' + d[k + 2]); if (s.size < 12) out.push(i + 1); } return out; }); assert.deepEqual(r, [], 'blank levels'); });
+
+await check('progress from the 12-level version moves to the right levels', { save: { d: { 0: { m: 7, t: 15 }, 3: { m: 3, t: 24 }, 8: { m: 1, t: 40 } }, g: { 3: '0abcAAAAAAAA' }, c: 77, b: 2 } }, async o => { await o.tap('#n1'); await o.tap('#v1'); await o.shown('#lp'); await o.tap('#lp'); await o.playing(); await o.tap('#pause'); const s = await o.sv(); assert.deepEqual(Object.keys(s.d), ['0', '10', '48']); assert.equal(s.d[10].t, 24); assert.ok(s.g[10] && !s.g[3]); assert.equal(s.c, 77); assert.equal(s.b, 2); assert.equal(await o.page.evaluate(() => G.LV[10].n + G.open(48) + G.open(49)), 'الدرج' + 'true' + 'true'); });
+
+await check('damaged or blocked storage does not stop the game', {}, async o => { const { page } = o; for (const v of ['{', 'null', '[]', '{"d":null,"mt":null}']) { await page.evaluate(v => { localStorage.mudbeast = v; }, v); await page.reload(); await page.waitForFunction(() => window.G && document.getElementById('load').hidden); assert.ok(await page.isVisible('#m1'), v); } await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw Error('blocked'); } }); }); await page.reload(); await page.waitForFunction(() => window.G && document.getElementById('load').hidden); await o.tap('#m1'); await o.playing(); });
+
+await check('codes: every level, old codes, wrong codes', {}, async o => { const { page } = o; const enter = async c => { await page.evaluate(() => document.getElementById('cd').click()); await page.fill('#ct', c); await o.tap('#cg'); };
+  const ok = await page.evaluate(() => { const run = G.ghostEnc(1, 12.3, [[250, 40, 0], [300, 44, .2], [360, 41, -.1]]), d = G.ghostDec(run); if (d.b !== 1 || d.t !== 12.3 || Math.abs(d.p[1][0] - 300) > 1 || Math.abs(d.p[1][2] - .2) > .01) return 'ghost'; for (let i = 0; i < 100; i++) if (!G.chCode({ k: 'lv', i, last: run }).includes('WW1:M')) return 'level ' + i; return run; }); assert.ok(ok.length > 10, ok);
+  await o.tap('#n3'); const code = await page.evaluate(r => G.chCode({ k: 'lv', i: 87, last: r }), ok); await enter('مرحبا ' + code + ' يلا'); await o.playing(); let s = await o.S(); assert.deepEqual([s.i, s.ch, s.ghost], [87, true, 3]);
+  await o.tap('#pause'); await o.tap('#go4'); await o.tap('#n3'); await enter('WW1:LL~' + ok + ':'); await o.playing(); s = await o.S(); assert.equal(s.i, 69, 'an old code for level 12'); await o.tap('#pause'); await o.tap('#go4'); await o.tap('#n3');
+  for (const c of ['hello', 'WW1:M__:', 'WW1:Z:', 'WW1:T5:', '']) { await enter(c); assert.notEqual(await page.innerText('#cm'), '', c); assert.equal((await o.S()).run, false); await o.tap('#cx'); } });
+
+await check('drawing: must be finished before it can be sent', {}, async o => { const { page } = o; await o.tap('#n3'); await o.tap('#mk'); await o.shown('#dc'); const b = await page.locator('#dc').boundingBox(); await page.mouse.move(b.x + 20, b.y + b.height * .6); await page.mouse.down(); for (let i = 0; i < 12; i++) await page.mouse.move(b.x + 20 + i * (b.width - 40) / 11, b.y + b.height * (.6 - .05 * (i % 3)), { steps: 3 }); await page.mouse.up();
+  await o.tap('#ds'); assert.match(await page.innerText('#msg'), /خلّصه/); await o.tap('#dp'); await o.playing(); await page.waitForTimeout(400); await page.evaluate(() => G.finish()); await o.shown('#en'); await o.tap('#eh'); await o.shown('#ds'); await o.tap('#ds'); await page.waitForTimeout(200); assert.doesNotMatch(await page.innerText('#ds') + await page.innerText('#msg'), /خلّصه/); });
+
+await check('endless ends when the helmets run out and keeps the record', {}, async o => { const { page } = o; await o.tap('#m2'); await o.playing(); assert.equal(await page.locator('.hm:not(.no)').count(), 3); await page.evaluate(() => { G.setFar(321); G.lose(); }); await o.shown('#en'); assert.match(await page.innerText('#p1'), /321/); assert.equal((await o.sv()).e.m, 321); });
+
+await check('mountain keeps the camp', { save: { v: 2, mt: { p: 1, c: 3, f: 2, t: 50 } } }, async o => { await o.tap('#m3'); await o.playing(); assert.equal((await o.S()).campI, 3); await o.tap('#pause'); assert.ok(await o.page.isHidden('#go3')); await o.tap('#go4'); await o.page.evaluate(() => G.finish()).catch(() => {}); });
+
+await check('garage: paint costs coins, once', { save: { v: 2, c: 200 } }, async o => { const { page } = o; await o.tap('#n2'); await o.tap('#q1'); let s = await o.sv(); assert.deepEqual([s.c, s.p[0], s.o['0-1']], [50, 1, 1]); await o.tap('#q2'); s = await o.sv(); assert.deepEqual([s.c, s.p[0]], [50, 1], 'bought without enough coins'); await o.tap('#q0'); await o.tap('#q1'); assert.equal((await o.sv()).c, 50); });
+
+await check('leaving the app pauses the ride', {}, async o => { const { page } = o; await o.tap('#m1'); await o.playing(); await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await o.shown('#go1'); assert.equal((await o.S()).run, false); });
+
+await browser.close(); site.close(); console.log(bad ? `${bad} failed (${name})` : `all good (${name})`); process.exit(bad ? 1 : 0);
