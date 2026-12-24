@@ -1,0 +1,54 @@
+# Design
+
+![Home, level map, garage and end screen](img/app.jpg)
+![Riding by day and by night](img/play.jpg)
+
+Screenshots were taken without the web fonts, so the lettering differs slightly from the real game.
+
+## Principles
+
+- **Skill decides.** Coins buy paint only. No ads, no fuel, no waiting and no paying for power.
+- **Failure is quick.** A fall returns to the last flag in about a second.
+- **Original art.** Our own bikes, with no brand names or logos.
+- **Works offline.** Daily tracks, ghosts and challenges need no server. Only the fonts come from the network.
+- **Touch first.** Large controls, portrait and landscape.
+
+## Look
+
+| Role | Colour |
+| --- | --- |
+| Ink (text, icons) | `#2a1a10` |
+| Sand (panels, buttons) | `#fff6e6` |
+| Dune (secondary surfaces) | `#f0dfc2` |
+| Fire (main action) | `#ff7a1a` |
+| Rust (its lower edge) | `#c2540a` |
+
+Lalezar for headings, Cairo Bold for text; Arabic, right to left. Buttons have a darker lower edge and sink when pressed. Orange marks the main action or the current item. Stars are results; round coins are money.
+
+## Controls
+
+Icons only, with spoken labels for screen readers. On the first level run, a short word hint sits above each button until it is pressed, or for 9 seconds.
+
+| Side | Button | Keyboard |
+| --- | --- | --- |
+| Right | Gas (largest) | Right arrow, D |
+| Right | Brake, then reverse | Left arrow, A |
+| Left | Lean back | Up arrow, W |
+| Left | Lean forward | Down arrow, S |
+
+`R` restarts and `Esc` pauses. Gas and brake together at low speed make a burnout.
+
+## Screens
+
+- **Home**: the chosen bike, then three choices: play the next level, endless, mountain.
+- **Levels**: a mud road winding through the four worlds. Tapping a stop opens its goals and best time.
+- **Garage**: bikes and paint. **Tracks**: daily track, drawing board, code entry.
+- **End**: a tilted photo of the exact moment the run ended, then the result, coins and next action.
+
+The four tabs are at the bottom in portrait and at the side in landscape.
+
+## Difficulty
+
+Three things rise together: the pieces, their sizes and how little the game balances for you (`help`, from 1 down to 0.07). Each level introduces or combines an obstacle, with flags between hard parts. The endless road adds night. The mountain puts six pieces between camps instead of one or two.
+
+Tracks are checked with an automatic rider (`tests/ride.py`). It shows that a track can be finished and where it is unfairly hard. It balances better than a person, so its times are a lower bound.

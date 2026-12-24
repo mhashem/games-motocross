@@ -1,0 +1,99 @@
+# Architecture
+
+A static page with no build step, server, account or runtime dependency apart from planck.js and two web fonts. Scripts load in this order and share plain globals:
+
+```
+planck.min.js  physics library        -> planck
+bikes.js       bikes, rider, paint    -> BIKES
+levels.js      tracks as data         -> LEVELS, WORLDS, PIECES, MOUNTAIN
+engine.js      game core              -> makeEngine(api)
+index.html     app: screens, input, sound, saving, codes, modes, main loop
+```
+
+The engine knows nothing about screens, saving or modes. It asks the app for what it needs through `api`, and the app drives it through the object it returns. That split is what a native port would keep.
+
+## The app calls the engine
+
+| Call | What it does |
+| --- | --- |
+| `build(level)` | Builds the track, the physics world and the scenery, and puts the bike at the start |
+| `update(dt, running)` | Advances physics, particles, water and camera |
+| `draw(g, W, H, zoom, dpr)` | Paints one frame |
+| `back()` | Returns to the last flag |
+| `goCp(i)` | Moves to flag `i` (resuming on the mountain) |
+| `help(v)` | Changes the balance help during a run |
+| `photo(w, h, scale)` | Returns a canvas framed on the bike (end screen) |
+| `progress()` | 0..1 along the track; 0 on the endless road |
+| `sound()` | Wheel speed, contact and skid, for the engine sound |
+| `state()` | Position, angle, speed, flag, fall state and mud, for the HUD and ghosts |
+
+`step()` and `info()` are also returned, for the automatic rider in `tests/`.
+
+## The engine calls the app
+
+| Callback | Meaning |
+| --- | --- |
+| `key` | Pressed controls: `gas`, `brake`, `back`, `fwd` |
+| `bikes`, `worlds`, `bi()` | Bike data, world palettes, chosen bike |
+| `paint()`, `rider()` | Draw the bike and the rider |
+| `more(metres)` | Next track pieces for the endless road |
+| `night()` | Darkness, 0..1 |
+| `mark()` | Position of the best-distance flag |
+| `ghost()`, `hide()` | Ghost pose to draw; whether to hide the bike |
+| `star(value)`, `finish()`, `fall(soft)` | Coin taken, finish crossed, fall. `soft` is a rescue of a stuck bike, which costs no helmet |
+| `say()`, `crash()`, `thud()`, `splash()` | Message and sound events |
+
+## Main loop
+
+`requestAnimationFrame` in `index.html`:
+
+1. Limit the frame time to 0.05 s. A crash plays at a quarter of normal speed for 0.42 s.
+2. Record a ghost sample every 0.2 s and update the mode (distance, helmets, camp).
+3. `E.update`: physics in fixed steps of 1/120 s, whatever the screen's refresh rate.
+4. `E.draw`, then the engine sound.
+5. If 60 frames in a row average more than 23.5 ms, lower the canvas resolution one step. It is resized just before drawing, so the screen never flashes empty.
+
+## Physics
+
+- World units are pixels with y up. planck.js works in metres, at 50 pixels a metre. Gravity is 13.5 m/s².
+- The ground is a height list, one point every 14 pixels, turned into a chain of edges.
+- The bike is a chassis, two wheels on spring joints (`WheelJoint`) and a helmet circle. The helmet touching the ground is a fall.
+- Extra forces sit on top of the library: mud drag, water drag and lift, bump stops at the end of the suspension travel, and balance help scaled by the level's `help`.
+- Rope bridges are hinged planks, the seesaw is a hinged board with limits, lifts are moved by the game, and falling planks drop 0.42 s after being touched.
+- After a fall, planks, seesaws, crates and tyres go back to their place. Without that, a seesaw left tilted the wrong way blocks the track.
+
+## Endless road
+
+`grow()` runs when the bike is within 3200 pixels (64 m) of the end of the built track. It adds pieces from `api.more`, creates their physics, and deletes objects more than 1800 pixels behind the bike or its last flag, whichever is further back. The height list is kept, because positions index into it.
+
+## Drawing
+
+Everything is painted in code; there are no image files. Textures and trees are made once per world. The ground is painted into 420-pixel slices, with the last 14 kept. Night is a dark sheet at one third resolution with the headlight cut out of it.
+
+## Saving
+
+`localStorage.mudbeast` holds one JSON object. Reads and writes are wrapped, so the game still runs when storage is blocked.
+
+| Key | Content |
+| --- | --- |
+| `d` | Per level: `m` stars as bits (1 finish, 2 time, 4 no falls), `t` best time |
+| `g` | Per level: best run as a ghost |
+| `b`, `p`, `o` | Chosen bike, chosen paint per bike, owned paints (`bike-paint`) |
+| `c` | Coins |
+| `e` | Endless: `m` best metres |
+| `mt` | Mountain: `p` part, `c` camp, `f` falls, `t` time |
+| `y` | Daily track: `d` date, `t` time, `g` ghost |
+| `r`, `k` | Three drawn tracks and the open one |
+| `tip`, `q` | Control hints seen; sound off |
+
+New keys need a default in `sv`. Existing keys must keep their meaning.
+
+## Share codes
+
+A message contains `WW1:<track>~<ghost>:`, in 64 URL-safe characters:
+
+- `L` + level index, `D` + date, or `T` + drawn track + `.`
+- Drawn track: world, 150 heights (0..63), then up to 16 objects of one letter and a position.
+- Ghost: bike, time in tenths, then 8 characters per sample (x, y, angle), 5 samples a second, 900 at most (3 minutes).
+
+The daily track is generated from the date, so everyone gets the same one with no server. The mountain also uses fixed seeds. Changing `PIECES`, `MOUNTAIN` or `dayLevel` therefore changes tracks that players already know.
