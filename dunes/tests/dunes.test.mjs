@@ -66,3 +66,19 @@ test('at rest every car sits on its springs, not on its bump stops (wheels not p
     for (const t of sim.suspension()) assert.ok(t > 0.15 && t < 0.6, `${car.id} ${JSON.stringify(lv)}: ${t.toFixed(2)} of travel`);
   }
 });
+
+test('stepped climbs: Tuwaiq needs bigger tyres and lift, the Big Steps need more', () => {
+  assert.ok(!drive('shas', {}, 'tuwaiq', { seconds: 150 }).finished, 'stock car should stop at the last steps');
+  const t = drive('shas', { wheels: 2, arms: 2 }, 'tuwaiq', { seconds: 150 });
+  assert.ok(t.finished, JSON.stringify(t));
+  assert.ok(!drive('shas', { turbo: 2, wheels: 2, arms: 2 }, 'daraj', { seconds: 200 }).finished, 'the big steps should need more than level 2');
+  const d = drive('shas', { turbo: 3, wheels: 3, arms: 3 }, 'daraj', { seconds: 200 });
+  assert.ok(d.finished, JSON.stringify(d));
+});
+
+test('airtime pays more the longer the car flies', () => {
+  let prev = 0;
+  for (const t of [0.8, 1, 1.5, 2, 3, 4]) { const v = D.airPay(t); assert.ok(v > prev, `${t}s`); prev = v; }
+  const r = drive('shas', { turbo: 5 }, 'bigred', { seconds: 150 });
+  assert.ok(r.air > 0, 'a fast car on the red dune should earn some airtime: ' + JSON.stringify(r));
+});

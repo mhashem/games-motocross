@@ -5,6 +5,9 @@
 const D = G.DUNES = G.DUNES || {};
 D.STEP = 1 / 120;
 D.GRAVITY = 12.5; // a little stronger than Earth: snappier cartoon jumps
+// Airtime pays more the longer you fly: 0.8 s gives 2, 1.5 s gives 6, 2.5 s gives 15, 4 s gives 36.
+D.AIR_MIN = 0.8;
+D.airPay = t => Math.round(2.6 * t ** 1.9);
 
 D.createSim = ({ planck: pl, course, stats: st }) => {
   const V = (x, y) => new pl.Vec2(x, y);
@@ -13,7 +16,7 @@ D.createSim = ({ planck: pl, course, stats: st }) => {
   const CHUNK = 160; // height samples per ground body (80 m)
   const chunks = new Map(); // index -> body
   const S = {
-    t: 0, cp: 0, maxX: 0, stuckT: 0, upsideT: 0, flips: 0, coins: 0, finished: false, crashed: false,
+    t: 0, cp: 0, maxX: 0, stuckT: 0, upsideT: 0, flips: 0, coins: 0, finished: false, crashed: false, airT: 0, airBest: 0,
     events: [], taken: new Uint8Array(0), input: { gas: 0, brake: 0, back: 0, fwd: 0 },
   };
 
@@ -100,7 +103,7 @@ D.createSim = ({ planck: pl, course, stats: st }) => {
   const respawn = soft => {
     const x = course.cps[S.cp] ?? 6;
     place(x, Math.atan(course.slopeAt(x)));
-    S.stuckT = 0; S.upsideT = 0; S.crashed = false; roofHits = 0;
+    S.stuckT = 0; S.upsideT = 0; S.crashed = false; roofHits = 0; S.airT = 0;
     if (!course.endless) S.maxX = x; // progress is measured again from the flag
     S.events.push({ type: 'respawn', soft });
   };
@@ -163,6 +166,18 @@ D.createSim = ({ planck: pl, course, stats: st }) => {
     }
     if (!S.finished && x >= course.finishX) { S.finished = true; S.events.push({ type: 'finish' }); }
 
+    // airtime: the longer all wheels stay off the sand, the more it pays, paid on a clean landing
+    const flying = !touching(wheels[0]) && !touching(wheels[1]);
+    if (flying && !S.crashed) S.airT += dt;
+    else if (S.airT > 0) {
+      const t = S.airT, upright = Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))) < 1.2;
+      S.airT = 0;
+      if (t >= D.AIR_MIN && upright && !S.crashed) {
+        const v = D.airPay(t); S.coins += v; S.airBest = Math.max(S.airBest, t);
+        S.events.push({ type: 'air', t, v });
+      }
+    }
+
     // rolled over: roof on the sand, or lying upside down
     const a = ((ang % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
     S.upsideT = Math.abs(a) > 1.75 && !anyGround ? 0 : Math.abs(a) > 1.75 ? S.upsideT + dt : 0;
@@ -190,7 +205,7 @@ D.createSim = ({ planck: pl, course, stats: st }) => {
         t: S.t, x: p.x, y: p.y, a: chassis.getAngle(), vx: v.x, vy: v.y, speed: Math.hypot(v.x, v.y),
         wheels: wheelState(), cp: S.cp, coins: S.coins, flips: S.flips, finished: S.finished, crashed: S.crashed,
         maxX: S.maxX, progress: isFinite(course.finishX) ? Math.min(1, p.x / course.finishX) : 0,
-        gas: !!S.input.gas, taken: S.taken, axleY, half,
+        gas: !!S.input.gas, taken: S.taken, axleY, half, airT: S.airT, airBest: S.airBest,
       };
     },
     events: () => { const e = S.events; S.events = []; return e; },

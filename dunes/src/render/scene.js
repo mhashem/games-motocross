@@ -90,6 +90,12 @@ D.createScene = (canvas) => {
       g.closePath(); g.fill();
       i = j;
     }
+    // step risers show as darker rock edges
+    g.strokeStyle = 'rgba(70,38,18,.55)'; g.lineWidth = Math.max(2, cam.s * 0.22); g.lineCap = 'round';
+    for (let i = i0; i < i1; i++) {
+      if ((course.h[i + 1] - course.h[i]) / course.dx <= 0.9) continue;
+      g.beginPath(); g.moveTo(sx(i * course.dx), sy(course.h[i]) + cam.s * 0.15); g.lineTo(sx((i + 1) * course.dx), sy(course.h[i + 1]) + cam.s * 0.15); g.stroke();
+    }
     // sunlit lip along the surface, kept inside the sand: its top edge is exactly where
     // the tyres touch, so they never look sunk into it
     g.lineJoin = 'round';

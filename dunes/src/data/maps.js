@@ -18,6 +18,15 @@ D.MAPS = [
     sand: { top: '#ef7d44', mid: '#d7602e', deep: '#a3401c', ripple: '#ff9f6a', far: ['#f59a63', '#e57d48'] },
     sky: { day: ['#6fb8ea', '#c7e5f4', '#ffd9a8'], night: ['#0a1129', '#1a2550', '#503a58'] } },
 
+  { id: 'tuwaiq', name: 'حافة طويق', place: 'السعودية', stars: 2, seed: 71,
+    dunes: 9, h: [4, 11], slope: [16, 25], lee: [26, 36], gap: [10, 18], cpEvery: 3, soft: 0.3, sandGrip: 0.95,
+    reward: 260, time: 120,
+    // stepped climbs between the dunes; the last one needs tyres, lift and turbo
+    steps: { every: 3, n: [3, 5], rise: [0.3, 0.55], land: [3.5, 5.5] },
+    stairFinale: { n: 6, rise: [0.45, 0.55, 0.6, 0.65, 0.7, 0.72], land: 4 },
+    sand: { top: '#ecc48e', mid: '#d29f66', deep: '#93643a', ripple: '#f8dcae', far: ['#dcb88d', '#c99d6f'] },
+    sky: { day: ['#6db8ea', '#cbe6f4', '#ffe7bf'], night: ['#09132c', '#192653', '#45395d'] } },
+
   { id: 'wahiba', name: 'رمال وهيبة', place: 'عُمان', stars: 3, seed: 37,
     dunes: 14, h: [8, 22], slope: [24, 35], lee: [28, 40], gap: [6, 14], cpEvery: 4, soft: 0.62, sandGrip: 0.92,
     reward: 300, time: 150,
@@ -31,6 +40,13 @@ D.MAPS = [
     finale: { h: 90, slope: 35 },
     sand: { top: '#f3b865', mid: '#de9a47', deep: '#a8692c', ripple: '#ffd28e', far: ['#f6c983', '#eab06a'] },
     sky: { day: ['#58aee8', '#bfe2f4', '#ffe6b5'], night: ['#060f26', '#15204a', '#433a5c'] } },
+  { id: 'daraj', name: 'الدرج الكبير', place: 'طويق، السعودية', stars: 5, seed: 89,
+    dunes: 10, h: [6, 14], slope: [20, 29], lee: [28, 38], gap: [8, 14], cpEvery: 2, soft: 0.4, sandGrip: 0.94,
+    reward: 700, time: 150,
+    steps: { every: 2, n: [4, 6], rise: [0.45, 0.75], land: [3.5, 5] },
+    stairFinale: { n: 8, rise: [0.75, 0.85, 0.9, 0.95, 1.0, 1.0, 1.05, 1.1], land: 3.5 },
+    sand: { top: '#e6b47c', mid: '#c88a52', deep: '#83552f', ripple: '#f4cf9a', far: ['#d4a87a', '#be8c5d'] },
+    sky: { day: ['#5aaae4', '#c0e0f2', '#ffe0b0'], night: ['#070f26', '#151f4a', '#43385a'] } },
 ];
 
 D.mapById = id => D.MAPS.find(m => m.id === id) || D.MAPS[0];

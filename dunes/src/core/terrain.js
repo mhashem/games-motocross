@@ -24,7 +24,7 @@ D.makeCourse = (map, mode = 'level') => {
   const R = D.rng(map.seed * 7919 + (mode === 'endless' ? 101 : 0));
   const rr = (a, b) => lerp(a, b, R());
   const c = {
-    dx: DX, h: [], coins: [], cps: [], dunes: [], finishX: Infinity,
+    dx: DX, h: [], coins: [], cps: [], dunes: [], stairs: [], finishX: Infinity,
     endless: mode === 'endless', map, base: 0, done: false,
   };
   const x = () => (c.h.length - 1) * DX;
@@ -70,6 +70,29 @@ D.makeCourse = (map, mode = 'level') => {
     return gapMid;
   };
 
+  // A stepped climb (درج): short steep risers with flat landings. A riser close to the
+  // tyre's radius needs bigger tyres, more lift and more torque to get up.
+  const stairs = (n, rise, land) => {
+    flat(12);
+    const cpX = x() - 6; c.cps.push(cpX);
+    const x0 = x(), b0 = c.base;
+    for (let i = 0; i < n; i++) {
+      const r = rise[i] ?? rise, from = c.base, to = from + r;
+      const m = Math.max(1, Math.round(r / Math.tan(rad(62)) / DX));
+      for (let k = 1; k <= m; k++) c.h.push(from + r * k / m);
+      c.base = to;
+      const lx = x(); flat(land);
+      c.coins.push({ x: (lx + x()) / 2, y: to + 1.1, v: i === n - 1 ? 5 : 1 });
+    }
+    c.stairs.push({ x0, x1: x(), n, top: c.base - b0 });
+    return cpX;
+  };
+  const stairsFor = (spec, d) => {
+    const n = Math.round(lerp(spec.n[0], spec.n[1], Math.min(1, d) * R())) || spec.n[0];
+    const lo = lerp(spec.rise[0], spec.rise[1], Math.min(1, d) * 0.7), hi = lerp(spec.rise[0], spec.rise[1], Math.min(1, d + 0.15));
+    return stairs(n, Array.from({ length: n }, () => rr(lo, hi)), rr(spec.land[0], spec.land[1]));
+  };
+
   const finale = f => {
     flat(rr(map.gap[0], map.gap[1]));
     c.cps.push(x() - 4);
@@ -95,8 +118,11 @@ D.makeCourse = (map, mode = 'level') => {
     c.ensure = toX => {
       while (x() < toX) {
         const d = Math.min(1.5, x() / 1600);
+        // after 600 m, every fifth piece is a stepped climb that gets taller with distance
+        n++;
+        if (x() > 600 && n % 5 === 0) { stairsFor({ n: [3, 6], rise: [0.35, 0.85], land: [3, 5.5] }, d); continue; }
         const mid = dune(d);
-        if (++n % 3 === 0) c.cps.push(mid);
+        if (n % 3 === 0) c.cps.push(mid);
       }
     };
     c.ensure(400);
@@ -104,8 +130,10 @@ D.makeCourse = (map, mode = 'level') => {
     for (let i = 0; i < map.dunes; i++) {
       const mid = dune(map.dunes > 1 ? i / (map.dunes - 1) : 0);
       if (i > 0 && i % map.cpEvery === 0) c.cps.push(mid);
+      if (map.steps && (i + 1) % map.steps.every === 0) stairsFor(map.steps, map.dunes > 1 ? i / (map.dunes - 1) : 0);
     }
-    if (map.finale) finale(map.finale);
+    if (map.stairFinale) { const f = map.stairFinale; stairs(f.n, f.rise, f.land); flat(10); c.finishX = x(); flat(40); }
+    else if (map.finale) finale(map.finale);
     else { flat(14); c.finishX = x(); flat(40); }
     c.ensure = () => {};
   }

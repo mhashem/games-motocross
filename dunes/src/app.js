@@ -7,13 +7,18 @@ const app = $('app');
 
 /* ---------- saving ---------- */
 const KEY = 'dunebash';
-const fresh = () => ({ v: 1, c: 250, car: 'shas', own: { shas: 1 }, up: {}, lv: {}, en: {}, snd: 1 });
+const START_COINS = 2000; // for now: a new player can try the garage straight away
+const fresh = () => ({ v: 1, c: START_COINS, g2k: 1, car: 'shas', own: { shas: 1 }, up: {}, lv: {}, en: {}, far: {}, snd: 1 });
 let S = fresh();
 const load = (data) => {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   raw = raw || (data && data.save) || null;
-  if (raw && raw.v === 1) S = Object.assign(fresh(), raw);
+  if (raw && raw.v === 1) {
+    S = Object.assign(fresh(), raw);
+    if (!raw.g2k) { S.c = Math.max(S.c, START_COINS); S.g2k = 1; } // saves from the first draft get the new start too
+    S.far = S.far || {};
+  }
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const lvOf = id => S.up[id] || (S.up[id] = { turbo: 0, susp: 0, arms: 0, wheels: 0 });
@@ -68,7 +73,7 @@ const drawMaps = () => {
     return `<article class="map">
       <div class="art" style="background:linear-gradient(${m.sky.day[0]},${m.sky.day[2]} 55%,${m.sand.top} 56%,${m.sand.deep})"><span>${m.place}</span></div>
       <div class="body"><h3>${m.name}</h3>
-        <div class="meta"><span>صعوبة ${'●'.repeat(m.stars)}${'○'.repeat(4 - m.stars)}</span><span class="stars">${starTxt(d)} ${starTxt(n)}</span></div>
+        <div class="meta"><span>صعوبة ${'●'.repeat(m.stars)}${'○'.repeat(Math.max(0, 5 - m.stars))}</span><span class="stars">${starTxt(d)} ${starTxt(n)}</span></div>
         <div class="go">
           <button data-map="${m.id}" data-n="0">نهار<small>${d && d.t ? d.t.toFixed(1) + ' ث' : '&nbsp;'}</small></button>
           <button class="night" data-map="${m.id}" data-n="1">ليل<small>${n && n.t ? n.t.toFixed(1) + ' ث' : '&nbsp;'}</small></button>
@@ -163,6 +168,19 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = 0; });
 
+/* ---------- distance records: each new distance pays a bonus the first time ---------- */
+const MILES = [100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000];
+const mileBonus = m => Math.round(m / 2);
+const checkMiles = (g, metres) => {
+  const prev = S.far[g.map.id] || 0;
+  if (metres <= prev) return;
+  for (const m of MILES) if (m > prev && m <= metres) {
+    const b = mileBonus(m); S.c += b; g.bonus += b;
+    toast(`أول مرة ${m} متر!`, `+${b} بونص`, 1800); sfx('win');
+  }
+  S.far[g.map.id] = metres; save();
+};
+
 /* ---------- a run ---------- */
 let game = null;
 const toast = (txt, sub, ms = 1200) => {
@@ -177,7 +195,7 @@ const start = (mapId, mode, night) => {
   const sim = D.createSim({ planck: pl, course, stats });
   const scene = game && game.scene || D.createScene($('gameCv'));
   scene.reset();
-  game = { map, car, lv, course, stats, sim, scene, mode, night, res: game ? game.res : 1, slow: 0, acc: 0, last: 0, paused: false, over: false, crashT: -1, banked: 0 };
+  game = { map, car, lv, course, stats, sim, scene, mode, night, res: game ? game.res : 1, slow: 0, acc: 0, last: 0, paused: false, over: false, crashT: -1, banked: 0, bonus: 0, far: 0, airShown: 0 };
   show('play');
   scene.resize(VW, VH, Math.min(2, devicePixelRatio || 1) * game.res);
   $('prog').style.display = mode === 'level' ? '' : 'none';
@@ -209,13 +227,13 @@ const finish = (kind) => {
     S.c += reward; S.lv[key] = { m: prev.m | stars, t: prev.t ? Math.min(prev.t, s.t) : s.t }; save();
     sfx('win');
     html = `<h2>وصلت!</h2><div class="big-stars">${[1, 2, 4].map(b => stars & b ? '<b>★</b>' : '★').join('')}</div>
-      <div class="facts"><span><b>${s.t.toFixed(1)}</b>ثانية (الهدف ${m.time})</span><span><b>${s.flips}</b>قلبات</span><span><b>${s.coins + reward}</b>عملة${first ? '' : ' (جايزة مخفّضة)'}</span></div>
+      <div class="facts"><span><b>${s.t.toFixed(1)}</b>ثانية (الهدف ${m.time})</span><span><b>${s.flips}</b>قلبات</span><span><b>${s.coins + reward + g.bonus}</b>عملة${first ? '' : ' (جايزة مخفّضة)'}</span>${s.airBest ? `<span><b>${s.airBest.toFixed(1)} ث</b>أطول طيران</span>` : ''}</div>
       <div class="row"><button class="main" id="eNext">الخريطة الجاية</button><button id="eGarage">الكراج</button><button id="eAgain">مرة تانية</button></div>`;
   } else {
     const metres = Math.max(0, Math.round(s.maxX - 6)), bonus = Math.floor(metres / 50), was = S.en[m.id] || 0;
     S.c += bonus; if (metres > was) S.en[m.id] = metres; save();
     html = `<h2>${kind === 'stuck' ? 'علقت بالرمل' : 'انقلبت!'}</h2>
-      <div class="facts"><span><b>${metres} م</b>${metres > was ? 'أحسن مسافة!' : 'أحسن: ' + was + ' م'}</span><span><b>${s.coins + bonus}</b>عملة</span></div>
+      <div class="facts"><span><b>${metres} م</b>${metres > was ? 'أحسن مسافة!' : 'أحسن: ' + was + ' م'}</span><span><b>${s.coins + bonus + g.bonus}</b>عملة</span>${s.airBest ? `<span><b>${s.airBest.toFixed(1)} ث</b>أطول طيران</span>` : ''}</div>
       <p class="hint">طوّر التيربو والكفرات لتطلع طعوس أعلى.</p>
       <div class="row"><button class="main" id="eAgain">مرة تانية</button><button id="eGarage">الكراج</button><button id="eMaps">الخرائط</button></div>`;
   }
@@ -237,6 +255,7 @@ const loop = now => {
   for (const e of sim.events()) {
     if (e.type === 'coin') { sfx('coin'); g.scene.burst(e.x, e.y, 6, 'spark'); }
     if (e.type === 'cp') { sfx('cp'); toast('علم!', '', 800); }
+    if (e.type === 'air') { sfx('coin'); toast(`طيران ${e.t.toFixed(1)} ثانية`, `+${e.v}`, 1100); }
     if (e.type === 'finish') { setTimeout(() => game === g && finish('finish'), 900); }
     if (e.type === 'crash') {
       sfx('crash');
@@ -254,7 +273,9 @@ const loop = now => {
   engineSound(st, g.stats, true);
   if (g.mode === 'level') $('prog').firstChild.style.width = (st.progress * 100).toFixed(1) + '%';
   else $('dist').textContent = Math.max(0, Math.round(st.x - 6)) + ' م';
-  $('runCoins').textContent = st.coins;
+  $('runCoins').textContent = st.coins + g.bonus;
+  const far = Math.round(st.x - 6); if (far > g.far + 5) { g.far = far; checkMiles(g, far); }
+  const air = $('air'); if (st.airT > 0.5) { air.textContent = `بالهوا ${st.airT.toFixed(1)} ث  +${D.airPay(st.airT)}`; air.classList.add('on'); } else air.classList.remove('on');
   // keep it smooth on slow phones: lower the drawing resolution if frames run long
   g.slow = g.slow * 0.95 + (dt > 0.024 ? 0.05 : 0);
   if (g.slow > 0.6 && g.res > 0.55) { g.res -= 0.15; g.slow = 0; g.scene.resize(VW, VH, Math.min(2, devicePixelRatio || 1) * g.res); }

@@ -8,7 +8,7 @@ First draft, 24 December 2026. Lives in [`dunes/`](../dunes) beside the motocros
 
 ## The game in one paragraph
 
-Side view, played sideways (landscape) on a phone. You drive a cartoon 4x4 up and over desert dunes (تطعيس): long climbs, a rounded crest, a steep slip face down the other side. Coins on the slopes and in the air pay for a garage where turbo, suspension, lift arms (مقصات) and tyres change both how the car drives and how it looks. Four maps inspired by Gulf dune areas, each with a day run, a night run with headlights, and an endless run that gets harder with distance. No ads.
+Side view, played sideways (landscape) on a phone. You drive a cartoon 4x4 up and over desert dunes (تطعيس): long climbs, a rounded crest, a steep slip face down the other side. Coins on the slopes and in the air pay for a garage where turbo, suspension, lift arms (مقصات) and tyres change both how the car drives and how it looks. Six maps inspired by Gulf dune areas and the Tuwaiq escarpment, some with stepped climbs (درج) that need upgrades, each with a day run, a night run with headlights, and an endless run that gets harder with distance. No ads.
 
 ## Principles
 
@@ -89,18 +89,24 @@ planck.min.js → data/* → core/terrain.js → core/sim.js → render/* → ap
 | Map | Inspired by | Dunes | Steepest climb | What it asks |
 | --- | --- | --- | --- | --- |
 | رمال الرياض الحمرا | Red sands near Riyadh, Saudi Arabia | 10, 3 to 9 m | 24° | Learning; the starter car finishes |
-| التل الأحمر | Big Red, UAE | 12, 6 to 16 m | 30° | Speed and landings |
+| التل الأحمر | Big Red, UAE | 12, 6 to 16 m | 30° | Speed, landings and airtime |
 | رمال وهيبة | Wahiba Sands, Oman | 14, 8 to 22 m | 35°, softest sand | Momentum; tyres help |
+| حافة طويق | Tuwaiq escarpment, Saudi Arabia | 9 dunes, stepped climbs every 3 dunes, then 6 steps up to 0.72 m | steps | The last steps need tyres level 2 and lift arms level 2 |
 | تل مرعب | Tal Moreeb, Liwa, UAE | 8 dunes, then one 90 m climb at 35° | 35° | The final climb needs at least turbo level 2 |
+| الدرج الكبير | Tuwaiq escarpment, Saudi Arabia | 10 dunes, steps every 2, then 8 steps from 0.75 to 1.1 m | steps | The big steps need turbo, tyres and arms at level 3 |
 
 Each has day and night. Shapes are made up from a seed; only the colours and the idea come from the real places.
+
+**Stepped climbs (درج):** short steep risers (62°) with flat landings, a flag just before each flight. A riser close to the tyre's radius stops the car unless it has bigger tyres (to roll onto the edge), lift arms (so the body doesn't catch on the edge) and torque. Measured with the starter car on four steps of one height: up to 0.45 m any car gets up; 0.6 m needs tyres 2 and arms 2; 0.75 m also turbo 2; 0.9 m and above needs tyres 4, arms 3 and turbo 3. The endless road adds a flight of steps every fifth piece after 600 m, taller with distance.
 
 ## Modes and coins
 
 - **Level (day or night)**: reach the checkered flag. Stars: finish, beat the target time, no flips. A flip returns you to the last flag. First finish pays the map's reward (night x1.5), later finishes 30%.
 - **تطعيس حر (endless)**: dunes get taller and steeper with distance. A flip or getting stuck ends the run. One coin per 50 m on top of what you collect. Best distance saved per map.
+- **Airtime**: when all wheels leave the sand for 0.8 s or more and the car lands upright, it pays `round(2.6 × seconds^1.9)`: 2 for 0.8 s, 6 for 1.5 s, 15 for 2.5 s, 36 for 4 s. A counter shows the time and the pay while you fly.
+- **New distance bonus**: the first time you reach 100, 250, 500, 750, 1000, 1500, 2000 m and so on (up to 10,000) on a map, in any mode, you get half the distance in coins (1000 m pays 500).
 - Coins you collect are kept even if you quit mid-run.
-- The draft starts you with 250 coins so the first upgrade is one tap away.
+- A new player starts with 2000 coins for now, so the garage can be tried at once. Saves from the first draft are topped up to 2000 once.
 
 ## Controls and screen
 
@@ -121,6 +127,8 @@ Each has day and night. Shapes are made up from a seed; only the colours and the
 | `up` | Upgrade levels per car: `{turbo, susp, arms, wheels}` |
 | `lv` | Per map and time of day (`riyadh-d`, `riyadh-n`): `m` stars as bits, `t` best time |
 | `en` | Best endless distance per map |
+| `far` | Best distance reached per map in any mode, for the distance bonus |
+| `g2k` | The 2000-coin start was applied |
 | `snd` | Sound on or off |
 
 ## Ready for multiplayer later
@@ -156,6 +164,8 @@ Following the nickname research (24 Dec 2026): most off-road models have no folk
 - an automatic driver finishes the first map with the starter car;
 - on Tal Moreeb the starter car is stopped by the final climb and turbo level 2 gets up it;
 - every car, stock and fully built, rests on its springs rather than its bump stops;
+- Tuwaiq stops the stock car at its last steps and lets tyres 2 and arms 2 through; the Big Steps stop level 2 and let level 3 through;
+- airtime pays more the longer you fly, and a fast car earns some on the red dune;
 - a fully upgraded car is faster than the stock one;
 - the endless road keeps growing past 1500 m with a bounded amount of ground in memory.
 
@@ -164,9 +174,10 @@ Not yet tested: a real phone, touch in a real browser, and real players. The scr
 ## Open questions
 
 1. **Name of the game.** «وحش الوحل: تطعيس» is a working title. A separate name (for example «وحش الرمل») may sell better in the Gulf.
-2. **Car list.** 7 of the planned 20 cars are in. Which body types and how many pickups versus SUVs?
-3. **Gulf review of names**, and of words in the interface (the draft mixes Gulf words like تطعيس with Levantine phrases).
-4. **Economy.** Coins per run and upgrade prices are first guesses. One full car costs about 11,000 coins.
-5. **Flip penalty.** Levels send you back to the last flag; endless ends the run. Should endless keep three lives like the motocross game?
-6. **Native route** (table above), shared with the motocross game.
-7. **Multiplayer shape**: ghost races (no server) first, or live races?
+2. **Steps look.** The steps are sand-coloured ledges with a dark edge. Should they look like rock (limestone) instead?
+3. **Car list.** 7 of the planned 20 cars are in. Which body types and how many pickups versus SUVs?
+4. **Gulf review of names**, and of words in the interface (the draft mixes Gulf words like تطعيس with Levantine phrases).
+5. **Economy.** Coins per run and upgrade prices are first guesses. One full car costs about 11,000 coins.
+6. **Flip penalty.** Levels send you back to the last flag; endless ends the run. Should endless keep three lives like the motocross game?
+7. **Native route** (table above), shared with the motocross game.
+8. **Multiplayer shape**: ghost races (no server) first, or live races?
