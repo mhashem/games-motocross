@@ -37,6 +37,10 @@ D.createSim = ({ planck: pl, course, stats: st }) => {
     if (S.taken.length < course.coins.length) { const t = new Uint8Array(course.coins.length); t.set(S.taken); S.taken = t; }
   };
 
+  // flat sand behind the start, ending in a wall, so reversing never drops off the world
+  const back = world.createBody({ type: 'static' });
+  back.createFixture(pl.Chain([V(-40, course.h[0] + 30), V(-40, course.h[0]), V(0, course.h[0])], false), { friction: map.sandGrip, userData: 'ground' });
+
   /* ---------- car ---------- */
   const L = st.len, H = st.h, R = st.wheelR, half = st.wheelbase / 2;
   const axleY = -H / 2 - (st.lift - 0.25);
@@ -55,8 +59,16 @@ D.createSim = ({ planck: pl, course, stats: st }) => {
     w.side = side;
     return w;
   });
+  // Spring rate from the car's weight: at rest each spring carries half the body and sinks
+  // about a third of its travel. (A fixed frequency made the springs far too soft for heavy
+  // cars: they sat on their bump stops, wheels pushed up into the body.)
+  const bodyM = chassis.getMass(), wheelM = wheels[0].getMass();
+  const springM = 1 / (1 / bodyM + 1 / wheelM);            // the mass Box2D's spring acts on
+  const k = (bodyM * D.GRAVITY / 2) / (st.travel * 0.33);   // newtons per metre
+  const hz = Math.sqrt(k * st.spring / springM) / (2 * Math.PI);
+  const damp = st.damp * 2.2; // damping is relative to the light wheel; more keeps the body from bouncing
   const joints = wheels.map(w => world.createJoint(pl.WheelJoint({
-    enableMotor: true, motorSpeed: 0, maxMotorTorque: 0, frequencyHz: st.hz, dampingRatio: st.damp,
+    enableMotor: true, motorSpeed: 0, maxMotorTorque: 0, frequencyHz: hz, dampingRatio: damp,
     enableLimit: true, lowerTranslation: -st.travel, upperTranslation: st.travel,
   }, chassis, w, V(w.side * half, axleY), V(0, 1))));
   // WheelJoint anchors are given in world space at creation; place bodies first.
@@ -99,7 +111,7 @@ D.createSim = ({ planck: pl, course, stats: st }) => {
   for (const j of joints) world.destroyJoint(j);
   joints.length = 0;
   for (const w of wheels) joints.push(world.createJoint(pl.WheelJoint({
-    enableMotor: true, motorSpeed: 0, maxMotorTorque: 0, frequencyHz: st.hz, dampingRatio: st.damp,
+    enableMotor: true, motorSpeed: 0, maxMotorTorque: 0, frequencyHz: hz, dampingRatio: damp,
     enableLimit: true, lowerTranslation: -st.travel, upperTranslation: st.travel,
   }, chassis, w, w.getPosition(), V(0, 1))));
 
@@ -184,6 +196,7 @@ D.createSim = ({ planck: pl, course, stats: st }) => {
     events: () => { const e = S.events; S.events = []; return e; },
     clearStuck: () => { S.stuckT = 0; },
     groundPieces: () => chunks.size,
+    suspension: () => joints.map(j => j.getJointTranslation() / st.travel), // 0 = at rest point, 1 = fully pushed up
   };
 };
 })(typeof window !== 'undefined' ? window : globalThis);

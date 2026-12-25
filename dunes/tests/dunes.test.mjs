@@ -1,7 +1,7 @@
 // Run: node --test dunes/tests/   (no browser needed: the core has no DOM)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { D, drive } from './lib.mjs';
+import { D, drive, planck } from './lib.mjs';
 
 test('every upgrade level makes its own number better, and costs more than the last', () => {
   const car = D.CARS[0];
@@ -56,4 +56,13 @@ test('endless road keeps growing and drops sand far behind', () => {
   const r = drive('cruiser', { turbo: 3, wheels: 2 }, 'riyadh', { mode: 'endless', seconds: 200, toX: 1500 });
   assert.ok(r.x >= 1500, JSON.stringify(r));
   assert.ok(r.pieces <= 10, `ground pieces kept: ${r.pieces}`);
+});
+
+test('at rest every car sits on its springs, not on its bump stops (wheels not pushed into the body)', () => {
+  const course = D.makeCourse(D.mapById('riyadh'));
+  for (const car of D.CARS) for (const lv of [{}, { susp: 5, arms: 5, wheels: 5 }]) {
+    const sim = D.createSim({ planck, course, stats: D.computeStats(car, lv) });
+    for (let i = 0; i < 360; i++) sim.step();
+    for (const t of sim.suspension()) assert.ok(t > 0.15 && t < 0.6, `${car.id} ${JSON.stringify(lv)}: ${t.toFixed(2)} of travel`);
+  }
 });

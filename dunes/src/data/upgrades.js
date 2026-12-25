@@ -36,8 +36,10 @@ D.computeStats = (car, lv = {}) => {
     wheelR,
     grip: car.grip * (1 + 0.05 * w),            // tyre friction on sand
     flotation: Math.min(0.75, 0.12 * w + 0.03 * s), // less sand drag with wider, bigger tyres
-    hz: car.susp.hz * (1 - 0.05 * s),           // softer springs...
-    damp: car.susp.damp + 0.07 * s,             // ...with stronger dampers
+    // springs are sized in the simulation so a stock car at rest uses about a third of its
+    // travel; each level makes them a little softer, with stronger dampers to match
+    spring: 1 - 0.04 * s,
+    damp: car.susp.damp + 0.07 * s,
     travel: car.susp.travel + 0.05 * a + 0.015 * s, // suspension travel each way, m
     lift: b.lift + 0.085 * a,                   // body raised above the axles, m
     air: car.air * (1 + 0.09 * s),              // how quickly you can tilt in the air

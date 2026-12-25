@@ -66,9 +66,13 @@ D.createScene = (canvas) => {
     const x0 = cam.x - (W * 0.36) / cam.s - 2, x1 = cam.x + (W * 0.64) / cam.s + 2;
     const i0 = Math.max(0, Math.floor(x0 / course.dx)), i1 = Math.min(course.h.length - 1, Math.ceil(x1 / course.dx));
     if (i1 <= i0) return;
-    g.beginPath(); g.moveTo(sx(i0 * course.dx), H + 10);
-    for (let i = i0; i <= i1; i++) g.lineTo(sx(i * course.dx), sy(course.h[i]));
-    g.lineTo(sx(i1 * course.dx), H + 10); g.closePath();
+    // the sand behind the start is flat, so the screen never shows a hole there
+    const left = i0 === 0 ? Math.min(0, x0) : i0 * course.dx;
+    const surface = () => {
+      g.moveTo(sx(left), sy(course.h[i0]));
+      for (let i = i0; i <= i1; i++) g.lineTo(sx(i * course.dx), sy(course.h[i]));
+    };
+    g.beginPath(); surface(); g.lineTo(sx(i1 * course.dx), H + 10); g.lineTo(sx(left), H + 10); g.closePath();
     const top = sy(cam.y + 4), gr = g.createLinearGradient(0, top, 0, H + cam.s * 6);
     gr.addColorStop(0, map.sand.mid); gr.addColorStop(1, map.sand.deep);
     g.fillStyle = gr; g.fill();
@@ -86,12 +90,13 @@ D.createScene = (canvas) => {
       g.closePath(); g.fill();
       i = j;
     }
-    g.restore();
-    // sunlit lip along the surface and wind ripples on the climbs
+    // sunlit lip along the surface, kept inside the sand: its top edge is exactly where
+    // the tyres touch, so they never look sunk into it
     g.lineJoin = 'round';
-    g.beginPath(); for (let i = i0; i <= i1; i++) { const X = sx(i * course.dx), Y = sy(course.h[i]); i === i0 ? g.moveTo(X, Y) : g.lineTo(X, Y); }
+    g.beginPath(); surface();
     g.strokeStyle = map.sand.top; g.lineWidth = cam.s * 0.5; g.stroke();
-    g.strokeStyle = map.sand.ripple; g.lineWidth = Math.max(1.5, cam.s * 0.08); g.stroke();
+    g.strokeStyle = map.sand.ripple; g.lineWidth = Math.max(3, cam.s * 0.16); g.stroke();
+    g.restore();
     g.strokeStyle = hex(map.sand.deep, 0.35); g.lineWidth = Math.max(1, cam.s * 0.05);
     for (let X = Math.ceil(x0 / 2.2) * 2.2; X < x1; X += 2.2) {
       const s = course.slopeAt(X); if (s < 0.05) continue;

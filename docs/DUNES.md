@@ -65,7 +65,7 @@ planck.min.js → data/* → core/terrain.js → core/sim.js → render/* → ap
 | Upgrade | Per level | Seen on the car |
 | --- | --- | --- |
 | تيربو (turbo) | +16% torque, +6% top speed | Hood scoop (1), snorkel (3), roof light bar and longer headlight beam (5), smoke and whistle when on the gas |
-| مساعدات (suspension) | Softer springs, more damping, more travel, +9% tilt control, slight flotation | Spring colour goes grey, blue, green, yellow, orange, red |
+| مساعدات (suspension) | 4% softer springs, more damping, more travel, +9% tilt control, slight flotation | Spring colour goes grey, blue, green, yellow, orange, red |
 | مقصات (lift arms) | Body 8.5 cm higher, 5 cm more travel each way | Body rises, longer arms show under it |
 | كفرات (tyres) | 7.5% bigger, +5% grip, less sand drag; re-geared so pulling power stays | Bigger tyres with more, deeper knobs |
 
@@ -79,6 +79,7 @@ planck.min.js → data/* → core/terrain.js → core/sim.js → render/* → ap
 - The ground is a height list, one point every 0.5 m, built into 80 m chain pieces. The endless road builds ahead and deletes pieces far behind.
 - A dune is a flat gap, a cosine climb whose steepest point matches the map's slope, a short crest, and a steeper slip face down.
 - The car is a box body, a roof sensor, and two wheels on spring joints with limits (Box2D `WheelJoint`). Both wheels are driven: four-wheel drive, drawn as two wheels.
+- Spring stiffness comes from the car's weight: at rest each spring sinks about a third of its travel, whatever the car weighs. (The first draft used one fixed spring frequency, which left heavy cars sitting on their bump stops with the wheels pushed up into the body; a test now checks every car at rest.)
 - Soft sand drags each wheel that touches it; flotation from tyres and suspension reduces the drag.
 - Leaning (back, forward) is strong in the air and weak on the ground.
 - A flip is the roof touching sand, or lying upside down for 0.6 s. Seven seconds without progress counts as stuck (the dune is too steep for this car).
@@ -90,7 +91,7 @@ planck.min.js → data/* → core/terrain.js → core/sim.js → render/* → ap
 | رمال الرياض الحمرا | Red sands near Riyadh, Saudi Arabia | 10, 3 to 9 m | 24° | Learning; the starter car finishes |
 | التل الأحمر | Big Red, UAE | 12, 6 to 16 m | 30° | Speed and landings |
 | رمال وهيبة | Wahiba Sands, Oman | 14, 8 to 22 m | 35°, softest sand | Momentum; tyres help |
-| تل مرعب | Tal Moreeb, Liwa, UAE | 8 dunes, then one 90 m climb at 37° | 37° | The final climb needs at least turbo level 2 |
+| تل مرعب | Tal Moreeb, Liwa, UAE | 8 dunes, then one 90 m climb at 35° | 35° | The final climb needs at least turbo level 2 |
 
 Each has day and night. Shapes are made up from a seed; only the colours and the idea come from the real places.
 
@@ -154,6 +155,7 @@ Following the nickname research (24 Dec 2026): most off-road models have no folk
 - each map's course is identical every time;
 - an automatic driver finishes the first map with the starter car;
 - on Tal Moreeb the starter car is stopped by the final climb and turbo level 2 gets up it;
+- every car, stock and fully built, rests on its springs rather than its bump stops;
 - a fully upgraded car is faster than the stock one;
 - the endless road keeps growing past 1500 m with a bounded amount of ground in memory.
 

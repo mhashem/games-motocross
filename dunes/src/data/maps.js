@@ -25,10 +25,10 @@ D.MAPS = [
     sky: { day: ['#5fb0e6', '#c2e3f3', '#fff0c8'], night: ['#08122a', '#172452', '#3d3c62'] } },
 
   { id: 'moreeb', name: 'تل مرعب', place: 'ليوا، الإمارات', stars: 4, seed: 53,
-    dunes: 8, h: [10, 22], slope: [24, 31], lee: [30, 40], gap: [8, 14], cpEvery: 2, soft: 0.6, sandGrip: 0.92,
+    dunes: 8, h: [10, 22], slope: [22, 29], lee: [30, 40], gap: [8, 14], cpEvery: 2, soft: 0.6, sandGrip: 0.92,
     reward: 500, time: 150,
     // The final climb: one giant dune with the finish flag on top.
-    finale: { h: 90, slope: 37 },
+    finale: { h: 90, slope: 35 },
     sand: { top: '#f3b865', mid: '#de9a47', deep: '#a8692c', ripple: '#ffd28e', far: ['#f6c983', '#eab06a'] },
     sky: { day: ['#58aee8', '#bfe2f4', '#ffe6b5'], night: ['#060f26', '#15204a', '#433a5c'] } },
 ];
