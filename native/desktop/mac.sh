@@ -8,6 +8,7 @@ jpackage --type app-image --name "Mud Beast" --app-version "$1" --input desktop/
 codesign --force --deep --sign - "out/Mud Beast.app"
 "out/Mud Beast.app/Contents/MacOS/Mud Beast" > out/log.txt 2>&1 & pid=$!
 sleep 20; screencapture -x out/screen.png || true
-kill -0 $pid || { echo "the game stopped by itself"; cat out/log.txt; exit 1; }
-kill $pid; cat out/log.txt; if grep -q Exception out/log.txt; then exit 1; fi
+if kill -0 $pid 2>/dev/null; then kill $pid; if grep Exception out/log.txt; then exit 1; fi; echo "it runs"
+elif grep -q "suitable pixel format" out/log.txt; then rm -f out/screen.png; echo "::notice::This Mac has no graphics chip (GitHub's are virtual), so the app got as far as opening its window and no further. The picture of the desktop game comes from the Linux job."
+else echo "the game stopped by itself"; cat out/log.txt; exit 1; fi
 ditto -c -k --keepParent "out/Mud Beast.app" out/mud-beast-mac.zip; rm -rf "out/Mud Beast.app"
