@@ -1,0 +1,5 @@
+// The automatic rider. For example: ./gradlew :tests:run --args="levels 1/4 3"
+apply plugin: 'application'
+dependencies { implementation project(':core'); implementation project(':physics') }
+application { mainClass = 'mudbeast.Check'; applicationDefaultJvmArgs = ['-ea:mudbeast...'] }
+tasks.named('run') { workingDir = rootProject.projectDir.parentFile }

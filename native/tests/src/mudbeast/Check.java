@@ -1,0 +1,43 @@
+package mudbeast;
+
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.List;
+
+/**
+ * Tests with no screen: tracks match the browser game, and an automatic rider can finish them.
+ *   java -cp ... mudbeast.Check tracks | levels [shard/of] [seeds] | mountain | endless | extra
+ */
+public final class Check {
+  static int bad; static void fail(String s) { bad++; System.out.println((System.getenv("GITHUB_ACTIONS") != null ? "::error::" : "FAIL  ") + s); }
+  static final Bikes BIKES = new Bikes(null);
+
+  public static void main(String[] a) throws Exception {
+    String m = a.length > 0 ? a[0] : "tracks"; int[] sh = {1, 1}; if (a.length > 1) { String[] p = a[1].split("/"); sh = new int[] {Integer.parseInt(p[0]), Integer.parseInt(p[1])}; } int seeds = a.length > 2 ? Integer.parseInt(a[2]) : 2;
+    if (m.equals("tracks")) tracks(a.length > 3 ? a[3] : "native/tests/data/golden.txt"); else if (m.equals("levels")) levels(sh, seeds); else if (m.equals("mountain")) mountain(sh); else if (m.equals("endless")) endless(seeds); else if (m.equals("extra")) extra(); else { System.err.println("unknown: " + m); System.exit(2); }
+    System.out.println(bad == 0 ? "all good" : bad + " problems"); System.exit(bad == 0 ? 0 : 1);
+  }
+
+  static void tracks(String file) throws Exception {
+    List<String> want = Files.readAllLines(Paths.get(file)); int n = 0;
+    for (String w : want) { if (w.isEmpty()) continue; String id = w.substring(0, w.indexOf(' ')); int k = id.equals("drawn") ? 0 : Integer.parseInt(id.replaceAll("\\D", "")); Level l = id.startsWith("level") ? Data.LEVELS[k] : id.startsWith("mountain") ? Pieces.mountain(k) : id.startsWith("daily") ? Pieces.daily(k) : Codes.level(Codes.fresh());
+      Track t = new Track(l, null); long s = 0; int c = 0; for (double x = 0; x < t.end + 900; x += 35) { s = (s * 31 + Pieces.jsRound(t.hAt(x) * 100)) % 1000000007L; if (s < 0) s += 1000000007L; c++; }
+      String got = id + " " + Math.round(t.end) + " " + c + " " + s + " " + t.obs.size() + " " + t.cps.size() + " " + t.pits.size() + " " + t.zones.size(); if (!got.equals(w)) fail("track differs from the browser: " + w + "  got " + got); n++; }
+    System.out.println(n + " tracks compared with the browser game"); if (n < 140) fail("only " + n + " tracks compared");
+    String run = Codes.ghost(1, 12.3, java.util.Arrays.asList(new double[] {250, 40, 0}, new double[] {300, 44, .2})); Codes.Ghost g = Codes.ghost(run); if (g.bike != 1 || Math.abs(g.t - 12.3) > 1e-9 || Math.abs(g.p.get(1)[0] - 300) > 1 || Math.abs(g.p.get(1)[2] - .2) > .01) fail("ghost code");
+    Codes.Drawing d = Codes.fresh(); if (!Codes.encode(Codes.decode(Codes.encode(d))).equals(Codes.encode(d))) fail("track code");
+  }
+
+  static void levels(int[] sh, int seeds) {
+    for (int i = 0; i < 100; i++) { if (i % sh[1] != sh[0] - 1) continue; int ok = 0, all = 0; StringBuilder falls = new StringBuilder(); double best = 1e9;
+      for (int k = 0; k < 3; k++) { int mine = 0; String at = ""; for (int n = 0; n < seeds; n++) { Bot b = new Bot(BIKES.all[k]); b.start(Data.LEVELS[i].copy(), n * 31 + i * 7 + k + 1); boolean f = b.ride(420); all++; if (f) { ok++; mine++; best = Math.min(best, b.time); } else at += b.where + " / "; falls.append(b.falls).append(','); } if (mine == 0) fail("level " + (i + 1) + " (" + Data.LEVELS[i].n + "), bike " + k + " never finished: " + at); }
+      System.out.printf("%3d  %d/%d finished  falls %s  best %.1f (target %d)  %s%n", i + 1, ok, all, falls, best, Data.LEVELS[i].t, Data.LEVELS[i].n); if (ok < all * .6) fail("level " + (i + 1) + ": only " + ok + " of " + all + " finished"); if (best > Data.LEVELS[i].t * 1.7) fail("level " + (i + 1) + ": target time is out of reach, best " + best); }
+  }
+  static void mountain(int[] sh) { for (int p = 0; p < 8; p++) { if (p % sh[1] != sh[0] - 1) continue; for (int k = 0; k < 3; k++) { Bot b = new Bot(BIKES.all[k]); b.start(Pieces.mountain(p), p * 7 + k + 1); boolean f = b.ride(6000); System.out.printf("part %d  bike %d  %s  %.0f s  %d falls%n", p + 1, k, f ? "finished" : "STUCK", b.time, b.falls); if (!f) fail("mountain part " + (p + 1) + ", bike " + k + ": " + b.where); } } }
+  static void endless(int seeds) { for (int k = 0; k < 3; k++) for (int n = 0; n < seeds; n++) { Bot b = new Bot(BIKES.all[k]); Level l = new Level(); l.n = "e"; l.w = (n * 3 + k) % 8; l.help = 1; l.endless = true; l.seed = n * 77 + k; b.start(l, n * 31 + k + 1); int still = 0; double last = 0; StringBuilder s = new StringBuilder(); for (int t = 60; t <= 1200; t += 60) { b.ride(t); double m = b.e.x() / 50; if (m - last < 5) still++; last = m; s.append((int) m).append(' '); } System.out.println("bike " + k + "  " + s + "m  " + b.falls + " falls  " + b.e.tr.obs.size() + " objects"); if (still > 3) fail("endless, bike " + k + " seed " + n + ": stuck for " + still + " minutes at " + b.where); if (b.e.tr.obs.size() > 400) fail("endless keeps " + b.e.tr.obs.size() + " objects"); } }
+  static void extra() {
+    for (int d = 20270101; d < 20270132; d++) { Bot b = new Bot(BIKES.all[d % 3]); b.start(Pieces.daily(d), d % 997); if (!b.ride(300)) fail("daily " + d + ": " + b.where); } int done = 0, N = 40;
+    for (int n = 0; n < N; n++) { U.Rnd R = new U.Rnd(n * 7919L + 3); Codes.Drawing d = new Codes.Drawing(); d.w = n % 8; double v = 24; for (int i = 0; i < Codes.NP; i++) { v = Math.max(3, Math.min(60, v + (R.next() - .5) * 9)); d.h[i] = (int) Math.round(v); } for (int i = 0; i < 6; i++) d.s.add(new int[] {"mwblrc".charAt((int) (R.next() * 6)), 14 + i * 21 + (int) (R.next() * 6)}); Bot b = new Bot(BIKES.all[n % 3]); b.start(Codes.level(d), n + 1); if (b.ride(300)) done++; else System.out.println("drawing " + n + ": " + b.where); }
+    System.out.println("31 daily tracks, " + done + "/" + N + " drawings finished"); if (done < N * .85) fail("only " + done + " of " + N + " drawings can be finished");
+  }
+}

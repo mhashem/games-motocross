@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+configurations { natives }
+def abis = ['arm64-v8a', 'armeabi-v7a', 'x86_64']
+dependencies {
+  implementation project(':core'); implementation project(':gdx'); implementation project(':physics')
+  implementation "com.badlogicgames.gdx:gdx:$gdxVersion"; implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+  abis.each { natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-$it" }
+}
+android {
+  namespace 'mudbeast.android'
+  compileSdk 36
+  defaultConfig { applicationId 'io.github.mhashem.mudbeast'; minSdk 21; targetSdk 36; versionCode project.property('versionCode') as int; versionName project.property('versionName') }
+  sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs = ['src']; res.srcDirs = ['res']; assets.srcDirs = ['../assets']; jniLibs.srcDirs = [layout.buildDirectory.dir('natives')] } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+  signingConfigs {
+    // For trying the app on a phone. It is public, so the store version must never be signed with it.
+    debug { storeFile file('try.keystore'); storePassword 'android'; keyAlias 'try'; keyPassword 'android' }
+    release { if (System.getenv('MUDBEAST_KEYSTORE')) { storeFile file(System.getenv('MUDBEAST_KEYSTORE')); storePassword System.getenv('MUDBEAST_STORE_PASSWORD'); keyAlias System.getenv('MUDBEAST_KEY'); keyPassword System.getenv('MUDBEAST_KEY_PASSWORD') } }
+  }
+  buildTypes {
+    debug { signingConfig signingConfigs.debug }
+    release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'rules.pro'; if (System.getenv('MUDBEAST_KEYSTORE')) signingConfig signingConfigs.release }
+    // What the store gets, but signed so it can be put on a phone by hand.
+    create('trial') { initWith release; signingConfig signingConfigs.debug; matchingFallbacks = ['release'] }
+  }
+  bundle { language { enableSplit = false } }
+  lint { disable 'ExpiredTargetSdkVersion', 'GradleDependency', 'AndroidGradlePluginVersion' }
+}
+def unpackNatives = tasks.register('unpackNatives') {
+  def out = layout.buildDirectory.dir('natives'); inputs.files configurations.natives; outputs.dir out
+  doLast { abis.each { abi -> def jar = configurations.natives.files.find { it.name.endsWith("natives-${abi}.jar") }; copy { from zipTree(jar); into out.get().dir(abi); include '*.so' } } }
+}
+tasks.configureEach { if (name.startsWith('merge') && name.endsWith('JniLibFolders') || name.startsWith('lint') || name.startsWith('generate') && name.contains('Lint')) dependsOn unpackNatives }

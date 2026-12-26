@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="name">وحش الوحل</string>
+  <string name="open">اسبق وقت رفيقك</string>
+  <string name="send">ابعت التحدي</string>
+  <color name="ink">#2a1a10</color>
+  <style name="Game" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@color/ink</item><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item></style>
+</resources>
