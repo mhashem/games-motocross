@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/mhashem/games-motocross/actions/workflows/ci.yml/badge.svg)
 
-A 2D motocross game for the phone browser: canvas drawing, rigid-body physics, no build step and no ads.
+A 2D motocross game with rigid-body physics and no ads. It runs in the browser (this folder) and as a native app for Android and desktop, written in Java with libGDX ([native/](docs/NATIVE.md)).
 
 ## Run
 
@@ -25,6 +25,7 @@ python3 -m http.server 8000
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit, engine interface, physics, saving, share codes
 - [Design](docs/DESIGN.md): principles, look, controls, screens, difficulty
 - [Specification](docs/SPEC.md): every rule and number in the game
+- [Native app](docs/NATIVE.md): the Java version, how to build it, and what CI checks
 - [Testing](docs/TESTING.md): what is tested and how to run it
 
 ## Files

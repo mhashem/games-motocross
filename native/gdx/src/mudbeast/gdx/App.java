@@ -34,8 +34,8 @@ public final class App extends InputAdapter implements ApplicationListener, Game
   }
   @Override public void resize(int w, int h) { }
   @Override public void pause() { sound = false; if (game != null) game.hidden(); }
-  /** The phone may have thrown our pictures away, so they are drawn again. */
-  @Override public void resume() { sound = true; if (stage != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android) stage.lost(); }
+  /** If the phone threw our pictures away meanwhile, Stage notices and draws them again. */
+  @Override public void resume() { sound = true; }
   @Override public void dispose() { open = false; }
 
   /** Feeds the loudspeaker from its own thread, so a slow frame is never heard. */
