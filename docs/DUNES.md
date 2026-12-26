@@ -156,7 +156,7 @@ How each part of this draft gets there:
 
 Two things will differ from the browser: jbox2d uses 32-bit floats where planck uses 64-bit, so a ride is not identical across the two (courses are), and car feel needs one tuning pass after the port. Neither matters for ghosts or live racing, which send positions, not inputs.
 
-Rough share of the work: data and pure logic are about a quarter of the draft and move cheaply; drawing is about a third and ports closely; screens and tests are the rest and are rebuilt.
+By size of the draft's code: data and the course generator are about a fifth and move cheaply; the simulation about an eighth; drawing about a quarter, ported closely; screens and tests the remaining two fifths, rebuilt.
 
 ## Names
 
