@@ -138,17 +138,25 @@ Each has day and night. Shapes are made up from a seed; only the colours and the
 - Plan for racing: each player simulates their own car locally; others are shown from snapshots of `state()` (position, angle, wheels) sent a few times a second, as the motocross game already does with ghosts. Cars do not collide, so there is no need for lockstep physics.
 - Cross-device exact replay would need fixed-point or a native core; ghosts and live racing don't.
 
-## Technology: why the browser for now, and the native question
+## Native route: Java and libGDX (chosen 26 Dec 2026)
 
-The draft extends the existing web setup: no build, plays in any phone browser today, and wraps into an Android app later (Capacitor or a Trusted Web Activity) without rewriting.
+The motocross game is being ported to Java with libGDX in `native/` (draft PR 2, branch `android-native`): our own core (`native/core`, no libGDX), Box2D as plain Java (`native/physics`, jbox2d), and a canvas-like drawing surface (`core/G`). The dunes game should join that same native code, not get a stack of its own. The web draft stays the place to design and tune it until the port starts.
 
-| Option | For | Against |
-| --- | --- | --- |
-| Web (this draft) + Capacitor wrapper | Same code as the motocross game, instant preview on a phone, tests in Node | Physics speed on cheap phones, store wrapper to maintain |
-| Godot 4 (GDScript or C#) | Real engine, good 2D physics, exports to Android and iOS, free | Rewrite of the game logic; Box2D-style feel must be tuned again |
-| Rust core + thin native UIs | Matches your plan for the motocross core; exact replays; shareable server code | Most work before anything is playable |
+How each part of this draft gets there:
 
-Suggestion: keep the web version as the place where the game is designed and tuned, and choose the native route together with the motocross game so both share it. The split above (data, core, render, app) carries over to any of the three.
+| Part | Files | Into Java | Why |
+| --- | --- | --- | --- |
+| Cars, upgrades, maps | `src/data/*.js` | **As data.** Keep the JS as the source and generate Java from it, as PR 2 does for `levels.js` | Plain numbers and names; one source means no drift |
+| Upgrade maths, airtime pay, distance bonuses | `computeStats`, `airPay`, `MILES` | **Port line for line** | A few pure functions |
+| Course generator | `src/core/terrain.js` | **Port line for line**, then check point by point against the browser (a golden file, as PR 2 does with 140 tracks) | Pure maths; the seeded random generator works the same with Java `int` arithmetic, so every player gets the same dunes |
+| Simulation | `src/core/sim.js` | **Port**, with one change | jbox2d has the same chain ground, wheel joint, motor, sensor and contact events. Its wheel joint has **no travel limits**, so the suspension needs bump-stop forces, as the Java motocross engine already does. The spring formula carries over |
+| Car and scene drawing | `src/render/car.js`, `scene.js` | **Port, almost line for line** | `core/G` has the same calls: paths, curves, arcs, ellipses, gradients, layers and blend modes (for the night and headlights) |
+| Screens, garage, touch, sound, saving | `index.html`, `src/app.js` | **Rebuild** in the native screen code | HTML and CSS have no Java equivalent; PR 2 already has screens, Arabic text, sound and saving to build on |
+| Tests | `tests/*.mjs` | **Rebuild** as Java tests with the same checks, plus the shared golden file for courses | The Java automatic rider in PR 2 is the model |
+
+Two things will differ from the browser: jbox2d uses 32-bit floats where planck uses 64-bit, so a ride is not identical across the two (courses are), and car feel needs one tuning pass after the port. Neither matters for ghosts or live racing, which send positions, not inputs.
+
+Rough share of the work: data and pure logic are about a quarter of the draft and move cheaply; drawing is about a third and ports closely; screens and tests are the rest and are rebuilt.
 
 ## Names
 
@@ -179,5 +187,5 @@ Not yet tested: a real phone, touch in a real browser, and real players. The scr
 4. **Gulf review of names**, and of words in the interface (the draft mixes Gulf words like تطعيس with Levantine phrases).
 5. **Economy.** Coins per run and upgrade prices are first guesses. One full car costs about 11,000 coins.
 6. **Flip penalty.** Levels send you back to the last flag; endless ends the run. Should endless keep three lives like the motocross game?
-7. **Native route** (table above), shared with the motocross game.
+7. **One app or two.** Ship the dunes game inside the motocross app, or as its own Play Store app that shares the native code? Its own app fits a Gulf audience and its own store page; it costs a second listing.
 8. **Multiplayer shape**: ghost races (no server) first, or live races?
