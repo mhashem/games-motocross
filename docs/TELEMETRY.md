@@ -11,7 +11,7 @@ In normal play there is no recorder. The engine then only asks a few times per s
 | `web/telemetry.js` | the fields (the one source of their names, order, units and signs), the recorder, the overlay |
 | `native/core/.../Telemetry.java`, `TeleView.java` | the same recorder and overlay in Java, by hand: change both. `TeleFields.java` is made by `node tools/export-data.mjs` |
 | `telemetry/scenarios.txt` | the rides: track, start, inputs, seeds |
-| `telemetry/v0/`, `v1/` | the baselines, never to be changed: v0 is the physics before the four issues, v1 the one with the [suspension](SUSPENSION.md) of #21 |
+| `telemetry/v0/`, `v1/`, `v2/` | the baselines, never to be changed: v0 is the physics before the four issues, v1 the one with the [suspension](SUSPENSION.md) of #21, v2 the one with the [moving rider](RIDER.md) of #22 |
 | `telemetry/CURRENT`, `telemetry/LOCK` | which baseline the physics must equal now; a checksum for each baseline |
 | `telemetry/tolerance.json` | how far Java and the browser may be apart |
 | `tools/telemetry.mjs` | all the commands |
@@ -25,7 +25,7 @@ node tools/telemetry.mjs plot v0 now drop1 red       # before and after as a pic
 node tools/telemetry.mjs csv now mud maxi > mud.csv
 node tools/telemetry.mjs findings now                # the table of findings below, for every bike
 node tools/telemetry.mjs record out/mine --all       # every ride, every step, in a folder of its own
-node tools/telemetry.mjs baseline v2 --why "the rider's weight moves"
+node tools/telemetry.mjs baseline v3 --why "what changed"
 ```
 
 `--game web` or `--game java` takes one game. Java runs through Gradle; with compiled classes at hand, `TELE_JAVA="java -cp ... mudbeast.Check"` is faster.
@@ -34,13 +34,13 @@ node tools/telemetry.mjs baseline v2 --why "the rider's weight moves"
 
 ### After a change to the physics
 
-`check` fails, and that is its job. Look at the difference (`compare v0 now`), decide whether it is what you wanted, commit, then run `baseline v2 --why "..."` and `measure`. `v2` becomes the current baseline; the older ones stay and can always be compared with. CI fails if a file of any baseline is edited, removed or added.
+`check` fails, and that is its job. Look at the difference (`compare v0 now`), decide whether it is what you wanted, commit, then run `baseline v3 --why "..."` and `measure`. `v3` becomes the current baseline; the older ones stay and can always be compared with. CI fails if a file of any baseline is edited, removed or added.
 
 ## The fields
 
 Units are metres, seconds, newtons, joules (50 px is 1 m). Masses are the game's own, not real ones: the 450 with its rider is 3.2 kg plus the wheels, and gravity is 13.5 m/s². So forces and energies are right among themselves, but a hundred times smaller than on a real motorcycle.
 
-Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the tyres' squash and energy and the travel of the shock itself at the end. A new field goes to the end and raises it; a field never changes its meaning.
+Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the tyres' squash and energy and the travel of the shock itself at the end. Version 3 (#22) added the rider's place, his push and work, and the turning of everything together. A new field goes to the end and raises it; a field never changes its meaning.
 
 <!-- fields -->
 | Field | Unit | What it is, and its sign | How it is obtained | Rounding |
@@ -141,11 +141,11 @@ What cannot be told apart, and is therefore in `e_rest`:
 
 To be kept in mind when reading:
 
-- The rider is part of the bike's mass and cannot move. `rider_mass` is 0, and `rider_x`, `rider_y` are the centre of mass of bike and rider as one piece.
+- Before v2 the rider was part of the bike's mass and could not move: `rider_mass` was 0, and `rider_x`, `rider_y` were the centre of mass of bike and rider as one piece. Since v2 they are his own, and `vx`, `vy` are those of the frame without him.
 - In v0 the tyres were hard, and `l_hit` was what a real tyre would have swallowed. Since v1 it is what the tyre's damping takes.
 - In v0 the sign of `rear_spring` and `rear_stop` was described the wrong way round. The numbers were always as the table says now: pushing wheel and bike apart is -.
 - With nothing pressed, the engine's drag is a small torque on the rear wheel; it is counted under `rear_brake` and `l_brake`. Rolling back is done by the rear motor and counts as `drive`.
-- Lean and balance help are torques from nowhere, not weight that moves. `h_lean`, `h_balance` and `h_air` say how much energy they add.
+- Lean and balance help are torques from nowhere, not weight that moves. `h_lean`, `h_balance` and `h_air` say how much energy they add, `spin_help` how much turning. Before v2 all leaning was of this kind; now the help gives what the rider's weight does not. `w_rider` is the work of his legs and arms.
 
 ## The rides
 
@@ -189,6 +189,7 @@ The browser's library counts in 64-bit numbers, Java's in 32-bit ones, and Java 
 - Each ride has a time `agree` in `scenarios.txt`, up to which it is compared: the whole ride for most, 0.75 s to 3 s for bumps, rocks, climbs and the two real tracks. After that nothing is claimed.
 - A hit may come up to 2 steps (17 ms) earlier or later in one game: each value is held against the range the other game had around that moment.
 - There are two tolerances, for calm rides (rest, one bump, brake, rolling back) and for rides with landings or a slipping wheel, and a third, much tighter, for the mean of a ride.
+- They were measured once more for v2, with the moving rider.
 - `start` counts among the rides with hits since v1: its rear wheel spins, and its front wheel comes down from a wheelie. In v0 it was called calm.
 - The tolerances were measured again for v1. Most got tighter. Some got wider, nearly all from two bikes on the rocks, where the two games now touch a stone a step apart a little earlier than before; the time compared there stayed the same.
 - Allowed is twice the measured difference, rounded up to two digits. Twice, because the rides are always the same: the room is only for small changes to come, not for chance.
