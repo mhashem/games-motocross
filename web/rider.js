@@ -61,12 +61,13 @@ const PARTS = {
     'f|M40 0L52 4C64 8 67 14 66 22L46 23C47 14 45 6 40 0Z|M', 'l|M-23 12L24 -1|#20242c|8', 'f|M8 -4L20 -8L24 2L12 6Z|A', 'l|M-24 22L64 20|rgba(0,0,0,.45)|3'] } };
 const ORDER = 'MDASTBG', K = .2, UP = 17, LOW = 17, THIGH = 23.6, SHIN = 23.8, BACK = 26;
 
-// ---- making the pictures
-const hue = (s, suit) => { const m = /^([A-Z])([+-]\d+)?$/.exec(s); if (!m) return s; const n = parseInt(suit[ORDER.indexOf(m[1])].slice(1), 16), t = (m[2] || 0) / 100; return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t)).join() + ')'; };
-const bake = suit => { const out = {}; for (const id in PARTS) for (const far of PARTS[id].far ? ['', 'Far'] : ['']) { const { box: [x, y, w, h], ops } = PARTS[id], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h; g.translate(-x, -y); g.lineCap = g.lineJoin = 'round';
-    const ink = s => { const q = s.split(' '); if (q.length < 6) return hue(s, suit); const r = g.createLinearGradient(...q.slice(0, 4).map(Number)); q.slice(4).forEach((k, i, a) => r.addColorStop(i / (a.length - 1), hue(k, suit))); return r; };
-    const fill = (d, p) => { g.fillStyle = ink(p); g.fill(new Path2D(d)); }, line = (d, p, w) => { g.strokeStyle = ink(p); g.lineWidth = w; g.stroke(new Path2D(d)); };
-    for (const o of ops) { const [k, d, p, a, b] = o.split('|'); if (k === 'f') fill(d, p); else if (k === 'l') line(d, p, +a); else if (k === 'e') g.restore(); else { if (k === 'p') fill(d, p); g.save(); g.clip(new Path2D(d)); if (k === 'p') { g.translate(0, -1.6); line(d, b, 4); g.translate(0, 3); line(d, a, 2.4); g.restore(); } } }
+// ---- making the pictures. draw() also draws the bikes of bikeart.js: there a paint may be round ("r x y radius colour ..") and a line may be shifted
+const hue = (s, suit, order = ORDER) => { const m = /^([A-Z])([+-]\d+)?$/.exec(s); if (!m) return s; const n = parseInt(suit[order.indexOf(m[1])].slice(1), 16), t = (m[2] || 0) / 100; return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t)).join() + ')'; };
+const draw = (g, ops, suit, order) => { g.lineCap = g.lineJoin = 'round';
+  const ink = s => { const q = s.split(' '); if (q.length < 6) return hue(s, suit, order); const [a, b, c, d] = q.map(Number), r = q[0] === 'r' ? g.createRadialGradient(b, c, 0, b, c, d) : g.createLinearGradient(a, b, c, d); q.slice(4).forEach((k, i, v) => r.addColorStop(i / (v.length - 1), hue(k, suit, order))); return r; };
+  const fill = (d, p) => { g.fillStyle = ink(p); g.fill(new Path2D(d)); }, line = (d, p, w) => { g.strokeStyle = ink(p); g.lineWidth = w; g.stroke(new Path2D(d)); };
+  for (const o of ops) { const [k, d, p, a, b, c] = o.split('|'); if (k === 'f') fill(d, p); else if (k === 'l') { if (b) g.translate(+b, +c); line(d, p, +a); if (b) g.translate(-b, -c); } else if (k === 'e') g.restore(); else { if (k === 'p') fill(d, p); g.save(); g.clip(new Path2D(d)); if (k === 'p') { g.translate(0, -1.6); line(d, b, 4); g.translate(0, 3); line(d, a, 2.4); g.restore(); } } } };
+const bake = suit => { const out = {}; for (const id in PARTS) for (const far of PARTS[id].far ? ['', 'Far'] : ['']) { const { box: [x, y, w, h], ops } = PARTS[id], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h; g.translate(-x, -y); draw(g, ops, suit);
     if (far) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,10,16,.5)'; g.fillRect(x, y, w, h); } out[id + far] = c; } return out; };
 
 // ---- poses, in game units: J holds the joints. P is the bike's { hip, foot, hand, stand }: seated hip, peg, grip, how far one can stand
@@ -96,4 +97,4 @@ const behind = (g, C, J) => { limb(g, C.thighFar, 'thigh', J.hip2, J.kn2, THIGH)
 const front = (g, C, J) => { g.lineCap = 'round'; g.strokeStyle = '#1b1d23'; g.lineWidth = 9; g.beginPath(); g.moveTo(J.sh[0], J.sh[1]); g.lineTo(J.head[0] - 1, J.head[1] + 3); g.stroke();
   limb(g, C.body, 'body', J.hip, [2 * J.hip[0] - J.sh[0], 2 * J.hip[1] - J.sh[1]], BACK); limb(g, C.thigh, 'thigh', J.hip, J.kn, THIGH); limb(g, C.shin, 'shin', J.kn, J.ank, SHIN); pin(g, C.foot, 'foot', J.ank[0], J.ank[1], J.ft);
   pin(g, C.head, 'head', J.head[0], J.head[1], J.turn); limb(g, C.fore, 'fore', J.el, J.hand, LOW); limb(g, C.arm, 'arm', J.sh, J.el, UP); };
-return { PARTS, ORDER, FLY, bake, ride, loose, behind, front }; })();
+return { PARTS, ORDER, FLY, draw, bake, ride, loose, behind, front }; })();

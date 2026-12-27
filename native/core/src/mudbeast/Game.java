@@ -20,7 +20,7 @@ public final class Game implements Engine.Api {
   /** One ride: which mode, which track, and whose ghost to race. */
   private static final class Run { char kind; int i; Level l; Codes.Ghost gh; boolean friend, own; String code, last; /** l level, e endless, m mountain, d daily, t drawn */ Run(char kind, Level l) { this.kind = kind; this.l = l; } }
 
-  public Game(Host host) { this.host = host; sv = new Save(host.load()); bike = (int) U.clamp(sv.get("bike"), 0, 2); synth.mute = sv.get("mute") == 1; }
+  public Game(Host host) { this.host = host; sv = new Save(host.load()); bike = (int) U.clamp(sv.get("bike"), 0, Bikes.COUNT - 1); synth.mute = sv.get("mute") == 1; }
   private void store() { sv.set("bike", bike); sv.set("mute", synth.mute ? 1 : 0); host.save(sv.toString()); }
 
   // ================= what the engine asks
@@ -37,7 +37,7 @@ public final class Game implements Engine.Api {
 
   // ================= platform side
   /** A new drawing surface: at the start, and again if the phone took the graphics away. */
-  public void surface(G g) { this.g = ui.g = g; View.lost(); bikes = new Bikes(g); for (int i = 0; i < 3; i++) if (paint(i) > 0) bikes.repaint(i, paint(i)); view = new View(g, bikes, e); shot = null; if (e.lvl != null) { view.reset(); } else dirtyArt = true; }
+  public void surface(G g) { this.g = ui.g = g; View.lost(); bikes = new Bikes(g); for (int i = 0; i < Bikes.COUNT; i++) if (paint(i) > 0) bikes.repaint(i, paint(i)); mini = new G.Img[Bikes.COUNT]; view = new View(g, bikes, e); shot = null; if (e.lvl != null) { view.reset(); } else dirtyArt = true; }
   private int paint(int k) { return (int) U.clamp(sv.get("paint." + k), 0, Bikes.PAINT.length - 1); }
   /** Which control each finger holds: finger id, control. */
   private final java.util.LinkedHashMap<Integer, Integer> fingers = new java.util.LinkedHashMap<Integer, Integer>(); private int menuFinger = -1;
@@ -197,16 +197,29 @@ public final class Game implements Engine.Api {
   /** Buttons are light over a picture and darker on the plain pages. */
   private int face() { return seen.equals("home") ? Ui.SAND : Ui.DUNE; }
   private double purse(double x) { String s = "" + sv.coins(); double w = g.measure(s, 17, G.BODY) + 52; ui.box(x, st + 13, w, 46, 23, face(), Ui.LIP, 3); ui.coin(x + 24, st + 36, 10); ui.text(s, x + 40, st + 36, 17, G.BODY, -1, Ui.INK); return x + w + 10; }
-  private void hero(double x, double y, double w, double h) { double s = Math.min(w / 145, h / 100); s = Math.min(s, 4.200); g.save(); g.translate(x + w / 2 + 2 * s, y + h / 2 + 34 * s); g.scale(s, s); g.ink(U.alpha(Ui.INK, .3)); g.begin(); g.ellipse(0, 19, 62, 5, 0); g.fill(); still.noRider = true; bikes.paint(g, bike, still.at(bikes.all[bike], .3)); g.restore(); }
+  private void hero(double x, double y, double w, double h) { double s = Math.min(w / 145, h / 106); s = Math.min(s, 4.200); g.save(); g.translate(x + w / 2 + 2 * s, y + h / 2 + 34 * s); g.scale(s, s); g.ink(U.alpha(Ui.INK, .3)); g.begin(); g.ellipse(0, 19, 62, 5, 0); g.fill(); still.noRider = true; bikes.paint(g, bike, still.at(bikes.all[bike], .3)); g.restore(); }
   private final Bikes.Pose still = new Bikes.Pose();
-  private void swap(int d) { bike = (bike + d + 3) % 3; store(); }
+  private void swap(int d) { bike = (bike + d + Bikes.COUNT) % Bikes.COUNT; miniTo = true; store(); }
+  // ---- small pictures of all bikes to choose from. One is painted each frame, so opening the screen never waits
+  private G.Img[] mini = new G.Img[Bikes.COUNT]; private final int[] miniPaint = new int[Bikes.COUNT]; private double miniX; private boolean miniTo = true; private final Bikes.Pose small = new Bikes.Pose();
+  private boolean rows() { return !wide && H >= 700 && W < H; }
+  int made() { return bikes.made(); }
+  private double miniH() { return wide ? 50 : rows() ? 128 : 66; }
+  private void minis(double x, double y, double w) {
+    int n = Bikes.COUNT; boolean two = rows(); double gap = wide ? 6 : 8, cw = two ? Math.min(92, (w - gap * 3) / 4) : wide ? 62 : 76, ch = wide ? 44 : 54, tot = (two ? 4 : n) * (cw + gap) - gap, lim = Math.max(0, tot - w), k = Math.min(3, Math.max(1, dpr));
+    for (int i = 0; i < n; i++) if (mini[i] == null || miniPaint[i] != paint(i)) { if (mini[i] != null) mini[i].free(); mini[i] = g.make((int) (84 * k), (int) (56 * k)); miniPaint[i] = paint(i); small.noRider = true; bikes.need(i); G p = mini[i].pen(); p.save(); p.scale(k, k); p.translate(41.5, 39.5); p.scale(.68, .68); bikes.paint(p, i, small.at(bikes.all[i], .3)); p.restore(); mini[i].done(); break; }
+    if (miniTo) { miniTo = false; miniX = bike * (cw + gap) - (w - cw) / 2; } if (!two && ui.from(x, y, w, ch)) miniX -= ui.dx; miniX = U.clamp(miniX, 0, lim); double x0 = x + Math.max(0, (w - tot) / 2) - (two ? 0 : miniX); int hit = -1;
+    if (lim > 0) g.window(x, y - 3, w, ch + 6);
+    for (int i = 0; i < n; i++) { double q = x0 + (two ? i % 4 : i) * (cw + gap), v = y + (two ? i / 4 : 0) * (ch + gap), s = Math.min((cw - 6) / 84, (ch - 6) / 56); if (q > x + w || q + cw < x) continue; boolean on = i == bike; if (on) { g.ink(Ui.FIRE); g.round(q - 3, v - 3, cw + 6, ch + 6, 18); } g.ink(on ? Ui.WHITE : seen.equals("home") ? U.alpha(Ui.SAND, .9) : Ui.DUNE); g.round(q, v, cw, ch, 15); if (mini[i] != null) g.image(mini[i], q + cw / 2 - 42 * s, v + ch / 2 - 28 * s, 84 * s, 56 * s); if (ui.tap(Math.max(x, q), v, Math.min(cw, x + w - q), ch)) hit = i; }
+    if (lim > 0) g.endWindow(); if (hit >= 0 && hit != bike) swap(hit - bike);
+  }
   private double swipe; private void arrows(double x, double y, double w, double h) { if (ui.icon("left", x + 24, y + h / 2, 24, Ui.SAND)) swap(-1); if (ui.icon("right", x + w - 24, y + h / 2, 24, Ui.SAND)) swap(1); if (ui.from(x, y, w, h)) swipe += ui.dx; else { if (Math.abs(swipe) > 50) swap(swipe < 0 ? 1 : -1); swipe = 0; } }
   private boolean mode(String icon, String t, String s, double x, double y, double w, double h, boolean main) { double d = ui.box(x, y, w, h, 22, main ? Ui.FIRE : face(), main ? Ui.RUST : U.c("#d0b287"), 5), is = main && !wide ? 46 : W < 420 || wide ? 30 : 38, r = x + w - 14; ui.draw(icon, r - is / 2, y + h / 2 + d, is, main ? Ui.INK : Ui.FIRE); r -= is + 10; double room = r - x - 10, a = main && !wide ? 32 : W < 420 || wide ? 21 : 24; ui.fit(t, r, y + h * .36 + d, a, G.HEAD, 1, Ui.INK, room); ui.fit(s, r, y + h * .7 + d, main && !wide ? 16 : 13, G.BODY, 1, main ? Ui.INK : Ui.SOFT, room); return ui.tap(x, y, w, h); }
   private void home() {
     g.linear(0, 0, 0, H, new int[] {U.alpha(Ui.INK, .25), U.alpha(Ui.INK, 0), U.alpha(Ui.INK, 0), U.alpha(Ui.INK, .5)}, new float[] {0, .3f, .55f, 1}); g.rect(0, 0, W, H); double x = navL(), r = navR(), w = Math.min(r - x, 640), x0 = x + (r - x - w) / 2; if (ui.icon(synth.mute ? "mute" : "sound", x + 24, st + 36, 23, Ui.SAND)) { synth.mute = !synth.mute; store(); } double px = purse(x + 58); double s = W < 350 ? 32 : 44, tw = g.measure("وحش الوحل", s, G.HEAD), room = r - px; if (tw > room) s *= room / tw; ui.text("وحش الوحل", r, st + 39, s, G.HEAD, 1, U.alpha(Ui.INK, .8)); ui.text("وحش الوحل", r, st + 36, s, G.HEAD, 1, Ui.SAND);
     int n = sv.next(), c = sv.get("mt.part") * Pieces.CAMPS + sv.get("mt.camp"), f = sv.get("far"); String a = "المرحلة " + (n + 1) + " · " + Data.LEVELS[n].n, b = f > 0 ? "رقمك " + f + " م" : "لوين بتوصل؟", d = c >= 80 ? "وصلت للقمة!" : "مخيم " + c + " من 80"; double bot = navB();
-    if (wide) { double gap = 12, cw = (r - x - gap * 2) / 3.4, y = bot - 68; hero(x, st + 66, r - x, y - st - 74); arrows(x, st + 66, r - x, y - st - 74); if (mode("play", "العب", a, r - cw * 1.4, y, cw * 1.4, 62, true)) start(n); if (mode("infinity", "بلا نهاية", b, r - cw * 2.4 - gap, y, cw, 62, false)) endless(); if (mode("peak", "جبل الوحش", d, x, y, cw, 62, false)) mountain(); }
-    else { double y = bot - 178, hw = (w - 12) / 2; hero(x + 30, st + 74, r - x - 60, y - st - 90); arrows(x, st + 74, r - x, y - st - 90); if (mode("play", "العب", a, x0, y, w, 84, true)) start(n); if (mode("infinity", "بلا نهاية", b, x0 + hw + 12, y + 100, hw, 74, false)) endless(); if (mode("peak", "جبل الوحش", d, x0, y + 100, hw, 74, false)) mountain(); }
+    if (wide) { double gap = 12, cw = (r - x - gap * 2) / 3.4, y = bot - 68, hh = y - st - 74 - miniH(); hero(x, st + 66, r - x, hh); arrows(x, st + 66, r - x, hh); minis(x, y - miniH(), r - x); if (mode("play", "العب", a, r - cw * 1.4, y, cw * 1.4, 62, true)) start(n); if (mode("infinity", "بلا نهاية", b, r - cw * 2.4 - gap, y, cw, 62, false)) endless(); if (mode("peak", "جبل الوحش", d, x, y, cw, 62, false)) mountain(); }
+    else { double y = bot - 178, hw = (w - 12) / 2, hh = y - st - 86 - miniH(); hero(x + 30, st + 74, r - x - 60, hh); arrows(x, st + 74, r - x, hh); minis(x, y - miniH(), r - x); if (mode("play", "العب", a, x0, y, w, 84, true)) start(n); if (mode("infinity", "بلا نهاية", b, x0 + hw + 12, y + 100, hw, 74, false)) endless(); if (mode("peak", "جبل الوحش", d, x0, y + 100, hw, 74, false)) mountain(); }
   }
 
   // ---- the map: every world is a stretch of muddy road with ten stops
@@ -246,7 +259,7 @@ public final class Game implements Engine.Api {
   // ---- garage
   private double paintX;
   private void garage() {
-    double y = top("الكراج", Ui.INK), x = navL(), r = navR(), bot = navB(); purse(x); Bikes.Bike b = bikes.all[bike]; double foot = wide ? 134 : 214, h = bot - y - foot - 8; g.linear(0, y + 4, 0, y + 4 + h, U.cs("#8fd0f2", "#dff2f7", "#a8693a", "#7b4724"), new float[] {0, .7f, .702f, 1}); g.round(x, y + 4, r - x, h, 26); hero(x + 50, y + 4 + h * .02, r - x - 100, h * .94); arrows(x + 8, y + 4, r - x - 16, h); y += h + 14;
+    double y = top("الكراج", Ui.INK), x = navL(), r = navR(), bot = navB(); purse(x); Bikes.Bike b = bikes.all[bike]; double foot = wide ? 134 : 214, h = bot - y - foot - 8 - miniH(); g.linear(0, y + 4, 0, y + 4 + h, U.cs("#8fd0f2", "#dff2f7", "#a8693a", "#7b4724"), new float[] {0, .7f, .702f, 1}); g.round(x, y + 4, r - x, h, 26); hero(x + 50, y + 4 + h * .02, r - x - 100, h * .94); arrows(x + 8, y + 4, r - x - 16, h); y += h + 14; minis(x, y, r - x); y += miniH();
     double[] v = {(b.max - 520) / 170, (b.acc - 440) / 210, (b.grip - .86) / .15}; String[] n = {"سرعة", "قوة", "تماسك"}; double sw = Math.min(r - x, 460), sx = r - (r - x - sw) / 2; if (wide) { ui.text(b.n, r - 4, y + 16, 26, G.HEAD, 1, Ui.INK); sw = r - x - 100; sx = r - 100; } else { ui.text(b.n, (x + r) / 2, y + 16, 32, G.HEAD, 0, Ui.INK); y += 38; } double bw = (sw - 24) / 3; for (int i = 0; i < 3; i++) { double q = sx - (i + 1) * bw - i * 12; ui.text(n[i], q + bw, y + 8, 13, G.BODY, 1, Ui.INK); g.ink(Ui.DUNE); g.round(q, y + 20, bw, 9, 4.5); g.ink(Ui.FIRE); double f = U.clamp(v[i], .05, 1) * bw; g.round(q + bw - f, y + 20, f, 9, 4.5); } y += wide ? 38 : 46;
     int np = Bikes.PAINT.length; double pw = Math.max(74, (r - x - 60) / np), ph = wide ? 82 : 104, tot = np * (pw + 10) - 10, lim = Math.max(0, tot - (r - x)); if (ui.from(x, y, r - x, ph)) paintX += ui.dx; paintX = U.clamp(paintX, 0, lim);
     for (int i = 0; i < np; i++) { Bikes.Paint p = Bikes.PAINT[i]; double q = r - (i + 1) * pw - i * 10 + paintX, cx = q + pw / 2, rr = wide ? 14 : 20; boolean on = paint(bike) == i, own = sv.owns(bike, i); int[] c = p.c == null ? b.basePal : p.c; g.ink(on ? Ui.FIRE : Ui.DUNE); g.round(q, y, pw, ph, 18); g.ink(Ui.WHITE); g.disc(cx, y + rr + 9, rr + 2); g.linear(cx - rr, y + 9, cx + rr, y + 9 + rr * 2, c[2], c[1], c[0]); g.disc(cx, y + rr + 9, rr - 1); double ty = y + rr * 2 + 20; ui.text(p.n, cx, ty, 14, G.BODY, 0, Ui.INK); if (!own) { String s = "" + p.price; double tw = g.measure(s, 13, G.BODY); ui.coin(cx - tw / 2 - 4, ty + 20, 7); ui.text(s, cx + 8, ty + 20, 13, G.BODY, 0, Ui.INK); }

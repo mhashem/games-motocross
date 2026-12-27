@@ -13,15 +13,8 @@ final class Rider {
     Look(G screen, int[] suit) { this.suit = suit; for (int i = 0; i < near.length; i++) { near[i] = make(screen, i, false); if (RiderArt.FAR[i]) far[i] = make(screen, i, true); } }
     void free() { for (int i = 0; i < near.length; i++) { near[i].free(); if (far[i] != null) far[i].free(); } }
 
-    private static int tone(int v, double t) { return (int) Math.floor((t < 0 ? v * (1 + t) : v + (255 - v) * t) + .5); }
-    private int hue(String s) { int k = "MDASTBG".indexOf(s.charAt(0)); if (k < 0) return U.c(s); int c = suit[k]; if (s.length() == 1) return c; double t = Integer.parseInt(s.substring(s.charAt(1) == '+' ? 2 : 1)) / 100.0; return 0xff000000 | tone(c >> 16 & 255, t) << 16 | tone(c >> 8 & 255, t) << 8 | tone(c & 255, t); }
-    private void ink(G g, String s) { String[] q = s.split(" "); if (q.length < 6) { g.ink(hue(s)); return; } int[] c = new int[q.length - 4]; for (int i = 0; i < c.length; i++) c[i] = hue(q[i + 4]); g.linear(Double.parseDouble(q[0]), Double.parseDouble(q[1]), Double.parseDouble(q[2]), Double.parseDouble(q[3]), c); }
-    private void line(G g, String d, String paint, double w) { ink(g, paint); g.width(w); g.svg(d); g.stroke(); }
     private G.Img make(G screen, int id, boolean dark) {
-      int[] b = RiderArt.BOX[id]; G.Img pic = screen.make(b[2], b[3]); G g = pic.pen(); g.save(); g.translate(-b[0], -b[1]); g.round(true);
-      for (String op : RiderArt.OPS[id]) { String[] o = op.split("\\|"); char k = o[0].charAt(0);
-        if (k == 'f' || k == 'p') { ink(g, o[2]); g.svg(o[1]); g.fill(); } if (k == 'l') line(g, o[1], o[2], Double.parseDouble(o[3])); if (k == 'e') g.restore();
-        if (k == 'c' || k == 'p') { g.save(); g.svg(o[1]); g.clip(); } if (k == 'p') { g.translate(0, -1.6); line(g, o[1], o[4], 4); g.translate(0, 3); line(g, o[1], o[3], 2.4); g.restore(); } }
+      int[] b = RiderArt.BOX[id]; G.Img pic = screen.make(b[2], b[3]); G g = pic.pen(); g.save(); g.translate(-b[0], -b[1]); Art.draw(g, RiderArt.OPS[id], suit, "MDASTBG");
       if (dark) { g.mode(G.ATOP); g.ink("rgba(8,10,16,.5)"); g.rect(b[0], b[1], b[2], b[3]); g.mode(G.OVER); }
       g.restore(); pic.done(); return pic;
     }

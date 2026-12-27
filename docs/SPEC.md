@@ -15,15 +15,24 @@ State of the game on 24 December 2026.
 | سهم (trail) | 640 | 640 | 1.00 | 80 |
 | غزال (scrambler) | 600 | 620 | 0.97 | 80 |
 | ليل (maxi scooter) | 540 | 680 | 0.94 | 86 |
+| جمر (450 motocross, red) | 650 | 650 | 0.99 | 80 |
+| ديب (450 motocross, green) | 630 | 640 | 1.00 | 80 |
+| رعد (450 motocross, orange) | 645 | 645 | 0.99 | 80 |
+| قرش (450 motocross, blue) | 635 | 635 | 1.00 | 80 |
+| شرار (690 supermoto) | 620 | 690 | 0.96 | 80 |
 
-Engine sounds, all made by our code. A bike picks one by name; `supermoto690` waits for a bike.
+The numbers of the last five are a first setting; their real character comes with issue #9. Their drawing keeps the sizes of the real class at 18.5 mm a pixel (wheelbase 1480 mm): 21 inch front and 19 inch rear knobbly wheels, seat about 950 mm, clearance about 330 mm; the supermoto has 17 inch road wheels, seat about 900 mm, clearance about 285 mm. The physics uses one wheel size per bike (18.4 px, supermoto 16.5 px). The first three bikes are older drawings and stand taller.
+
+Bikes are numbered 0 to 7 in this order in saves, ghosts and codes. Never change the order; add at the end.
+
+Engine sounds, all made by our code. A bike picks one by name.
 
 | Sound | Idle / top rpm | Gears | Character |
 | --- | --- | --- | --- |
-| `moto450` (سهم) | 1700 / 11000 | 5 | Sharp, loud, high revving |
+| `moto450` (سهم and the four 450 bikes) | 1700 / 11000 | 5 | Sharp, loud, high revving |
 | `scrambler` (غزال) | 1350 / 8200 | 5 | Deeper, softer |
 | `scooter` (ليل) | 1500 / 8500 | belt drive | Quiet; rpm stays high on the gas |
-| `supermoto690` | 1500 / 9000 | 6 | Deep and hard, more pops |
+| `supermoto690` (شرار) | 1500 / 9000 | 6 | Deep and hard, more pops |
 
 50 px is one metre. All bikes are open from the start.
 

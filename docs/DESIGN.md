@@ -27,6 +27,10 @@ Lalezar for headings, Cairo Bold for text; Arabic, right to left. Buttons have a
 
 **The rider** wears motocross gear of our own design: a helmet with a long peak, chin bar and goggles, chest and back plates over a jersey, elbow and knee guards, gloves and tall buckled boots, in three suits that follow the bike's paint. About 1780 mm tall against an 80-unit (1480 mm) wheelbase. Large shapes and one bright accent keep it readable at 60 pixels.
 
+**The bikes.** Eight, each with its own colour, and the same paints fit all. The four 450 motocross bikes share a class but not a drawing: red has an aluminium beam frame and one long silencer; green has bodywork in one sweep and a slimmer beam; orange has black steel tubes, a silver fork and a round header; blue has its cylinder leaning back, the intake in front and a stub of a silencer. The supermoto has a lattice frame, road tyres, a lamp mask and a plate holder. Only proportions, mechanics and main colour follow the real classes; panels, graphics and names are ours.
+
+Everything that moves on a real one moves: the fork slides along its line, the swingarm turns on its pivot, the link shortens the shock, chain and sprockets run with the wheel. The mudguard stays on the upper fork.
+
 ## Controls
 
 Icons only, with spoken labels for screen readers. On the first level run, a short word hint sits above each button until it is pressed, or for 9 seconds.
@@ -42,9 +46,9 @@ Icons only, with spoken labels for screen readers. On the first level run, a sho
 
 ## Screens
 
-- **Home**: the chosen bike, then three choices: play the next level, endless, mountain.
+- **Home**: the chosen bike (arrows, a swipe or the small pictures of all eight change it), then three choices: play the next level, endless, mountain.
 - **Levels**: a mud road winding through the ten worlds, with buttons to jump between them. Tapping a stop opens its goals and best time.
-- **Garage**: bikes and paint. **Tracks**: daily track, drawing board, code entry.
+- **Garage**: bikes, with the same small pictures, and paint. **Tracks**: daily track, drawing board, code entry.
 - **End**: a tilted photo of the exact moment the run ended, then the result, coins and next action.
 
 The four tabs are at the bottom in portrait and at the side in landscape.
