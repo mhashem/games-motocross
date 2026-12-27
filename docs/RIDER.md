@@ -49,7 +49,7 @@ Browser, the same buttons on the same roads, range over the eight bikes. Everyth
 | What | v1 | v2 |
 | --- | --- | --- |
 | Thrown up turning at 2 rad/s, nothing pressed, no help: turning after 1 s | -0.85, the other way | 1.6 to 1.8 (he stands up, so everything turns a little slower) |
-| The same at half help, after 0.5 s | -0.7 | 0.6 to 0.7 |
+| The same at half help, after 0.5 s | -0.74 (red 450) | 0.57 to 0.60 |
 | Brake in the air drops the nose by | 0.10 to 0.24 rad/s | 0.5 to 0.83 rad/s |
 | Gas in the air, wheel slow, lifts it by | 0.27 to 0.36 rad/s | 0.28 to 0.42 rad/s |
 | Lean back 0.3 s in the air turns the bike | 44 to 79 degrees | 50 to 81 degrees |
@@ -60,7 +60,7 @@ Browser, the same buttons on the same roads, range over the eight bikes. Everyth
 | Landing from 4 m: energy taken by legs and arms | none | 17 to 22% |
 | Landing from 4 m: hardest push of the ground, against v0 | 0.84 to 1.20 | 0.69 to 0.94 |
 
-Steepest climb on hard ground: leaning back all the time up to 36 degrees (it tips over backwards), leaning forward all the time 32 to 40 (the rear wheel loses its load and slides), hands still 44 to 56, and a rider who balances 55 to 58.
+Steepest climb on hard ground: leaning back all the time 36 degrees at most, and رعد not even 12 (it tips over backwards), leaning forward all the time 32 to 40 (the rear wheel loses its load and slides), hands still 44 to 56, and a rider who balances 55 to 58.
 
 The test rider rode all 100 levels ten times on every bike, with the same seeds, in Java:
 
