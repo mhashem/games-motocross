@@ -31,6 +31,8 @@ After changing a track rule in `web/engine.js`, make the same change in `Track.j
 
 The suspension is in `Leg.java` and `suspend()`, the soft tyre in the library's `ContactSolver.java`; the browser has both in `web/suspension.js`: change both. See [SUSPENSION.md](SUSPENSION.md).
 
+The rider's weight is in `Weight.java`, the browser's in `web/weight.js`: change both. See [RIDER.md](RIDER.md). `node tools/poses.mjs` writes the poses of the drawn rider to `tests/data/poses.txt`, and `Check tracks` compares `Rider.java` with them.
+
 Both games can record every step of the physics, and must ride the same rides alike: see [TELEMETRY.md](TELEMETRY.md). `Telemetry.java` does the same sums as `web/telemetry.js`: change both.
 
 ## Engine sound

@@ -107,7 +107,7 @@ Seconds of the test rider in the Java game, average of five rides, falls include
 | 11 | نَفَس واحد | 248 m | – | – | – | 90 | 75 | 98 | – | 80 | A long hard climb with a split of 434 and one of 462 px |
 | 12 | سقف الدني | 260 m | – | – | – | 173 | 188 | 184 | – | – | Mud and loose stones; a split of 462 px after a long climb |
 
-The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. The table also stayed the same with 1.5% more or less grip, and with 2% more or less power, on all bikes (tried by hand with the suspension of issue #21, not in CI).
+The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. The table also stayed the same with 1.5% more or less grip, and with 2% more or less power, on all bikes (tried by hand with the physics of issue #22, not in CI).
 
 ## Coins, falls and rescue
 
@@ -148,7 +148,7 @@ Special parts, in `parts.js`:
 | `ice` | length, rise | Very little grip |
 | `boost` | none | Pushes the bike to 14.6 m/s |
 | `leap` | width | Speed pad, then a wide gap |
-| `spring` | height | Throws the bike up to a ledge |
+| `spring` | height | Throws the bike up to a ledge, in the same arc whatever the gravity |
 | `wind` | length, force | Pushes back |
 | `fan` | width, pulse | Pit crossed on rising air; with pulse 1 it stops and starts |
 | `tunnel` | length | Low roof: a jump or a wheelie hits it |

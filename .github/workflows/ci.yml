@@ -83,6 +83,8 @@ jobs:
         run: node tools/telemetry.mjs check --game web
       - name: The suspension does what it should, against v0
         run: node tests/suspension.mjs --game web
+      - name: The rider's weight moves as it should
+        run: node tests/rider.mjs --game web
   netlify:
     name: Send the release to Netlify
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')

@@ -3,7 +3,7 @@
 //
 // max: top speed, px/s. gears: share of the top speed at which each gear reaches the sound's top rpm; none = belt drive.
 // power: strongest pull times speed, for one kg of bike (so already divided by weight). pull: torque at 0, 20, 40, 60, 80 and 100% of the top rpm; only its shape counts.
-// mass: weight with a rider against a 450 with a rider. com: height of the centre of mass above the axles, px. agile: how fast the rider can tip the bike. steady: how much it resists tipping by itself, 0..1.
+// mass: weight with a rider against a 450 with a rider. com: height of the centre of mass of the bike with its rider in his seat, px. agile: how fast the rider can tip the bike. steady: how much it resists tipping by itself, 0..1.
 // stand: how high the axles are above the axle line of the drawing when the bike stands, px; it decides the clearance under the engine. belly: how much higher (+) or lower (-) the engine hangs, px. scrape: friction of the belly.
 // front, rear: the suspension, explained in docs/SUSPENSION.md. All measured at the wheel: mm, N, s. Forces are the game's own: a 450 with its rider weighs 56 N
 //   mass: share of the whole weight that moves with the wheel (wheel, brake, lower fork or swingarm). travel: how far the wheel can move, mm. rate: spring, N/m. pre: preload, how far the spring is squeezed before the wheel moves, mm.
@@ -11,6 +11,13 @@
 //   stop: the rubber at the end: length, mm; stiffness once it is all squeezed, N/m; its damping then. top: the one that ends the way out: N/m, N per m/s.
 //   lever: mm of the wheel for 1 mm of the shock, at the start and at the end of the travel. A smaller second number makes spring and damper harder on the way in.
 // tyre: stiffness, N/m; damping, N per m/s; squash at which the rim is reached, mm; stiffness of the rim, N/m.
+// rider: the part of him that moves (hips, chest, arms, head) as a weight of its own, explained in docs/RIDER.md
+//   mass: share of the whole weight. at: where it is when he sits, px from the middle of the frame. back, fwd: how far he goes when he leans on the ground, px. up: how far he stands up on rough ground and in the air.
+//   pull: how far he pulls the bike to him, or pushes it away, when he leans in the air; tuck: how low he gets then. quick: how fast he moves, 1/s.
+//   legs, arms: how he holds on, up and down and along the bike: N/m, N per m/s, and how far they give before they are at their end: mm (legs: down, up)
+// help: what is given from outside so that riding stays easy. All of it is measured: h_lean, h_air and spin_help in the telemetry
+//   back, fwd: turning force of leaning on the ground, with what his weight gives; the help is only what is missing, N m for a 450. spin: turning speed that a held lean goes to in the air, rad/s; turn: how quickly, 1/s;
+//   ease: how quickly this turning is taken back when the button is let go, 1/s. level: how quickly the bike is levelled with no button pressed, at full balance help, 1/s; falls with the square of the level's help
 // brake: strength of the front brake. grip: share of the ground's grip that the tyres use. drag: how deep they sink, in mud and in sand.
 window.PHYS = {
   // friction of the ground itself. grass: earth with grass on it. bed: the bottom of a stream. scree: loose stones on a mountain; tyres hold on it as they do on sand

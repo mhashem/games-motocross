@@ -51,6 +51,8 @@ The game is not a simulator: 50 px is a metre, gravity is 13.5 m/s² and the top
 | `stand` | Height of the drawing above the ground when the bike stands (j). It is what `sag` was |
 | `front`, `rear`, `tyre` | The [suspension](#suspension) |
 | `belly` | Real clearances differ more than the game shows; with the real 125 mm the scooter would hang on every log. Its small wheels already bring it lower; `belly` adds a pixel (j) |
+| `rider` | The moving part is two thirds of a 75 kg rider, 50 kg (j): 27% of a 450 with its rider, less on the heavier bikes (c). His place is judged from the drawing (j); how far he goes is what the drawn arms and legs allow (c). See [RIDER.md](RIDER.md) |
+| `help` | The leaning force is what it was before the rider moved (j); the rest is judgement, found by riding (j) |
 | wheel size | 18.4 px for the 450s, 16.5 px for the supermoto, 18.8, 17.6 and 15.6 px for the first three: from their drawings |
 | `com`, `agile`, `steady`, `scrape`, `brake` | Judgement (j), in the order that weight, seat height and the testers suggest. No measured centre of mass was found |
 | `grip`, `drag` | Judgement (j), from the kind of tyre: knobbly, dual purpose, road |
@@ -85,20 +87,29 @@ The engine's rpm and gear are the ones you hear (`SOUND.motor`): the pull comes 
 
 Two helps apply to every bike. The clutch lets through at most 24 m/s² of push, so no start is wild. A bike caught between logs or stones with the gas held for 1.6 s is hopped out by its rider; this never happens on a climb.
 
+### After the rider got a weight of his own
+
+Issue #22. Every bike weighs the same as before and has its weight in the same place while the rider sits. Two numbers moved:
+
+- `brake` went up by 4 to 16% on all bikes. With the rider moving forward on his own, braking had become up to 8% longer; now it is as short as before, on قرش 5% shorter.
+- قرش got 1.5% less power (99 to 97.5). In the air the bike no longer loses speed to the library's own drag, so jumps are a little longer, and it had come within 1% of clearing the split of trail 11, which is not its trail. Before it was 3%.
+
+No bike got more power (قرش got less). Steepest climbs on rock, mud and sand end 1 to 3 degrees earlier on some bikes.
+
 ## The test bench
 
 Every bike on the same made-up roads in the desert, with half of the balance help. Browser: `node tests/ride.mjs bench`. Java: `Check bench`. Both assert who is better at what.
 
 | Bike | `start` | `corner` | `straight` | `top` | `brake` | `hard` | `rock` | `mud` | `sand` | `hill` | `bog` | `dune` | `stones` | `turn` | `lift` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| سهم | 0.42 | 0.50 | 9.84 | 12.7 | 3.1 | 56 | 52 | 30 | 38 | 4.05 | 4.31 | 3.56 | 3.17 | 0.46 | 9.3 |
-| غزال | 0.41 | 0.49 | 9.77 | 12.8 | 3.2 | 57 | 49 | 25 | 31 | 4.03 | 5.29 | 3.73 | 3.23 | 0.52 | 10.9 |
-| ليل | 0.49 | 0.64 | 10.28 | 12.3 | 3.0 | 54 | 42 | 23 | 29 | 4.67 | 5.39 | 4.03 | 3.67 | 0.57 | 4.7 |
-| جمر | 0.45 | 0.55 | 9.65 | 13.0 | 3.7 | 55 | 53 | 32 | 41 | 3.84 | 4.03 | 3.45 | 3.04 | 0.43 | 10.8 |
-| ديب | 0.49 | 0.52 | 9.73 | 13.0 | 3.6 | 55 | 50 | 32 | 40 | 3.90 | 4.06 | 3.46 | 2.98 | 0.43 | 9.6 |
-| رعد | 0.45 | 0.61 | 9.72 | 12.9 | 3.7 | 55 | 53 | 32 | 41 | 3.90 | 4.04 | 3.47 | 3.09 | 0.38 | 10.5 |
-| قرش | 0.45 | 0.46 | 9.92 | 12.7 | 3.5 | 55 | 53 | 32 | 41 | 4.02 | 4.08 | 3.53 | 3.08 | 0.45 | 10.1 |
-| شرار | 0.38 | 0.51 | 9.04 | 13.9 | 2.9 | 58 | 47 | 19 | 25 | 3.81 | 7.95 | 4.46 | 3.38 | 0.47 | 10.2 |
+| سهم | 0.42 | 0.53 | 9.82 | 12.7 | 3.1 | 55 | 52 | 29 | 37 | 4.06 | 4.38 | 3.56 | 2.86 | 0.46 | 8.6 |
+| غزال | 0.40 | 0.50 | 9.76 | 12.8 | 3.2 | 57 | 48 | 24 | 30 | 4.05 | 5.42 | 3.76 | 3.44 | 0.51 | 10.9 |
+| ليل | 0.49 | 0.65 | 10.28 | 12.3 | 3.0 | 56 | 41 | 23 | 29 | 4.65 | 5.50 | 4.08 | 3.61 | 0.53 | 4.7 |
+| جمر | 0.44 | 0.54 | 9.63 | 13.0 | 3.6 | 55 | 50 | 31 | 40 | 3.88 | 4.07 | 3.45 | 2.98 | 0.44 | 10.3 |
+| ديب | 0.48 | 0.52 | 9.72 | 12.9 | 3.6 | 55 | 49 | 31 | 39 | 3.94 | 4.07 | 3.48 | 2.90 | 0.43 | 9.0 |
+| رعد | 0.45 | 0.60 | 9.71 | 12.9 | 3.7 | 55 | 50 | 31 | 40 | 3.92 | 4.06 | 3.48 | 3.02 | 0.38 | 10.3 |
+| قرش | 0.45 | 0.47 | 9.90 | 12.7 | 3.3 | 55 | 50 | 32 | 40 | 4.04 | 4.13 | 3.53 | 3.01 | 0.45 | 9.5 |
+| شرار | 0.38 | 0.53 | 9.03 | 13.9 | 2.9 | 58 | 46 | 19 | 25 | 3.81 | 8.14 | 4.54 | 3.57 | 0.47 | 10.0 |
 
 - `start`: seconds to 6 m/s. `corner`: braked to 3.5 m/s, then seconds to 9 m/s. `straight`: seconds for 120 m. `top`: m/s at its end. `brake`: metres from 10 m/s.
 - `hard`, `rock`, `mud`, `sand`: steepest climb in degrees, arriving at 3 m/s; the hill is 14 m long along the ground.
