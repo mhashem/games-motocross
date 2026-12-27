@@ -44,6 +44,8 @@ final class Rider {
     /** The joint between a and b. A bent limb also turns towards us, so it looks shorter instead of folding flat. */
     private static void bend(double[] o, double[] a, double[] b, double l1, double l2, int side) { double dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(1, Math.hypot(dx, dy)), k = U.clamp(d / (.86 * (l1 + l2)), .62, 1), p = l1 * k, q = l2 * k, x = U.clamp((d * d + p * p - q * q) / (2 * d), -p, p), h = Math.sqrt(Math.max(0, p * p - x * x)) * side; set(o, a[0] + (dx * x - dy * h) / d, a[1] + (dy * x + dx * h) / d); }
 
+    /** Keeps a at least l behind b where they are about level: an arm folds only so far. */
+    private static void apart(double[] a, double[] b, double l) { double y = a[1] - b[1]; if (Math.abs(y) < l) a[0] = Math.min(a[0], b[0] - Math.sqrt(l * l - y * y)); }
     private double mx, my; private void add(double m, double[] a, double[] b) { mx += m * (a[0] + b[0]) / 2; my += m * (a[1] + b[1]) / 2; }
     /** Where the weight of the part of him that moves lies: chest, head, arms, thighs, by their usual shares of a body. */
     private void mass() { mx = my = 0; add(.52, hip, sh); add(.12, head, head); add(.05, sh, el); add(.04, el, hand); add(.05, sh2, el2); add(.04, el2, hand2); add(.09, hip, kn); add(.09, hip2, kn2); }
@@ -51,7 +53,7 @@ final class Rider {
     private void pose(Seat s, double x, double y, double dx, double dy, double look) {
       double l = U.clamp(dx / 14, -1.1, 1.1), f = .03 - l * .05, c = Math.cos(f), q = Math.sin(f); set(ank, s.fx - 3 * c + 6 * q, s.fy - 3 * q - 6 * c); set(hand, s.gx, s.gy);
       set(hip, s.hx + x, s.hy - y); reach(hip, ank, THIGH + SHIN); double t = .42 + Math.max(l * .3, -l * .22) + Math.max(dy * .03, -dy * .035); set(sh, hip[0] + Math.sin(t) * BACK, hip[1] - Math.cos(t) * BACK);
-      reach(sh, hand, UP + LOW); double n = t * .5 + .08; set(sh2, sh[0] + 4, sh[1]); set(hip2, hip[0] + 2, hip[1]); set(hand2, hand[0] + 4.5, hand[1] - 1); set(ank2, ank[0] + 4, ank[1]);
+      reach(sh, hand, UP + LOW); apart(sh, hand, 9); double n = t * .5 + .08; set(sh2, sh[0] + 4, sh[1]); set(hip2, hip[0] + 2, hip[1]); set(hand2, hand[0] + 4.5, hand[1] - 1); set(ank2, ank[0] + 4, ank[1]);
       set(head, sh[0] + Math.sin(n) * 12 + 1, sh[1] - Math.cos(n) * 12); turn = t * .15 + l * .1 - .06 + look; ft = ft2 = f;
       bend(el, sh, hand, UP, LOW, 1); bend(kn, hip, ank, THIGH, SHIN, -1); bend(el2, sh2, hand2, UP, LOW, 1); bend(kn2, hip2, ank2, THIGH, SHIN, -1);
     }

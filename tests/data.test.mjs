@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 globalThis.window = globalThis;
 const load = f => (0, eval)(readFileSync(new URL('../web/' + f, import.meta.url), 'utf8'));
 load('levels.js'); load('rider.js'); load('bikeart.js');
-const tele = await import('../tools/telemetry.mjs');
+const tele = await import('../tools/telemetry.mjs'), { posesOf } = await import('../tools/poses.mjs');
 const { LEVELS, TRAILS, WORLDS, TOUR, GATES, PIECES, MOUNTAIN } = window;
 const parse = p => p.split('|').map(q => { const [k, ...v] = q.trim().split(' '); return { k, v: v.map(n => isNaN(n) ? n : +n) }; });
 // piece: smallest and largest allowed numbers, from what the bikes can do
@@ -101,6 +101,28 @@ test('a bike written before front and rear had numbers of their own still rides'
   for (const s of [b.front, b.rear, window.PHYS.fill({ id: 'bare' }).front]) { const l = window.LEG.of(s), x = l.rest(22.7 * (s === b.front || s === b.rear ? 1.06 : 1)) / l.travel; assert.ok(x > .25 && x < .38, `stands at ${x.toFixed(2)} of its travel`); for (const k in s) assert.ok([].concat(s[k]).every(isFinite), k); }
   // one number given, the rest filled in
   assert.equal(window.PHYS.fill({ ...old, rear: { travel: 280 } }).rear.travel, 280); assert.equal(window.PHYS.fill({ ...old, rear: { travel: 280 } }).rear.rate, b.rear.rate);
+});
+test('the rider as a weight: what he and the bike do to each other adds up to nothing', () => {
+  // a frame without wheels and its rider in free fall, 2 s: he moves with all his strength, the two swing round each other, and momentum and turning of both together stay as they were
+  load('weight.js'); const W = window.WEIGHT, h = 1 / 120; for (const b of window.PHYS.BIKES) for (const [gx, gy] of [[1, -1], [-1, 1], [0, 1]]) { const w = W.of(b.rider), n = W.now(), m = 1.13, M = 2.2, J = 1.2, z = [0, 0], v = [3, 2]; let a = .3, turn = 1.5; const at = () => [Math.cos(a), Math.sin(a)];
+    { const [c, s] = at(); n.x = w.atX * c - w.atY * s; n.y = w.atX * s + w.atY * c; n.vx = v[0] - turn * n.y; n.vy = v[1] + turn * n.x; }
+    const all = () => { const p = [M * v[0] + m * n.vx, M * v[1] + m * n.vy]; return [...p, M * (z[0] * v[1] - z[1] * v[0]) + J * turn + m * (n.x * n.vy - n.y * n.vx)]; }, was = all(); let far = 0;
+    for (let i = 0; i < 240; i++) { const [c, s] = at(); W.aim(n, w, gx > 0 ? w.fwd : gx < 0 ? -w.back : 0, gy > 0 ? w.up : -w.tuck, h); W.hold(n, w, m, z[0], z[1], c, s, z[0], z[1], v[0], v[1], turn, 1 / M, 1 / J, 0, h); const rx = n.x - z[0], ry = n.y - z[1]; turn -= (rx * n.fy - ry * n.fx) / J * h; v[0] -= n.fx / M * h; v[1] -= n.fy / M * h; n.vx += n.fx / m * h; n.vy += n.fy / m * h; z[0] += v[0] * h; z[1] += v[1] * h; n.x += n.vx * h; n.y += n.vy * h; a += turn * h; far = Math.max(far, Math.abs(n.dx), Math.abs(n.dy)); }
+    all().forEach((v, i) => assert.ok(Math.abs(v - was[i]) < 1e-9, `${b.id}: ${['push along', 'push up', 'turning'][i]} ${was[i]} -> ${v}`)); assert.ok(far > .05 && far < .5, `${b.id}: he moved by ${far.toFixed(2)} m`); }
+});
+test('a bike written before the rider had numbers of his own gets a whole rider', () => {
+  const b = window.PHYS.fill({ id: 'old', mass: 1.2, front: { travel: 280 } }); for (const o of [b.rider, b.help]) for (const k in o) assert.ok([].concat(o[k]).every(isFinite), k); assert.ok(Math.abs(b.rider.mass * 1.2 - .27) < 1e-9, 'the same rider on a heavier bike'); assert.deepEqual(window.PHYS.fill(b), b);
+  const c = window.PHYS.fill({ id: 'old', rider: { back: 5 }, help: { turn: 4 } }); assert.equal(c.rider.back, 5); assert.equal(c.rider.fwd, b.rider.fwd); assert.equal(c.help.turn, 4); assert.equal(c.help.back, b.help.back);
+  // what is left for the frame is a real thing: its weight lies between the ground and the seat, and it takes some force to turn it
+  for (const b of window.PHYS.BIKES) { const r = b.rider, sprung = 1 - b.front.mass - b.rear.mass, y = (sprung * b.com - r.mass * r.at[1]) / (sprung - r.mass); assert.ok(r.mass < .32 && y > -6 && y < 12, `${b.id}: the frame's weight is at ${y.toFixed(1)}`); assert.ok(r.fwd <= r.arms[2] / 20 && r.up <= r.legs[3] / 20, b.id + ': he cannot reach where he wants to go'); }
+});
+test('the drawn rider is where the simulated one is, and his limbs keep their length', () => {
+  const R = window.RIDER, poses = readFileSync(new URL('../native/tests/data/poses.txt', import.meta.url), 'utf8'); assert.equal(poses, posesOf(), 'run node tools/poses.mjs');
+  const src = readFileSync(new URL('../web/bikes.js', import.meta.url), 'utf8'), P = [...src.matchAll(/id: '(\w+)', pose: (\{[^}]*\})/g)].map(m => (0, eval)('(' + m[2] + ')')).concat(window.BIKEART.BIKES.map(b => b.pose)); let far = 0;
+  window.PHYS.BIKES.forEach((b, k) => { const p = P[k], r = b.rider, seat = R.mass(R.ride(p)), limb = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    for (let dx = -r.back; dx <= r.fwd; dx += 1) for (let dy = -10; dy <= r.up; dy += 1) { const J = R.ride(p, dx, dy), m = R.mass(J), off = Math.hypot(m[0] - seat[0] - dx, m[1] - seat[1] + dy); far = Math.max(far, off); assert.ok(off < 7.5, `${b.id}: drawn ${off.toFixed(1)} px beside the simulated rider at ${dx}, ${dy}`);
+      for (const [a, b2, l, n] of [['sh', 'el', 0, 'arm'], ['el', 'hand', 1, 'forearm'], ['hip', 'kn', 2, 'thigh'], ['kn', 'ank', 3, 'shin'], ['sh2', 'el2', 0, 'arm'], ['el2', 'hand2', 1, 'forearm'], ['hip2', 'kn2', 2, 'thigh'], ['kn2', 'ank2', 3, 'shin']]) { const s = limb(J[a], J[b2]) / R.LIMBS[l]; assert.ok(s > .55 && s < 1.03, `${b.id}: ${n} is ${s.toFixed(2)} of its length at ${dx}, ${dy}`); }
+      assert.deepEqual(J.hand, p.hand); assert.ok(J.hip[1] < p.hip[1] + 12, `${b.id}: he sinks into the seat at ${dx}, ${dy}`); } });
 });
 test('the leg: force and energy belong together, and it only gets stiffer', () => {
   load('suspension.js'); for (const b of window.PHYS.BIKES) for (const s of [b.front, b.rear]) { const l = window.LEG.of(s), F = x => l.spring(x) + l.stops(x), d = 1e-5; let last = F(-.01); for (let x = -.0095; x < l.travel + .05; x += .0005) { const f = F(x); assert.ok(f > last, `${b.id}: softer at ${x}`); last = f; assert.ok(Math.abs((l.energy(x + d) - l.energy(x - d)) / 2 / d - f) < .01 + Math.abs(f) * 1e-3, `${b.id}: energy at ${x}`); assert.ok(l.damper(x, 1) > 0 && l.damper(x, -1) > 0 && l.rubber(x, 1 / 120) >= 0); } }

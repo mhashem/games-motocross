@@ -77,11 +77,13 @@ const bend = (a, b, l1, l2, side) => { const dx = b[0] - a[0], dy = b[1] - a[1],
 // Where the weight of the part of him that moves lies: chest, head, arms, thighs, by their usual shares of a body
 const mass = J => { let x = 0, y = 0; const add = (m, a, b) => { x += m * (a[0] + b[0]) / 2; y += m * (a[1] + b[1]) / 2; }; add(.52, J.hip, J.sh); add(.12, J.head, J.head); add(.05, J.sh, J.el); add(.04, J.el, J.hand); add(.05, J.sh2, J.el2); add(.04, J.el2, J.hand2); add(.09, J.hip, J.kn); add(.09, J.hip2, J.kn2); return [x, y]; };
 const reach = (a, b, l) => { const x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y), k = Math.max(0, d - l * .97) / d; a[0] += x * k; a[1] += y * k; };
+// keeps a at least l behind b where they are about level: an arm folds only so far
+const apart = (a, b, l) => { const y = a[1] - b[1]; if (Math.abs(y) < l) a[0] = Math.min(a[0], b[0] - Math.sqrt(l * l - y * y)); };
 // hx, hy: the hip from its seated place. dx, dy: as in ride(), for the bend of the back: he bends it to go back, forward, down or up
 const pose = (P, hx, hy, dx, dy, look) => { const l = clamp(dx / 14, -1.1, 1.1), f = .03 - l * .05, c = Math.cos(f), s = Math.sin(f), ank = [P.foot[0] - 3 * c + 6 * s, P.foot[1] - 3 * s - 6 * c];
   const hip = [P.hip[0] + hx, P.hip[1] - hy]; reach(hip, ank, THIGH + SHIN);
   const t = .42 + Math.max(l * .3, -l * .22) + Math.max(dy * .03, -dy * .035), sh = [hip[0] + Math.sin(t) * BACK, hip[1] - Math.cos(t) * BACK];
-  reach(sh, P.hand, UP + LOW);
+  reach(sh, P.hand, UP + LOW); apart(sh, P.hand, 9);
   const n = t * .5 + .08, hand = [...P.hand], sh2 = [sh[0] + 4, sh[1]], hip2 = [hip[0] + 2, hip[1]], hand2 = [hand[0] + 4.5, hand[1] - 1], ank2 = [ank[0] + 4, ank[1]];
   return { hip, sh, head: [sh[0] + Math.sin(n) * 12 + 1, sh[1] - Math.cos(n) * 12], turn: t * .15 + l * .1 - .06 + look, el: bend(sh, hand, UP, LOW, 1), hand, kn: bend(hip, ank, THIGH, SHIN, -1), ank, ft: f, sh2, hip2, el2: bend(sh2, hand2, UP, LOW, 1), hand2, kn2: bend(hip2, ank2, THIGH, SHIN, -1), ank2, ft2: f }; };
 // dx, dy: how far the weight of the simulated rider is from its seat, along and up the bike; look: turn of the head. The hip is put where the drawn weight has moved as far, as nearly as arms and legs allow

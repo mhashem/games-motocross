@@ -24,10 +24,17 @@ public final class Check {
       Track t = new Track(l, null); long s = 0; int c = 0; for (double x = 0; x < t.end + 900; x += 35) { s = (s * 31 + Pieces.jsRound(t.hAt(x) * 100)) % 1000000007L; if (s < 0) s += 1000000007L; c++; }
       String got = id + " " + Math.round(t.end) + " " + c + " " + s + " " + t.obs.size() + " " + t.cps.size() + " " + t.pits.size() + " " + t.zones.size(); if (!got.equals(w)) fail("track differs from the browser: " + w + "  got " + got); n++; }
     System.out.println(n + " tracks compared with the browser game"); if (n < 152) fail("only " + n + " tracks compared");
+    poses(file.replace("golden", "poses"));
     String run = Codes.ghost(1, 12.3, java.util.Arrays.asList(new double[] {250, 40, 0}, new double[] {300, 44, .2})); Codes.Ghost g = Codes.ghost(run); if (g.bike != 1 || Math.abs(g.t - 12.3) > 1e-9 || Math.abs(g.p.get(1)[0] - 300) > 1 || Math.abs(g.p.get(1)[2] - .2) > .01) fail("ghost code");
     for (int k = 0; k < Bikes.COUNT; k++) if (Codes.ghost(Codes.ghost(k, 5, new java.util.ArrayList<double[]>())).bike != k) fail("ghost code of bike " + k); try { Codes.ghost("8" + run.substring(1)); fail("a ghost on a bike that does not exist"); } catch (IllegalArgumentException e) { /* right */ }
     Codes.Drawing d = Codes.fresh(); if (!Codes.encode(Codes.decode(Codes.encode(d))).equals(Codes.encode(d))) fail("track code");
   }
+
+  /** The drawn rider bends the same way in both games. */
+  private static void poses(String file) throws Exception {
+    int n = 0; double most = 0; for (String l : Files.readAllLines(Paths.get(file))) { String[] w = l.split(" "); Rider.Joints j = new Rider.Joints(); j.ride(BIKES.all[Integer.parseInt(w[0])].seat, Double.parseDouble(w[1]), Double.parseDouble(w[2]), .1); double[][] all = {j.hip, j.sh, j.head, j.el, j.hand, j.kn, j.ank, j.sh2, j.hip2, j.el2, j.hand2, j.kn2, j.ank2, {j.turn, j.ft}};
+      for (int i = 0; i < 28; i++) most = Math.max(most, Math.abs(all[i / 2][i % 2] - Double.parseDouble(w[3 + i]))); n++; }
+    System.out.printf("%d poses of the rider compared, at most %.4f px apart%n", n, most); if (n < 200 || most > .002) fail("the rider is drawn in another way than in the browser: run node tools/poses.mjs, and change web/rider.js and Rider.java together"); }
 
   /** The first three bikes ride every seed. The five newer ones ride once, and again only if they did not finish. */
   static void levels(int[] sh, int seeds) {
