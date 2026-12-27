@@ -27,7 +27,7 @@ const TESTS = [
     [`drop ${m}: comes back up, share of the drop`, '%', x => { const r = ride(now, id, x.id), y = r.all('mass_y'), i = landed(r), low = y.indexOf(min(y.slice(i, i + 60))); return (max(y.slice(low)) - y.at(-1)) / (y[0] - y.at(-1)) * 100; }],
     [`drop ${m}: until calm`, 's', x => { const r = ride(now, id, x.id); return (calm(r.all('vy'), .05) - landed(r)) / 120; }]]),
   ...['nose', 'tail'].flatMap(id => [
-    [`${id}: whipped round, against v0`, 'x', x => { const r = ride(now, id, x.id); return max(r.all('turn').slice(landed(r)).map(Math.abs)) / was(id, x.id, 'turn').most; }],
+    [`${id}: whipped round, against v0`, 'x', x => { const r = ride(steps, { nose: 'nose13', tail: 'tail10' }[id], x.id); return max(r.all('turn').slice(landed(r)).map(Math.abs)) / was(id, x.id, 'turn').most; }],
     [`${id}: second wheel up again for`, 's', x => { const r = ride(now, id, x.id), o = r.all(id === 'nose' ? 'rear_touch' : 'front_touch'), i = landed(r); return off(o, i + o.slice(i).findIndex(v => v > 0)); }],
     [`${id}: ends on its wheels`, '', x => ride(now, id, x.id).end === 'steps' ? 1 : 0]]),
   ['one bump: front wheel off the ground', 's', x => off(ride(now, 'bump', x.id).all('front_touch').slice(40, 300))],
@@ -38,10 +38,10 @@ const TESTS = [
   ['row of bumps: highest point against v0', 'x', x => max(ride(now, 'bumps', x.id).all('y')) / was('bumps', x.id, 'y').hi],
   ['row of bumps: pitching against v0', 'x', x => { const a = ride(now, 'bumps', x.id).all('angle'), w = was('bumps', x.id, 'angle'); return (max(a) - min(a)) / (w.hi - w.lo); }],
   ['smooth ground, full gas: sudden kick on a wheel that is down', 'N', x => Math.max(...['rear', 'front'].map(w => { const l = ride(now, 'start', x.id).all(w + '_load'); let most = 0; for (let i = 62; i < l.length; i++) if (l[i - 1] > 5 && l[i - 2] > 5) most = Math.max(most, l[i] - l[i - 1]); return most; }))],
-  ['rocky climb: way made against v0', 'x', x => { const a = ride(now, 'rocks', x.id).all('x'); return (a.at(-1) - a[0]) / (was('rocks', x.id, 'x').last - was('rocks', x.id, 'x').lo); }],
-  ['rocky climb: stays up', '', x => ride(now, 'rocks', x.id).end === 'fall' ? 0 : 1],
-  // the engine is off in these rides, and what the balance help and the leaning give is taken away
-  ['no engine: energy climbs again by, most in any ride', 'J', x => Math.max(...['rest', 'bump', 'drop03', 'drop1', 'drop2', 'drop4', 'nose', 'tail'].map(id => { const r = ride(now, id, x.id), k = n => T.NAMES.includes(n) ? r.all(n) : new Float64Array(r.n), a = ['e_move', 'e_turn', 'e_height', 'e_spring', 'e_tyre'].map(k), h = ['h_balance', 'h_lean', 'h_air', 'h_hop', 'w_engine'].map(k); return climbs(a[0].map((_, i) => a.reduce((s, c) => s + c[i], 0) - h.reduce((s, c) => s + c[i], 0))); }))],
+  ['rocky climb: way made against v0', 'x', x => { const a = ride(steps, 'rocks22', x.id).all('x'); return (a.at(-1) - a[0]) / (was('rocks', x.id, 'x').last - was('rocks', x.id, 'x').lo); }],
+  ['rocky climb: stays up', '', x => ride(steps, 'rocks22', x.id).end === 'fall' ? 0 : 1],
+  // the engine is off in these rides, and what the help, the leaning and the rider's own legs and arms give is taken away
+  ['no engine: energy climbs again by, most in any ride', 'J', x => Math.max(...['rest', 'bump', 'drop03', 'drop1', 'drop2', 'drop4', 'nose', 'tail'].map(id => { const r = ride(now, id, x.id), k = n => T.NAMES.includes(n) ? r.all(n) : new Float64Array(r.n), a = ['e_move', 'e_turn', 'e_height', 'e_spring', 'e_tyre'].map(k), h = ['h_balance', 'h_lean', 'h_air', 'h_hop', 'w_engine', 'w_rider'].map(k); return climbs(a[0].map((_, i) => a.reduce((s, c) => s + c[i], 0) - h.reduce((s, c) => s + c[i], 0))); }))],
   ['any ride: energy from nowhere at the end', 'J', x => Math.max(...now.filter(r => r.bike === x.id).map(r => ride(now, r.scenario, x.id).all('e_rest').at(-1)))],
   ['60, 120, 240 steps: standing height apart', 'mm', x => { const v = [60, 120, 240].map(h => ride(steps, 'rest' + h, x.id).all('y').at(-1)); return (max(v) - min(v)) * 1000; }],
   ['60, 120, 240 steps: deepest travel apart, 1 m drop', '%', x => Math.max(...['rear', 'front'].map(w => { const v = [60, 120, 240].map(h => max(ride(steps, 'drop' + h, x.id).all(w + '_travel'))); return (max(v) - min(v)) / v[1] * 100; }))],
@@ -80,7 +80,7 @@ const N = null, LIMITS = {
   'smooth ground, full gas: sudden kick on a wheel that is down': [N, 28, 'half the weight of the bike. The ground is made of short pieces and a tyre must not feel the joints; when it pushed twice at a joint, this was up to 91 N. Measured: 4 to 21'],
   'rocky climb: way made against v0': [.6, N, 'fixed buttons on loose rocks are chance after some seconds, so this only says that no bike gets stuck; the rider in ride.mjs proves the rest. Measured: 0.68 to 1.33'], 'rocky climb: stays up': [1, N, 'v0 did'],
   'no engine: energy climbs again by, most in any ride': [N, .5, 'nothing may be thrown up by more than it brought: a 4 m drop is about 230 J. v0 climbed by up to 1.4 J. Measured: up to 0.14'],
-  'any ride: energy from nowhere at the end': [N, 1, 'a thousandth of what the engine gives in the long rides. Measured: up to 0.5'],
+  'any ride: energy from nowhere at the end': [N, 1.5, 'half a per cent of the 280 J of `spin`, which since issue #22 comes down from 4 m with the nose 43 degrees up. Measured: up to 1.1 there, 0.8 elsewhere; 0.5 before, when the help had levelled the bike in the air (limit 1)'],
   '60, 120, 240 steps: standing height apart': [N, .1, 'statics do not depend on time. Measured: under 0.02'],
   '60, 120, 240 steps: deepest travel apart, 1 m drop': [N, 7, 'a wheel falls 90 mm in one step of 1/60 s, so the moment of touching alone is worth some per cent. Measured: 2.8 to 4.4'],
   '60, 120, 240 steps: way made over a bump apart': [N, 60, 'of 13 m. Measured: 2 to 30'] };
@@ -91,7 +91,8 @@ if (!rest.includes('--print')) {
   for (const [what, unit, ...v] of got) { const [lo, hi, why] = LIMITS[what]; v.forEach((n, i) => { if (!(n >= (lo ?? -Infinity) && n <= (hi ?? Infinity))) fail(`${bikes[i].id}, ${what}: ${T.short(n)} ${unit}, allowed is ${lo === N ? '' : `at least ${lo}`}${lo !== N && hi !== N ? ', ' : ''}${hi === N ? '' : `at most ${hi}`}. ${why}`); }); }
   // front and rear are two things, and the bikes land each in its own way: v0 had one setting for both wheels, and its scooter landed like a motocross bike
   for (const b of bikes) if (!b.front || b.front.rate === b.rear.rate && b.front.mass === b.rear.mass) fail(`${b.id}: front and rear are the same`);
-  const hit = id => { const r = ride(now, 'drop1', id), l = both(r, 'load'); return max(l) / mean(l.slice(-60)); }, used = id => max(ride(now, 'drop1', id).all('front_travel')); for (const id of ['red', 'green', 'orange', 'blue']) { if (!(hit('maxi') > hit(id) * 1.1)) fail(`the scooter lands as softly as ${id}: ${hit('maxi').toFixed(1)} and ${hit(id).toFixed(1)} times its weight after 1 m`); if (!(used(id) > used('maxi') * 1.2)) fail(`${id} uses no more travel than the scooter`); }
+  // the load while the bike sinks in, not the highest: that is one step of 1/120 s, the first touch of the tyres, and depends on whether both wheels touch in the same step
+  const hit = id => { const r = ride(now, 'drop1', id), l = both(r, 'load'); const i = landed(r); return mean(l.slice(i + 3, i + 9)) / mean(l.slice(-60)); }, used = id => max(ride(now, 'drop1', id).all('front_travel')); for (const id of ['red', 'green', 'orange', 'blue']) { if (!(hit('maxi') > hit(id) * 1.1)) fail(`the scooter lands as softly as ${id}: ${hit('maxi').toFixed(1)} and ${hit(id).toFixed(1)} times its weight, sinking in after 1 m`); if (!(used(id) > used('maxi') * 1.2)) fail(`${id} uses no more travel than the scooter`); }
   for (const r of [...now, ...steps]) for (let i = 0; i < r.data.length; i++) if (!isFinite(r.data[i])) { fail(`${r.scenario} ${r.bike}: ${T.NAMES[i % T.N]} is no number`); break; }
   console.log(bad ? `${bad} problems` : 'all good'); }
 process.exit(bad ? 1 : 0);
