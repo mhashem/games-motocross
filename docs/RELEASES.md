@@ -4,7 +4,8 @@ One version number for the whole game: browser, Android and Mac go out together,
 
 1. Make a branch from `main` named `release/` and the number, such as `release/1.1`.
 2. GitHub Actions tests it. When the browser tests are green, the files in `web/` go to the `release/netlify` branch by themselves, and Netlify puts them online.
-3. The new Android, Mac and browser files go to the `builds` branch.
+3. The new Android, Mac and browser files go to the `builds` branch and to GitHub Packages.
+4. When every test of both workflows is green, a GitHub Release `v1.1` appears with the APK, both Mac apps and the browser zip attached, and links to the packages.
 
 A later fix pushed to the same release branch goes out the same way.
 
@@ -12,3 +13,9 @@ A later fix pushed to the same release branch goes out the same way.
 - An older release never replaces a newer one: a push to `release/1.0` is not sent while `release/1.1` exists.
 - Nothing is sent when the browser files did not change, so no Netlify credit is spent on it.
 - `release/1.0` was made before this, so it does not publish.
+
+## Packages
+
+`mud-beast-android`, `mud-beast-mac` and `mud-beast-web`, on GitHub Packages (ghcr.io). Each keeps only its newest build, from `main` or a release branch; the files of a release stay on its release page. To fetch one: `oras pull ghcr.io/mhashem/mud-beast-android:latest`. On a phone, take the APK from the release page instead: a browser cannot open a package directly.
+
+The version in the apps comes from the branch: `release/1.2.3` gives 1.2.3, and 10203 as Android's own number, which must grow for an update to install.
