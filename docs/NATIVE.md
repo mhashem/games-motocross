@@ -37,7 +37,16 @@ cd native
 
 The trial build is signed with `android/try.keystore`, which is public: never use it for the store. The app id `io.github.mhashem.mudbeast` can be changed until the first upload to Google Play, and never after it.
 
-GitHub Actions keeps the newest apps on the `builds` branch: `android/mud-beast.apk`, `mac-apple/` and `mac-intel/`.
+GitHub Actions keeps the newest build of every kind on the `builds` branch:
+
+| File | For |
+| --- | --- |
+| `mud-beast-web.zip` | the browser; drop it on Netlify |
+| `mud-beast.apk` | an Android phone |
+| `mud-beast-unsigned.aab` | Google Play, after signing |
+| `mud-beast-mac-apple.zip`, `mud-beast-mac-intel.zip` | a Mac |
+
+If one kind fails to build, its last good file stays, and the list there says which commit each file came from. An APK that failed on the emulated phones is not kept.
 
 ## What CI proves
 

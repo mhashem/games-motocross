@@ -2,7 +2,7 @@ name: Native
 on:
   push:
     branches: [main, android-native]
-    paths: ['native/**', 'tools/**', 'levels.js', '.github/workflows/native.yml']
+    paths: ['native/**', 'tools/**', '*.js', 'index.html', '.github/workflows/native.yml']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -81,7 +81,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, chip: apple }
+          - { os: macos-15, chip: apple }
           - { os: macos-15-intel, chip: intel }
     steps:
       - uses: actions/checkout@v7
@@ -105,18 +105,27 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: desktop, path: native/shots, if-no-files-found: ignore }
+  web:
+    name: Browser game
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/pack-web.sh out/mud-beast-web.zip
+        working-directory: .
+      - uses: actions/upload-artifact@v7
+        with: { name: web, path: out }
   builds:
-    name: Put the apps on the builds branch
-    if: always() && github.event_name != 'pull_request' && needs.android.result == 'success'
-    needs: [android, phone, mac, linux]
+    name: Keep every build on the builds branch
+    if: always() && github.event_name != 'pull_request'
+    needs: [web, android, phone, mac, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with: { path: native/all }
-      - run: |
-          cd all; echo "Built from $GITHUB_SHA by run $GITHUB_RUN_ID. Only the newest build is kept here." > README.md
-          git init -q -b builds; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com; git add -A; git commit -qm "Build of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" builds
+      - run: bash ../tools/keep-builds.sh all
+        env: { TOKEN: '${{ github.token }}', PHONE: '${{ needs.phone.result }}' }
