@@ -4,7 +4,7 @@ The same game as the browser version in `web/`, written in Java. libGDX opens th
 
 ```
 native/
-  physics/   Box2D in plain Java (jbox2d), kept as source
+  physics/   Box2D in plain Java (jbox2d), kept as source, with soft tyres added (Tyre.java)
   core/      the game: tracks, engine, drawing, screens, sounds, saving. No libGDX, no Android
   gdx/       App (libGDX side), Stage and GlCanvas (drawing on the graphics chip)
   android/   MainActivity, icon, manifest     desktop/  window for Mac, Windows, Linux
@@ -28,6 +28,8 @@ After changing a track rule in `web/engine.js`, make the same change in `Track.j
 ## Physics
 
 `Engine.java` has the same step as `web/engine.js`: change both. Then `node tests/ride.mjs bench --write` writes the browser's bench to `tests/data/bench.txt`, and `Check bench` compares Java with it and checks who is better at what. See [BIKES.md](BIKES.md).
+
+The suspension is in `Leg.java` and `suspend()`, the soft tyre in the library's `ContactSolver.java`; the browser has both in `web/suspension.js`: change both. See [SUSPENSION.md](SUSPENSION.md).
 
 Both games can record every step of the physics, and must ride the same rides alike: see [TELEMETRY.md](TELEMETRY.md). `Telemetry.java` does the same sums as `web/telemetry.js`: change both.
 
@@ -66,4 +68,4 @@ If one kind fails to build, its last good file stays, and the list there says wh
 
 ## What CI proves
 
-`.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks, and which bikes get up the mountain trails); the test bench, compared with the browser's; the engine sounds, by measurement; the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start, menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.
+`.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks, and which bikes get up the mountain trails); the test bench, compared with the browser's; the suspension, held against the first baseline; the engine sounds, by measurement; the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start, menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.

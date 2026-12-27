@@ -97,6 +97,8 @@ public class Body {
   public float m_sleepTime;
 
   public Object m_userData;
+  /** Added for this game: gives way where it touches, like a tyre. Null: hard, like any body. */
+  public org.jbox2d.dynamics.contacts.Tyre m_tyre;
 
 
   public Body(final BodyDef bd, World world) {

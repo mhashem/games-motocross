@@ -146,6 +146,9 @@ public class ContactSolver {
       pc.pointCount = pointCount;
       pc.radiusA = radiusA;
       pc.radiusB = radiusB;
+      // a tyre may sink in until well past its rim; only then is it pushed out like anything else
+      vc.tyre = bodyA.m_tyre != null ? bodyA.m_tyre : bodyB.m_tyre;
+      if (vc.tyre != null) { if (bodyA.m_tyre != null) pc.radiusA -= 1.5f * vc.tyre.most; else pc.radiusB -= 1.5f * vc.tyre.most; }
       pc.type = manifold.type;
 
       // System.out.println("contact point count: " + pointCount);
@@ -225,8 +228,8 @@ public class ContactSolver {
       ContactVelocityConstraint vc = m_velocityConstraints[i];
       ContactPositionConstraint pc = m_positionConstraints[i];
 
-      float radiusA = pc.radiusA;
-      float radiusB = pc.radiusB;
+      float radiusA = m_contacts[vc.contactIndex].m_fixtureA.getShape().m_radius;
+      float radiusB = m_contacts[vc.contactIndex].m_fixtureB.getShape().m_radius;
       Manifold manifold = m_contacts[vc.contactIndex].getManifold();
 
       int indexA = vc.indexA;
@@ -302,6 +305,12 @@ public class ContactSolver {
         if (vRel < -Settings.velocityThreshold) {
           vcp.velocityBias = -vc.restitution * vRel;
         }
+        if (vc.tyre != null) {
+          // the point is halfway between the two surfaces, so its distance from the wheel's middle tells the squash
+          boolean first = m_contacts[vc.contactIndex].m_fixtureA.getBody().m_tyre != null;
+          vc.squash = first ? 2 * (radiusA - (vcprA.x * vcnormal.x + vcprA.y * vcnormal.y)) : 2 * (radiusB + vcprB.x * vcnormal.x + vcprB.y * vcnormal.y);
+          vc.closing = -vRel;
+        }
       }
 
       // If we have two points, then prepare the block solver.
@@ -330,7 +339,29 @@ public class ContactSolver {
         }
       }
     }
+    soften();
   }
+
+  /**
+   * Turns the contacts of tyres into springs with dampers. A tyre that touches in two places facing the same way, as at the joint between
+   * two pieces of ground, is one tyre: they share its stiffness. Facing apart, as in the corner of a step, each has all of it.
+   */
+  private void soften() {
+    for (int i = 0; i < m_count; ++i) {
+      ContactVelocityConstraint vc = m_velocityConstraints[i]; Tyre t = vc.tyre; if (t == null) continue;
+      float out = own(i) ? 1 : -1, x = out * vc.normal.x, y = out * vc.normal.y, all = 0;
+      for (int j = 0; j < m_count; ++j) { ContactVelocityConstraint o = m_velocityConstraints[j]; if (o.tyre == t) all += Math.max(0, (own(j) ? 1 : -1) * (x * o.normal.x + y * o.normal.y)); }
+      VelocityConstraintPoint vcp = vc.points[0]; float share = (1 - t.given(x, y)) / Math.max(1, all), h = m_step.dt, D = share * t.damping(vc.squash, vc.closing, h);
+      if (vc.squash > t.depth) t.depth = vc.squash;
+      if (D < 1e-3f) { vc.give = vc.push = 0; vcp.normalMass = 0; vcp.normalImpulse = vcp.tangentImpulse = 0; continue; }
+      vc.give = 1 / (h * D); vc.push = share * t.force(vc.squash) / D; vcp.normalMass = 1 / (1 / vcp.normalMass + vc.give);
+    }
+    // When a wheel runs into something new in the middle of a step, the library goes back to that moment and solves the rest of the step again, with everything the wheel touches then.
+    // A hard contact does nothing the second time, but a spring would push twice. So a tyre remembers which way it has pushed, and gives that push only once a step
+    for (int i = 0; i < m_count; ++i) { ContactVelocityConstraint vc = m_velocityConstraints[i]; if (vc.tyre != null && vc.squash > 0) { float out = own(i) ? 1 : -1; vc.tyre.pushed(out * vc.normal.x, out * vc.normal.y); } }
+  }
+  /** Whether the tyre is the first of the two bodies: the normal points from the first to the second. */
+  private boolean own(int i) { return m_contacts[m_velocityConstraints[i].contactIndex].m_fixtureA.getBody().m_tyre != null; }
 
 
   public final void solveVelocityConstraints() {
@@ -407,6 +438,7 @@ public class ContactSolver {
 
         // Compute normal impulse
         final float vn = dvx * normalx + dvy * normaly;
+        if (vc.tyre != null) vcp.velocityBias = vc.push - vc.give * vcp.normalImpulse;
         float lambda = -vcp.normalMass * (vn - vcp.velocityBias);
 
         // Clamp the accumulated impulse

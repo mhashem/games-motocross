@@ -41,6 +41,9 @@ public class ContactVelocityConstraint {
   public float tangentSpeed;
   public int pointCount;
   public int contactIndex;
+  /** The tyre of one of the two bodies, or null; how far it is squashed and how fast it closes; the spring as the solver needs it. */
+  Tyre tyre;
+  float squash, closing, give, push;
 
   public ContactVelocityConstraint() {
     for (int i = 0; i < points.length; i++) {

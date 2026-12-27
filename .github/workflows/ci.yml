@@ -60,6 +60,7 @@ jobs:
           - { name: daily and drawn, args: extra }
           - { name: mountain trails, args: trails --seeds 5 }
           - { name: test bench, args: bench }
+          - { name: ten minutes, args: long }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -80,6 +81,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: The physics is the current baseline, and agrees with Java
         run: node tools/telemetry.mjs check --game web
+      - name: The suspension does what it should, against v0
+        run: node tests/suspension.mjs --game web
   netlify:
     name: Send the release to Netlify
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
