@@ -11,6 +11,7 @@ GitHub Actions runs all of this on every push and pull request (`.github/workflo
 | Endless | `npm run ride:endless` | Distance keeps growing for 20 minutes a run, and old track is cleared from memory |
 | Mountain trails | `node tests/ride.mjs trails` | Which bikes get up each trail, and which never do in as many honest tries: exactly what the card shows |
 | Test bench | `node tests/ride.mjs bench` | Every bike on the same made-up roads: speed, braking, climbs, mud, sand, rocks, air. The numbers must be those in `native/tests/data/bench.txt`; the Java bench agrees with them and checks the order of the bikes ([BIKES.md](BIKES.md)) |
+| Telemetry | `node tools/telemetry.mjs check` | 21 fixed rides on every bike are the same as in the current baseline, step for step; Java and the browser agree within written tolerances; no energy comes from an unknown force; no baseline file was changed ([TELEMETRY.md](TELEMETRY.md)) |
 | Daily and drawn tracks | `npm run ride:extra` | A month of daily tracks, and at least 85% of random drawings, can be finished |
 
 `npm run check` and `Check sound` (Java) also cover the engine sounds: same numbers in both games, the firing rate follows the rpm, the resonances stay, no clicks or clipping, silence when paused, muted or away. Nobody has judged by ear in a test.

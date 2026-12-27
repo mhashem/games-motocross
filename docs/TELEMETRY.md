@@ -153,6 +153,8 @@ The inputs are fixed: the same buttons at the same step, whatever the bike does.
 
 ## A baseline
 
+v0 is 3.1 MB. To keep later ones as small, only the bikes named under `trace` in `scenarios.txt` are stored step by step.
+
 ```
 telemetry/v0/
   about.json      commit of the physics, commit of the recorder, schema, terrain, libraries, all numbers of every bike
@@ -254,4 +256,24 @@ Each cell: measured / **allowed**. Fields left out are equal.
 | `e_miss` | J | 0.004 / **0.008** | 0.0061 / **0.013** | 0.003 / **0.006** | scree blue 2.70 s |
 <!-- /tolerance -->
 
-FINDINGS
+## What today's physics does, from v0
+
+Browser numbers; Java's are the same within the tolerances. Where a range is given, it goes over the eight bikes. All of it, bike by bike: `node tools/telemetry.mjs findings now --game web`, run while v0 is the current baseline.
+
+| What | Measured | What it means |
+| --- | --- | --- |
+| Bottoming out | A drop from 0.3 m already goes 38 to 47 mm past the firm stop; from 1 m 83 to 92, from 4 m 182 to 202 | The springs hold the standing bike and little more: 140 to 172 mm of the 184 to 234 mm are used up at rest. Every landing is caught by the stop |
+| Hard landings | The ground pushes with 6 to 7 times the weight after 0.3 m, 11 to 12 after 1 m, 19 to 21 after 4 m | As above, and the tyres are hard |
+| Bounce | After 1 m both wheels leave the ground again for 0.15 to 0.27 s, after 4 m for 0.7 to 1.1 s; the bike rises again by 16 to 28% of the drop | The stop throws the bike back; one damping number serves both directions |
+| Slow to calm down | 1.3 to 1.7 s of rocking up and down after 0.3 m, 2.4 to 2.7 s after 4 m; 1.8 to 2.3 s after simply being put down | Damping is 0.4 to 0.5 of what would stop it without swinging |
+| Nose and tail landings | The bike lands turning at about 1.1 rad/s and is whipped round at up to 5.1 (nose) or 3.9 (tail); the other wheel is off the ground again for 0.4 to 0.5 s after it came down | One end's hit is passed to the other |
+| Bumps | On a row of low bumps each wheel is in the air for about half of the time (47 to 58%) | The wheel does not follow the ground; the body is shaken instead |
+| The bikes hardly differ | Past the stop, 4 m: 182 mm for the best, 202 for the worst; front and rear are the same on every bike | A scooter lands like a motocross bike. There is one spring setting for both wheels |
+| Wheelspin | On the start 21 to 32% of the engine's work goes into slip, up to 12.9 m/s of it. In mud 40 to 64%, with the wheel spinning 6.5 to 12.7 m/s faster than the ground all the way up | Friction is the same at any slip, so spinning costs no grip and easing off wins none |
+| Full brake | The rear wheel is locked for 66 to 93% of the time (supermoto 25%), the front never; 87 to 91% of the load is on the front wheel, on the supermoto all of it | The supermoto stands on its front wheel |
+| Air | Thrown up turning at 2 rad/s, every bike turns the other way at 0.71 after half a second, with no button pressed | The help in the air decides the turning, not the momentum |
+| Energy | 12 to 20% of a 4 m drop, and 7% of the engine's work in level 8, disappear in the stepping (`e_rest`). In every ride the sum ends below zero | No ride ends with energy it did not earn, but the hard stop is too stiff for the step, so part of the damping is an accident of the arithmetic. During a landing the balance swings up by 22 to 33 J within 0.1 s before it falls |
+| At rest | Moves by at most 0.25 mm after 3 s, and the library then puts the bike to sleep | No trembling. This is good and must stay |
+| Sideways guide | Hits push the wheel back against its guide, which swallows 4% of the engine's work in level 8 | Real forks lean back and give way a little; ours cannot |
+
+Targets for step 2 follow from the first eight lines and the last but one: compare each with `compare v0 now` and `findings now`.

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 globalThis.window = globalThis;
 const load = f => (0, eval)(readFileSync(new URL('../web/' + f, import.meta.url), 'utf8'));
 load('levels.js'); load('rider.js'); load('bikeart.js');
+const tele = await import('../tools/telemetry.mjs');
 const { LEVELS, TRAILS, WORLDS, TOUR, GATES, PIECES, MOUNTAIN } = window;
 const parse = p => p.split('|').map(q => { const [k, ...v] = q.trim().split(' '); return { k, v: v.map(n => isNaN(n) ? n : +n) }; });
 // piece: smallest and largest allowed numbers, from what the bikes can do
@@ -91,4 +92,14 @@ test('every bike has a full set of riding numbers', () => {
     b.gears.forEach((g, i) => assert.ok(g > (b.gears[i - 1] || 0), b.id + ': gears must rise')); if (b.gears.length) assert.ok(b.gears.at(-1) >= 1.02, b.id + ' hits the limiter in top gear');
     for (const g of ['hard', 'grass', 'rock', 'mud', 'sand', 'snow']) assert.ok(b.grip[g] > .65 && b.grip[g] < 1.2, `${b.id}: grip on ${g}`); b.likes.forEach(v => assert.ok([1, 2, 3].includes(v))); }
   for (const w of WORLDS) assert.ok(window.PHYS.GROUND[w.ground || 'hard'], w.n);
+});
+
+test('telemetry baselines are as they were recorded, and the page of fields is up to date', async () => {
+  // v0 is the physics before any of the four physics issues. If this line has to change, something is wrong
+  assert.deepEqual(tele.locks()[0], ['v0', '29f6778d78f1e1631d474bc0dffd1d060fadb4c0ddde6f62d12e5e61e0b261a1']); assert.deepEqual(tele.locked(), []);
+  assert.ok(await (await import('../tools/telemetry-more.mjs')).doc({ check: true }), 'run node tools/telemetry.mjs doc'); assert.equal(new Set(tele.NAMES).size, tele.N, 'two fields with one name');
+});
+test('telemetry rides: known pieces, inputs as long as the ride, every bike', () => {
+  const rides = tele.read(tele.at('telemetry/scenarios.txt')); assert.ok(rides.terrain >= 1 && rides.length >= 20);
+  for (const s of rides) { assert.ok(s.rider ? tele.IDS.every(b => s.drives[b]) : s.drive, s.id + ': no inputs'); for (const d of s.rider ? Object.values(s.drives) : [s.drive]) assert.equal(d.reduce((a, w) => a + Number(w.match(/^[gb<>-]*?(\d+)$/)[1]), 0), s.steps, s.id + ': inputs and steps differ'); assert.ok(s.trace.every(b => tele.IDS.includes(b)), s.id); }
 });

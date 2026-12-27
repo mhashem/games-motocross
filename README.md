@@ -29,6 +29,7 @@ python3 -m http.server 8000 -d web
 - [Native app](docs/NATIVE.md): the Java version, how to build it, and what CI checks
 - [Releases](docs/RELEASES.md): how a version goes out, to Netlify too
 - [Testing](docs/TESTING.md): what is tested and how to run it
+- [Telemetry](docs/TELEMETRY.md): recording and comparing what the physics does, step by step
 
 ## Folders
 
