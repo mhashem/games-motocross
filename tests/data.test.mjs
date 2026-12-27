@@ -88,12 +88,23 @@ test('every bike has a full set of riding numbers', () => {
   load('physics.js'); const B = window.PHYS.BIKES, kinds = window.SOUND ? window.SOUND.KINDS : (load('sound.js'), window.SOUND.KINDS); assert.deepEqual(B.map(b => b.id), ['trail', 'scram', 'maxi', 'red', 'green', 'orange', 'blue', 'moto']);
   assert.deepEqual(B.slice(3).map(b => b.id), window.BIKEART.BIKES.map(b => b.id)); assert.ok(kinds);
   for (const b of B) { const within = (k, lo, hi) => [].concat(b[k]).forEach(v => assert.ok(v >= lo && v <= hi, `${b.id}: ${k} is ${v}`));
-    within('max', 560, 720); within('power', 50, 120); within('pull', .2, 1); assert.equal(b.pull.length, 6); assert.ok(Math.max(...b.pull) > .98); within('mass', .9, 1.4); within('com', 12, 22); within('agile', .8, 1.2); within('steady', 0, 1); within('sag', 5, 10); within('stop', 6, 13); assert.ok(b.sag < b.stop, b.id + ' rests on its stops'); within('damp', .3, .7);
+    within('max', 560, 720); within('power', 50, 120); within('pull', .2, 1); assert.equal(b.pull.length, 6); assert.ok(Math.max(...b.pull) > .98); within('mass', .9, 1.4); within('com', 12, 22); within('agile', .8, 1.2); within('steady', 0, 1); within('stand', 5, 10);
+    for (const l of [b.front, b.rear]) { const at = (k, lo, hi) => [].concat(l[k]).forEach(v => assert.ok(v >= lo && v <= hi, `${b.id}: ${k} is ${v}`)); at('mass', .05, .2); at('travel', 180, 360); at('rate', 150, 400); at('pre', 0, 60); at('compress', 5, 60); at('rebound', 5, 40); at('hold', 0, 6); at('lever', 1, 4); assert.ok(l.stop[0] < l.travel / 2, b.id + ': the rubber takes half of the travel'); assert.ok(l.lever[0] >= l.lever[1], b.id + ': the shock must not get softer on the way in'); }
+    assert.equal(b.tyre.length, 4); assert.ok(b.tyre[0] > 8 * b.front.rate && b.tyre[2] < 80, b.id + ': the tyre must be much stiffer than the springs');
     b.gears.forEach((g, i) => assert.ok(g > (b.gears[i - 1] || 0), b.id + ': gears must rise')); if (b.gears.length) assert.ok(b.gears.at(-1) >= 1.02, b.id + ' hits the limiter in top gear');
     for (const g of ['hard', 'grass', 'rock', 'mud', 'sand', 'snow']) assert.ok(b.grip[g] > .65 && b.grip[g] < 1.2, `${b.id}: grip on ${g}`); b.likes.forEach(v => assert.ok([1, 2, 3].includes(v))); }
   for (const w of WORLDS) assert.ok(window.PHYS.GROUND[w.ground || 'hard'], w.n);
 });
 
+test('a bike written before front and rear had numbers of their own still rides', () => {
+  load('suspension.js'); const old = { id: 'old', mass: 1.06, sag: 8.6, damp: .42, stop: 11, belly: 0 }, b = window.PHYS.fill(old); assert.equal(b.stand, 8.6); assert.ok(!('sag' in b) && !('damp' in b) && !('stop' in b)); assert.deepEqual(window.PHYS.fill(b), b, 'filling twice changes nothing');
+  for (const s of [b.front, b.rear, window.PHYS.fill({ id: 'bare' }).front]) { const l = window.LEG.of(s), x = l.rest(22.7 * (s === b.front || s === b.rear ? 1.06 : 1)) / l.travel; assert.ok(x > .25 && x < .38, `stands at ${x.toFixed(2)} of its travel`); for (const k in s) assert.ok([].concat(s[k]).every(isFinite), k); }
+  // one number given, the rest filled in
+  assert.equal(window.PHYS.fill({ ...old, rear: { travel: 280 } }).rear.travel, 280); assert.equal(window.PHYS.fill({ ...old, rear: { travel: 280 } }).rear.rate, b.rear.rate);
+});
+test('the leg: force and energy belong together, and it only gets stiffer', () => {
+  load('suspension.js'); for (const b of window.PHYS.BIKES) for (const s of [b.front, b.rear]) { const l = window.LEG.of(s), F = x => l.spring(x) + l.stops(x), d = 1e-5; let last = F(-.01); for (let x = -.0095; x < l.travel + .05; x += .0005) { const f = F(x); assert.ok(f > last, `${b.id}: softer at ${x}`); last = f; assert.ok(Math.abs((l.energy(x + d) - l.energy(x - d)) / 2 / d - f) < .01 + Math.abs(f) * 1e-3, `${b.id}: energy at ${x}`); assert.ok(l.damper(x, 1) > 0 && l.damper(x, -1) > 0 && l.rubber(x, 1 / 120) >= 0); } }
+});
 test('telemetry baselines are as they were recorded, and the page of fields is up to date', async () => {
   // v0 is the physics before any of the four physics issues. If this line has to change, something is wrong
   assert.deepEqual(tele.locks()[0], ['v0', '29f6778d78f1e1631d474bc0dffd1d060fadb4c0ddde6f62d12e5e61e0b261a1']); assert.deepEqual(tele.locked(), []);

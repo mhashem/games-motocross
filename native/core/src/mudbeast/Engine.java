@@ -19,6 +19,7 @@ import org.jbox2d.dynamics.FixtureDef;
 import org.jbox2d.dynamics.World;
 import org.jbox2d.dynamics.contacts.Contact;
 import org.jbox2d.dynamics.contacts.ContactEdge;
+import org.jbox2d.dynamics.contacts.Tyre;
 import org.jbox2d.dynamics.joints.RevoluteJointDef;
 import org.jbox2d.dynamics.joints.WheelJoint;
 import org.jbox2d.dynamics.joints.WheelJointDef;
@@ -40,7 +41,7 @@ public final class Engine {
   public final Api api; public final Keys key = new Keys(); public Level lvl; public Track tr; public mudbeast.World W;
   private World world; private Body gnd; private int laid; private ArrayList<Object[]> earth = new ArrayList<Object[]>(); ArrayList<Loose> bodies = new ArrayList<Loose>();
   public Body c, a, b; WheelJoint ja, jb; Bikes.Bike bk; double L, r, vmax;
-  double T, acc, clock, camX, camY, camZ = 1, spin, dirt, shake, leanV, bob, bobV, lastVy, push, rough, stand, chX = -1e9, chW, sqA, sqB, sqAv, sqBv; public double air, dead; int sk;
+  double T, acc, clock, camX, camY, camZ = 1, spin, dirt, shake, leanV, bob, bobV, lastVy, push, rough, stand, chX = -1e9, chW, sqA, sqB; public double air, dead; int sk;
   public int cpI; private double stuck, farX, wetT, lastV, down; private boolean done, told, hit;
   ArrayList<Bit> parts = new ArrayList<Bit>(); ArrayList<Drop> drops = new ArrayList<Drop>(); ArrayList<double[]> ruts = new ArrayList<double[]>(); Flyer flyer;
   /** Random numbers for tests; the look and the fun parts are free to vary. */
@@ -101,17 +102,37 @@ public final class Engine {
   }
   private void spawn(double x) {
     if (c != null) { world.destroyBody(c); world.destroyBody(a); world.destroyBody(b); }
-    bk = api.bike(); L = bk.L; r = bk.r; vmax = bk.ph.max / U.PPM; Phys p = bk.ph; double mc = BODY * p.mass, mw = 1.15 * p.mass * Math.PI * M(r) * M(r); all = mc + 2 * mw; best = strongest(p.pull); double ang = Math.atan(tr.slope(x + L / 2)), y = Math.max(hAt(x), Math.max(hAt(x + L), hAt(x + L / 2))) + r + 8;
+    bk = api.bike(); L = bk.L; r = bk.r; vmax = bk.ph.max / U.PPM; Phys p = bk.ph; double mc = BODY * p.mass, mw = 1.15 * p.mass * Math.PI * M(r) * M(r); all = mc + 2 * mw; double ma = p.rear.mass * all, mb = p.front.mass * all, spin = mw * M(r) * M(r) / 2; mc = all - ma - mb; best = strongest(p.pull); double ang = Math.atan(tr.slope(x + L / 2));
+    // the wheels hang free at first. `stand`: how high above the axles' line of the drawing they are when the bike stands
+    hang[0] = M(p.stand) - p.rear.rest(mc * 13.5 / 2); hang[1] = M(p.stand) - p.front.rest(mc * 13.5 / 2); double y = Math.max(hAt(x), Math.max(hAt(x + L), hAt(x + L / 2))) + r + 4 - Math.min(hang[0], hang[1]) * U.PPM;
     c = body(BodyType.DYNAMIC, x + L / 2, y, ang, .5, .02); c.setBullet(true); bikeFix(c, poly(-L * .38, 9 + p.belly, L * .22, 6 + p.belly, L * .4, 40, -L * .5, 34), 1.6, p.scrape, "body"); bikeFix(c, ball(-3, 80, 11), .001, .4, "head");
-    MassData m = new MassData(); m.mass = (float) mc; m.center.set(0, M(p.com)); m.I = (float) (SPIN * p.mass + mc * M(p.com) * M(p.com)); c.setMassData(m);
-    // springs: the library wants a frequency; this one makes the bike sink by `sag` under its own weight
-    hz = Math.sqrt(mc * 13.5 / 2 / M(p.sag) * (1 / mc + 1 / mw + M(L / 2) * M(L / 2) / (SPIN * p.mass))) / U.TAU;
-    a = wheel(-L / 2); ja = joint(a); b = wheel(L / 2); jb = joint(b);
+    // what a lighter wheel does not weigh sits in the frame above it, so the bike turns as heavily as before
+    MassData m = new MassData(); m.mass = (float) mc; m.center.set(0, M(p.com)); m.I = (float) (SPIN * p.mass + (2 * mw - ma - mb) * M(L / 2) * M(L / 2) + mc * M(p.com) * M(p.com)); c.setMassData(m);
+    roll = M(r) - all * 13.5 / 2 / p.tyre[0] / 2; a = wheel(-L / 2, 0, ma, spin); ja = joint(a); b = wheel(L / 2, 1, mb, spin); jb = joint(b);
   }
   private static void bikeFix(Body q, Shape s, double density, double friction, String tag) { Fixture f = fix(q, s, density, friction, tag); f.setRestitution(.05f); f.getFilterData().groupIndex = -1; f.refilter(); }
-  private double hz;
-  private Body wheel(double X) { Vec2 p = c.getWorldPoint(V(X, 0)); Body w = body(BodyType.DYNAMIC, p.x * U.PPM, p.y * U.PPM, 0, .15, 0); w.setBullet(true); bikeFix(w, ball(0, 0, r), 1.15 * bk.ph.mass, 1.2, "wheel"); return w; }
-  private WheelJoint joint(Body w) { WheelJointDef j = new WheelJointDef(); j.initialize(c, w, w.getPosition(), VM(0, 1)); j.enableMotor = true; j.frequencyHz = (float) hz; j.dampingRatio = (float) bk.ph.damp; return (WheelJoint) world.createJoint(j); }
+  /** Where each wheel hangs when its suspension is all the way out, above the middle of the bike, m. */ final double[] hang = new double[2];
+  private Body wheel(double X, int n, double mass, double spin) {
+    Vec2 p = c.getWorldPoint(VM(M(X), hang[n])); Body w = body(BodyType.DYNAMIC, p.x * U.PPM, p.y * U.PPM, 0, .15, 0); w.setBullet(true); bikeFix(w, ball(0, 0, r), 1, 1.2, "wheel");
+    MassData m = new MassData(); m.mass = (float) mass; m.I = (float) spin; w.setMassData(m); double[] t = bk.ph.tyre; w.m_tyre = new Tyre(t[0], t[1], t[2] / 1000, t[3]); return w; }
+  private WheelJoint joint(Body w) { WheelJointDef j = new WheelJointDef(); j.initialize(c, w, w.getPosition(), VM(0, 1)); j.enableMotor = true; j.frequencyHz = 1; j.dampingRatio = 1; return (WheelJoint) world.createJoint(j); }
+  /** Radius a wheel rolls on, m: a loaded tyre is a little flat, and the ground pushes halfway into the flat. */ private double roll;
+  Leg leg(int n) { return n == 0 ? bk.ph.rear : bk.ph.front; }
+  /** Of each leg in this step: force of the spring, of the rubber stops, and the damping of both, for the recorder. */ final double[][] now = new double[2][4];
+  /** How far the suspension is pushed in, m; 0: rear, 1: front. */
+  public double travel(int n) { return c.getLocalPoint((n == 0 ? a : b).getPosition()).y - hang[n]; }
+  /** How far the shock is pushed in from where the bikes are drawn (wheels level with the middle of the frame), px, for the picture. */
+  double shaft() { return (bk.ph.rear.shaft(travel(0)) + hang[0] / bk.ph.rear.lever) * U.PPM; }
+  /**
+   * The suspension's force for the coming step. The library's joint can hold any spring and damper: force = -(k C + d speed), worked out together with the ground and
+   * the other wheel. So C (where the joint thinks its spring is slack), k and d are set anew each step to give exactly the force of our leg at this travel, and its damper.
+   */
+  private void suspend(int n, double h) {
+    Body w = n == 0 ? a : b; WheelJoint j = n == 0 ? ja : jb; Leg l = leg(n); double y = c.getLocalPoint(w.getPosition()).y, x = y - hang[n]; Vec2 vw = w.getLinearVelocity(), vc = c.getLinearVelocityFromWorldPoint(w.getPosition()), up = c.getWorldVector(VM(0, 1)), p = w.getPosition(), z = c.getWorldCenter();
+    double v = (vw.x - vc.x) * up.x + (vw.y - vc.y) * up.y, spring = l.spring(x), stops = l.stops(x), damper = l.damper(x, v), rubber = l.rubber(x, h), damp = damper + rubber, k = damp / (2 * h), s = (p.x - z.x) * up.y - (p.y - z.y) * up.x, feels = c.m_invMass + w.m_invMass + c.m_invI * s * s, rate = Math.sqrt(k * feels);
+    j.getLocalAnchorA().y = (float) (y - (spring + stops) / k); j.setSpringFrequencyHz((float) (rate / U.TAU)); j.setSpringDampingRatio((float) (damp / 2 * feels / (2 * rate)));
+    double[] q = now[n]; q[0] = spring; q[1] = stops; q[2] = damper; q[3] = rubber;
+  }
 
   /** Friction of a tyre on what it stands on: the ground's own, times what this bike's tyres make of it. */
   private double grip(Phys p, boolean wood, Track.Zone z) { if (wood) return Phys.WOOD * p.hard; switch (z == null ? W.ground : z.t) { case "mud": return Phys.MUD * p.mud; case "sand": return Phys.SAND * p.sand; case "scree": return Phys.SCREE * p.sand; case "rock": return Phys.ROCK * p.rock; case "ice": return Phys.ICE * p.snow; case "water": return Phys.BED * p.grass; case "snow": return Phys.SNOW * p.snow; case "grass": return Phys.GRASS * p.grass; default: return Phys.HARD * p.hard; } }
@@ -140,7 +161,6 @@ public final class Engine {
 
   // ---- telemetry
   /** The recorder; null in normal play. */ public Telemetry tele;
-  /** The firm stop at the end of the suspension's travel: force per pixel, the most force, damping. */ static final double FIRM = 58, MOST = 420, STOPDAMP = 9;
   /** Records every step from now on; 0 steps: stops. ring: keeps the last ones. */
   public Telemetry record(int steps, boolean ring) { return tele = steps > 0 ? new Telemetry(this, steps, ring) : null; }
   /** Name of the ground under a wheel. */
@@ -179,7 +199,7 @@ public final class Engine {
   /** One physics step of d seconds (1/120). */
   public void step(double d, boolean run) {
     boolean on = run && dead <= 0, gas = on && key.gas, br = on && key.brake, skid = gas && br && Math.abs(c.getLinearVelocity().x) < 5; int lean = on ? (key.fwd ? 1 : 0) - (key.back ? 1 : 0) : 0; double help = lvl.help; leanV += (lean - leanV) * Math.min(1, d * 10);
-    boolean ta = touching(a), tb = touching(b), grounded = ta || tb; Vec2 v = new Vec2(c.getLinearVelocity()), dir = c.getWorldVector(VM(1, 0)); double ang = c.getAngle(), sp = v.x * dir.x + v.y * dir.y, wmax = vmax / M(r);
+    boolean ta = touching(a), tb = touching(b), grounded = ta || tb; Vec2 v = new Vec2(c.getLinearVelocity()), dir = c.getWorldVector(VM(1, 0)); double ang = c.getAngle(), sp = v.x * dir.x + v.y * dir.y, wmax = vmax / roll;
     double x = px(c), sl = Math.atan(tr.slope(x)), rel = U.wrap(ang - sl); Track.Zone za = tr.zoneAt(px(a));
     double tq = 0, w = 0, bt = 0; Phys ph = bk.ph; double ms = ph.mass; if (on) { dirt = Math.max(0, dirt - d * .012); if (dirt > .6 && !told) { told = true; api.say("الوحل تقّلك! المي بتنضّفك"); } }
     if (tele != null) tele.begin(d);
@@ -187,9 +207,9 @@ public final class Engine {
     trapped = gas && grounded && Math.abs(v.x) < 1.2 && Math.abs(hAt(x + 70) - hAt(x - 70)) < 50 ? trapped + d : Math.max(0, trapped - d * 3); if (trapped > 1.6) { trapped = 0; all(2.6, Math.sqrt(W.grav * 1.9)); } if (tele != null) tele.mark(Telemetry.HOP);
     motor.go(d, Math.sqrt(v.x * v.x + v.y * v.y) / vmax, Math.abs(a.getAngularVelocity()) / wmax, gas, air < .1, skid && ta); pops = Math.max(pops, motor.pop);
     double lim = U.mix(1.2, .45, help) * (1 - .25 * ph.steady);
-    if (skid) { w = -wmax * 1.15; tq = 28 * ms * (1 - .2 * dirt); bt = 40 * ms; } else if (gas) { w = -wmax; tq = sp > vmax * 1.04 ? 0 : force(ph, sp / vmax) * M(r) * (rel > lim ? Math.max(0, 1 - (rel - lim) * 4) : 1); } else if (br) { if (sp > .8) { tq = 26 * ms; bt = 16 * ms * ph.brake; } else { w = 9; tq = 12 * ms; } } else tq = 1.1 * ms;
+    if (skid) { w = -wmax * 1.15; tq = 28 * ms * (1 - .2 * dirt); bt = 40 * ms; } else if (gas) { w = -wmax; tq = sp > vmax * 1.04 ? 0 : force(ph, sp / vmax) * roll * (rel > lim ? Math.max(0, 1 - (rel - lim) * 4) : 1); } else if (br) { if (sp > .8) { tq = 26 * ms; bt = 16 * ms * ph.brake; } else { w = 9; tq = 12 * ms; } } else tq = 1.1 * ms;
     ja.setMotorSpeed((float) w); ja.setMaxMotorTorque((float) (done ? 14 * ms : tq)); jb.setMaxMotorTorque((float) (done ? 10 * ms : bt)); jb.setMotorSpeed(0); sk = skid && ta ? 1 : 0;
-    double slide = Math.abs(-a.getAngularVelocity() * M(r) - sp), om = c.getAngularVelocity();
+    double slide = Math.abs(-a.getAngularVelocity() * roll - sp), om = c.getAngularVelocity();
     if (grounded) {
       if (air > .32 && on) { double im = U.clamp(-lastV / 8, 0, 1.6); if (im > .45) { shake = im * .5; api.thud(im); for (int i = 0; i < 6 * im; i++) add('d', x + (rand() - .5) * L, hAt(x) + 4, (rand() - .5) * 160, 20 + rand() * 40, 16 + rand() * 14, .8); } if (Math.abs(spin) > 5.2 && Math.abs(rel) < 1) { api.star(5); api.say("شقلبة! +5"); } }
       if (ta && tb || air > .1) spin = 0; air = 0;
@@ -201,12 +221,11 @@ public final class Engine {
     for (int i = 0; i < bodies.size(); i++) { Loose q = bodies.get(i); double Y = py(q.b); Track.Pool pool = tr.poolAt(px(q.b)); if (pool == null || Y > pool.l + 16) continue; if (!q.o.wet) { q.o.wet = true; q.b.getFixtureList().getFilterData().groupIndex = -1; q.b.getFixtureList().refilter(); } double m = q.b.getMass(); Vec2 u = q.b.getLinearVelocity(); push(q.b, -u.x * m * 1.6, m * (W.grav * U.clamp((pool.l + 12 - Y) / 14, 0, 2.2) - u.y * 3)); q.b.applyTorque((float) (-q.b.getAngularVelocity() * m * .12)); }
     if (run) for (int i = 0; i < tr.obs.size(); i++) { Ob o = tr.obs.get(i); if (o.k.equals("plank")) { if (o.on && o.t == 0) o.t = 1e-6; if (o.t > 0) { double was = o.t; o.t += d; if (was < .42 && o.t >= .42) { o.body.setType(BodyType.DYNAMIC); o.body.setAngularVelocity(o.i % 2 == 1 ? 1.5f : -1.5f); } } } else if (o.k.equals("lift")) { o.ph += d; double k = shuttle(o.ph, 1.4 + (o.x1 - o.x0) / 92); Vec2 q = o.body.getPosition(); o.body.setLinearVelocity(VM((U.mix(o.x0, o.x1, k) / U.PPM - q.x) / d, (o.y / U.PPM - q.y) / d)); } }
     special(d, on, x, py(c), v, sp, dir, grounded); if (tele != null) tele.mark(Telemetry.PARTS);
-    // suspension: soft for the first part of the travel, then a firm bump stop
-    for (int n = 0; n < 2; n++) { Body q = n == 0 ? a : b; double y = c.getLocalPoint(q.getPosition()).y * U.PPM, over = Math.abs(y) - ph.stop; if (over > 0) { Vec2 vq = q.getLinearVelocity(), vc = c.getLinearVelocityFromWorldPoint(q.getPosition()); double rv = c.getLocalVector(new Vec2(vq.x - vc.x, vq.y - vc.y)).y, f = ms * (-Math.signum(y) * Math.min(MOST, over * FIRM) - rv * STOPDAMP); Vec2 F = c.getWorldVector(VM(0, f)); q.applyForceToCenter(F); c.applyForce(F.negate(), q.getPosition()); } }
-    if (tele != null) { tele.mark(Telemetry.STOP); tele.go(); }
+    suspend(0, d); suspend(1, d); if (c.isAwake()) a.m_tyre.depth = b.m_tyre.depth = 0;
+    if (tele != null) tele.go();
     world.step((float) d, 8, 4); if (tele != null) tele.write();
-    // tyres flatten under load and spring back; the rider's body lags behind the bike
-    double A = ta ? U.clamp(c.getLocalPoint(a.getPosition()).y * U.PPM * .011 + .02, 0, .16) : 0, B = tb ? U.clamp(c.getLocalPoint(b.getPosition()).y * U.PPM * .011 + .02, 0, .16) : 0; sqAv += ((A - sqA) * 900 - sqAv * 26) * d; sqBv += ((B - sqB) * 900 - sqBv * 26) * d; sqA += sqAv * d; sqB += sqBv * d; double vy = c.getLinearVelocity().y; bobV += -(vy - lastVy) * .42 - (bob * 150 + bobV * 13) * d; bob = U.clamp(bob + bobV * d, -1.5, 1.2); rough += (Math.abs(vy - lastVy) / d - rough) * d * 2.5; lastVy = vy; // how rough the ground feels, m/s²
+    // the drawn tyres flatten as the real ones do; the rider's body lags behind the bike
+    double quick = Math.min(1, d * 60); sqA += (a.m_tyre.depth * U.PPM / r - sqA) * quick; sqB += (b.m_tyre.depth * U.PPM / r - sqB) * quick; double vy = c.getLinearVelocity().y; bobV += -(vy - lastVy) * .42 - (bob * 150 + bobV * 13) * d; bob = U.clamp(bob + bobV * d, -1.5, 1.2); rough += (Math.abs(vy - lastVy) / d - rough) * d * 2.5; lastVy = vy; // how rough the ground feels, m/s²
     stand += ((air > .12 ? .8 : U.clamp((rough - 14) / 16, 0, 1)) - stand) * Math.min(1, d * 7); push += ((gas ? .25 : 0) - (ta && !tb && rel > .25 ? .8 : 0) - push) * Math.min(1, d * 7);
     if (!run) return;
     double nx = px(c), ny = py(c); Track.Pool pool = tr.poolAt(nx); boolean fell = false; for (int i = 0; i < tr.pits.size(); i++) { Track.Pit p = tr.pits.get(i); if (nx > p.a && nx < p.b && ny < p.y - 60) fell = true; }

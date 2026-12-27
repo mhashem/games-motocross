@@ -48,11 +48,36 @@ The game is not a simulator: 50 px is a metre, gravity is 13.5 m/s² and the top
 | `pull` | Six points of the torque curve. The rpm of the peaks follow the dyno figures [1]; the lower half follows the testers' words, not a measurement (j). Blue is stronger at the bottom and weaker at the top than its dyno figure alone says |
 | `gears` | Each gear's share of the top speed, from the real ratios (c), then to the power 1.6 for the 450s and 1.25 for the 690 (j), because the game is ridden mostly between a fifth and four fifths of the top speed. Trail bike and scrambler: judgement (j) |
 | `max` | Judgement (j): 620 for the scooter to 655 for red, 700 for the supermoto |
-| `sag`, `stop` | Order of the real travel; a real 310 mm would be 16.8 px and 100 mm 5.4 px, the game uses 11.5 and 9.2 (j). `damp`: judgement (j) |
+| `stand` | Height of the drawing above the ground when the bike stands (j). It is what `sag` was |
+| `front`, `rear`, `tyre` | The [suspension](#suspension) |
 | `belly` | Real clearances differ more than the game shows; with the real 125 mm the scooter would hang on every log. Its small wheels already bring it lower; `belly` adds a pixel (j) |
 | wheel size | 18.4 px for the 450s, 16.5 px for the supermoto, 18.8, 17.6 and 15.6 px for the first three: from their drawings |
 | `com`, `agile`, `steady`, `scrape`, `brake` | Judgement (j), in the order that weight, seat height and the testers suggest. No measured centre of mass was found |
 | `grip`, `drag` | Judgement (j), from the kind of tyre: knobbly, dual purpose, road |
+
+### Suspension
+
+Explained, with all the words, in [SUSPENSION.md](SUSPENSION.md). Front / rear; lengths in mm of the game (50 px is a metre), forces in the game's newtons.
+
+| Bike | Real travel | Travel | Spring, N/m | Compression | Rebound | Hold | Moves with the wheel | Lever |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| سهم | 305 / 300 [4] | 305 / 300 | 190 / 190 | 17 / 16.5 | 11 / 11 | 3 / 2.6 | 9% / 11.5% | 2.9 to 2.5 |
+| غزال | 120 / 120 [5] | 245 / 240 | 295 / 300 | 26 / 25.5 | 17 / 17 | 3 / 2.8 | 9% / 11.5% | 2.6 to 2.4 |
+| ليل | 109 / 99 [7] | 230 / 225 | 312 / 300 | 26 / 25 | 16 / 16 | 3 / 2.8 | 8% / 15% | 2.2 to 2.1 |
+| جمر | 310 / 310 [1] | 320 / 320 | 190 / 185 | 18 / 17 | 11 / 11 | 3.2 / 2.6 | 8.5% / 11% | 2.9 to 2.4 |
+| ديب | 305 / 307 [1] | 315 / 315 | 180 / 195 | 17 / 16.5 | 11 / 11 | 3.2 / 2.6 | 8.5% / 11% | 2.9 to 2.4 |
+| رعد | 310 / 300 [1] | 320 / 310 | 182 / 180 | 17 / 16.5 | 10.5 / 10.5 | 3.2 / 2.6 | 8.3% / 10.8% | 2.9 to 2.5 |
+| قرش | 310 / 317 [1] | 320 / 325 | 188 / 180 | 18 / 17 | 11 / 11 | 3.2 / 2.6 | 8.5% / 11% | 2.9 to 2.4 |
+| شرار | 250 / 250 [1] | 265 / 265 | 265 / 255 | 24 / 22 | 15 / 14 | 3 / 2.6 | 8% / 10% | 2.8 to 2.4 |
+
+- **Travel:** the order is the real one (c), the differences are smaller (j). With a real 100 mm the scooter would bottom out on every jump of the game.
+- **Spring and preload:** chosen so that the bike stands at 26 to 35% of its travel (c), as real ones are set up (j: a common rule of thumb, no source collected).
+- **Compression, rebound, hold, rubber:** judgement (j), found by measuring landings from 0.3 to 4 m, waves and climbs on every bike, and then the 100 levels. The heavy bikes need more of everything.
+- **Moves with the wheel:** share of the bike with its rider, front / rear (j). Highest at the rear of the scooter, whose engine swings with the wheel. Before, each wheel was 11.7% on every bike.
+- **Lever:** judgement (j), typical of a rear linkage: 2.9 mm of the wheel for 1 mm of the shock at the start, less at the end. The scooter has nearly none.
+- **Tyre:** 4000 to 5200 N/m, about 20 times the spring (j); a standing 450 squashes it by 7 mm. The rim is reached at 50 mm, on the low road tyres of the supermoto at 40.
+
+Three older numbers moved with it. `brake` went up by 5 to 10% on all bikes but the scooter, so that braking straight out of full gas is as short as before while the nose dives. ديب got 1.1% more top speed (645 to 652), or it would no longer be sure of the last mountain trail, and a lower centre of mass (17 to 15.5 px), so that it still is the 450 whose front wheel stays down best. No bike got more power.
 
 The mass is the same for everything that turns the bike, so a heavy bike is not harder to balance; `agile` alone says how fast it leans. That is on purpose: controls stay friendly.
 
@@ -66,14 +91,14 @@ Every bike on the same made-up roads in the desert, with half of the balance hel
 
 | Bike | `start` | `corner` | `straight` | `top` | `brake` | `hard` | `rock` | `mud` | `sand` | `hill` | `bog` | `dune` | `stones` | `turn` | `lift` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| سهم | 0.43 | 0.53 | 9.88 | 12.7 | 3.5 | 56 | 52 | 29 | 37 | 4.07 | 4.35 | 3.58 | 3.25 | 0.47 | 11.9 |
-| غزال | 0.42 | 0.51 | 9.80 | 12.8 | 3.3 | 57 | 48 | 24 | 31 | 4.06 | 5.38 | 3.73 | 3.36 | 0.53 | 12.6 |
-| ليل | 0.49 | 0.65 | 10.31 | 12.3 | 3.2 | 56 | 41 | 22 | 28 | 4.66 | 5.62 | 4.08 | 3.94 | 0.57 | 6.4 |
-| جمر | 0.44 | 0.57 | 9.70 | 13.1 | 3.5 | 55 | 53 | 31 | 40 | 3.87 | 4.04 | 3.49 | 3.12 | 0.46 | 13.3 |
-| ديب | 0.47 | 0.54 | 9.86 | 12.9 | 3.5 | 55 | 53 | 31 | 40 | 3.95 | 4.03 | 3.52 | 3.10 | 0.47 | 12.1 |
-| رعد | 0.45 | 0.61 | 9.78 | 12.9 | 3.5 | 55 | 53 | 31 | 40 | 3.91 | 3.98 | 3.51 | 3.26 | 0.40 | 13.0 |
-| قرش | 0.46 | 0.49 | 9.97 | 12.6 | 3.6 | 55 | 53 | 32 | 40 | 4.04 | 3.98 | 3.52 | 3.28 | 0.47 | 12.8 |
-| شرار | 0.39 | 0.49 | 9.10 | 13.9 | 3.0 | 58 | 47 | 19 | 25 | 3.81 | 7.36 | 4.44 | 3.32 | 0.48 | 12.2 |
+| سهم | 0.42 | 0.50 | 9.84 | 12.7 | 3.1 | 56 | 52 | 30 | 38 | 4.04 | 4.31 | 3.56 | 3.12 | 0.46 | 9.3 |
+| غزال | 0.41 | 0.49 | 9.77 | 12.9 | 3.2 | 57 | 49 | 25 | 32 | 4.04 | 5.29 | 3.70 | 3.35 | 0.52 | 10.9 |
+| ليل | 0.49 | 0.64 | 10.28 | 12.3 | 3.0 | 54 | 42 | 23 | 29 | 4.67 | 5.39 | 4.05 | 3.67 | 0.57 | 4.7 |
+| جمر | 0.45 | 0.55 | 9.66 | 13.0 | 3.7 | 55 | 53 | 32 | 41 | 3.84 | 4.04 | 3.45 | 3.01 | 0.44 | 10.8 |
+| ديب | 0.49 | 0.52 | 9.73 | 13.0 | 3.6 | 55 | 50 | 32 | 40 | 3.90 | 4.05 | 3.46 | 3.04 | 0.44 | 9.6 |
+| رعد | 0.45 | 0.61 | 9.72 | 12.9 | 3.7 | 55 | 53 | 32 | 41 | 3.90 | 4.04 | 3.47 | 3.15 | 0.38 | 10.5 |
+| قرش | 0.45 | 0.45 | 9.92 | 12.7 | 3.5 | 55 | 53 | 32 | 41 | 4.02 | 4.09 | 3.53 | 2.98 | 0.45 | 10.1 |
+| شرار | 0.38 | 0.51 | 9.04 | 13.9 | 2.9 | 58 | 47 | 19 | 25 | 3.81 | 7.32 | 4.46 | 3.27 | 0.47 | 10.2 |
 
 - `start`: seconds to 6 m/s. `corner`: braked to 3.5 m/s, then seconds to 9 m/s. `straight`: seconds for 120 m. `top`: m/s at its end. `brake`: metres from 10 m/s.
 - `hard`, `rock`, `mud`, `sand`: steepest climb in degrees, arriving at 3 m/s; the hill is 14 m long along the ground.
@@ -81,6 +106,8 @@ Every bike on the same made-up roads in the desert, with half of the balance hel
 - `turn`: seconds in the air to turn 69 degrees back. `lift`: degrees the front wheel comes up on full gas with the hands still.
 
 The Java game must agree with this table: within 1 degree for climbs and `lift`, 10% for `corner`, `brake` and `stones` (a bounce more or less), 4% for the rest. The physics libraries round differently, so they cannot be equal.
+
+Before issue #21 climbs in mud and sand ended one degree earlier on most bikes and `lift` was 2 to 3 degrees higher: the wheels now stay on the ground. Times did not change by more than 4%, except out of corners and over stones.
 
 Read it with care: on hard ground the supermoto's sticky tyres also climb steepest. On everything loose the 450s do.
 

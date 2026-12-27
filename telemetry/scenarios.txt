@@ -36,6 +36,16 @@ hits 1
 drive -40 g30 -30 g30 -30 g30 -30 g30 -30 g30 -30 g30 -170
 trace red maxi
 
+scenario ripples
+about a long row of low waves, 60 mm high and 2.5 m apart, at about 8 m/s with short pushes of the gas: the ground falls away at nearly 1 g, so a good wheel can just stay on it
+track flat 100 0|whoops 20 1.5|flat 160 0
+start 1500 0 0 8
+steps 600
+hits 1
+drive -40 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37
+agree 1.5
+trace red maxi
+
 scenario drop03
 about dropped flat from 0.3 m, standing
 track flat 200 0

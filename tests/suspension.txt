@@ -1,0 +1,63 @@
+# The same simple rides with 60, 120 and 240 steps a second, for tests/suspension.mjs. The game always runs at 120; a sound suspension must not depend on it.
+# Written as telemetry/scenarios.txt; steps and inputs count in 1/120 s, whatever hz says.
+terrain 1
+
+scenario rest60
+hz 60
+track flat 200 0
+start 1500
+steps 480
+drive -480
+
+scenario rest120
+track flat 200 0
+start 1500
+steps 480
+drive -480
+
+scenario rest240
+hz 240
+track flat 200 0
+start 1500
+steps 480
+drive -480
+
+scenario drop60
+hz 60
+track flat 200 0
+start 1500 1
+steps 360
+drive -360
+
+scenario drop120
+track flat 200 0
+start 1500 1
+steps 360
+drive -360
+
+scenario drop240
+hz 240
+track flat 200 0
+start 1500 1
+steps 360
+drive -360
+
+scenario roll60
+hz 60
+track flat 100 0|hill 16 10|flat 160 0
+start 1400 0 0 6
+steps 360
+drive -360
+
+scenario roll120
+track flat 100 0|hill 16 10|flat 160 0
+start 1400 0 0 6
+steps 360
+drive -360
+
+scenario roll240
+hz 240
+track flat 100 0|hill 16 10|flat 160 0
+start 1400 0 0 6
+steps 360
+drive -360

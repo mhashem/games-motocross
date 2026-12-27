@@ -11,7 +11,7 @@ In normal play there is no recorder. The engine then only asks a few times per s
 | `web/telemetry.js` | the fields (the one source of their names, order, units and signs), the recorder, the overlay |
 | `native/core/.../Telemetry.java`, `TeleView.java` | the same recorder and overlay in Java, by hand: change both. `TeleFields.java` is made by `node tools/export-data.mjs` |
 | `telemetry/scenarios.txt` | the rides: track, start, inputs, seeds |
-| `telemetry/v0/` | the baseline: today's physics, never to be changed. Later ones lie beside it |
+| `telemetry/v0/`, `v1/` | the baselines, never to be changed: v0 is the physics before the four issues, v1 the one with the [suspension](SUSPENSION.md) of #21 |
 | `telemetry/CURRENT`, `telemetry/LOCK` | which baseline the physics must equal now; a checksum for each baseline |
 | `telemetry/tolerance.json` | how far Java and the browser may be apart |
 | `tools/telemetry.mjs` | all the commands |
@@ -25,7 +25,7 @@ node tools/telemetry.mjs plot v0 now drop1 red       # before and after as a pic
 node tools/telemetry.mjs csv now mud maxi > mud.csv
 node tools/telemetry.mjs findings now                # the table of findings below, for every bike
 node tools/telemetry.mjs record out/mine --all       # every ride, every step, in a folder of its own
-node tools/telemetry.mjs baseline v1 --why "front and rear suspension"
+node tools/telemetry.mjs baseline v2 --why "the rider's weight moves"
 ```
 
 `--game web` or `--game java` takes one game. Java runs through Gradle; with compiled classes at hand, `TELE_JAVA="java -cp ... mudbeast.Check"` is faster.
@@ -34,13 +34,13 @@ node tools/telemetry.mjs baseline v1 --why "front and rear suspension"
 
 ### After a change to the physics
 
-`check` fails, and that is its job. Look at the difference (`compare v0 now`), decide whether it is what you wanted, commit, then run `baseline v1 --why "..."` and `measure`. `v1` becomes the current baseline; `v0` stays and can always be compared with. CI fails if a file of any baseline is edited, removed or added.
+`check` fails, and that is its job. Look at the difference (`compare v0 now`), decide whether it is what you wanted, commit, then run `baseline v2 --why "..."` and `measure`. `v2` becomes the current baseline; the older ones stay and can always be compared with. CI fails if a file of any baseline is edited, removed or added.
 
 ## The fields
 
 Units are metres, seconds, newtons, joules (50 px is 1 m). Masses are the game's own, not real ones: the 450 with its rider is 3.2 kg plus the wheels, and gravity is 13.5 m/s². So forces and energies are right among themselves, but a hundred times smaller than on a real motorcycle.
 
-Schema version: see `VERSION` in `web/telemetry.js`. A new field goes to the end and raises it; a field never changes its meaning.
+Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the tyres' squash and energy and the travel of the shock itself at the end. A new field goes to the end and raises it; a field never changes its meaning.
 
 <!-- fields -->
 | Field | Unit | What it is, and its sign | How it is obtained | Rounding |
@@ -134,18 +134,18 @@ What cannot be told apart, and is therefore in `e_rest`:
 
 - The library moves in whole steps: it changes the speed first and then moves with the new speed, which is not quite the smooth motion. Springs and the firm stop lose or gain a little by this.
 - When a wheel sinks into the ground or leaves its guide, the library shifts it back. That changes its height with no force.
-- The library's spring gets its stiffness from the masses it feels, which depend a little on the travel, so the stored energy shifts slightly by itself.
 
-True of today's physics, to be kept in mind when reading:
+To be kept in mind when reading:
 
 - The rider is part of the bike's mass and cannot move. `rider_mass` is 0, and `rider_x`, `rider_y` are the centre of mass of bike and rider as one piece.
-- The tyres are hard. What a real tyre would swallow shows up in `l_hit`.
+- In v0 the tyres were hard, and `l_hit` was what a real tyre would have swallowed. Since v1 it is what the tyre's damping takes.
+- In v0 the sign of `rear_spring` and `rear_stop` was described the wrong way round. The numbers were always as the table says now: pushing wheel and bike apart is -.
 - With nothing pressed, the engine's drag is a small torque on the rear wheel; it is counted under `rear_brake` and `l_brake`. Rolling back is done by the rear motor and counts as `drive`.
 - Lean and balance help are torques from nowhere, not weight that moves. `h_lean`, `h_balance` and `h_air` say how much energy they add.
 
 ## The rides
 
-`telemetry/scenarios.txt` holds them with a sentence each: rest, one bump, a row of bumps, drops from 0.3, 1, 2 and 4 m, landings on the nose and the tail, hard start, full brake, rolling back, spinning in the air, rocks, long climbs on hard ground, mud, sand and loose stones, a jump with lean, 14 s of level 8 and 14 s of a mountain trail. All eight bikes ride all of them.
+`telemetry/scenarios.txt` holds them with a sentence each: rest, one bump, a row of bumps, a row of low waves (since v1), drops from 0.3, 1, 2 and 4 m, landings on the nose and the tail, hard start, full brake, rolling back, spinning in the air, rocks, long climbs on hard ground, mud, sand and loose stones, a jump with lean, 14 s of level 8 and 14 s of a mountain trail. All eight bikes ride all of them.
 
 The inputs are fixed: the same buttons at the same step, whatever the bike does. For climbs, rocks and the two real tracks a simple rider made them once for each bike (`inputs`), because without leaning most bikes fall over. A ride ends early at a fall.
 
@@ -256,9 +256,11 @@ Each cell: measured / **allowed**. Fields left out are equal.
 | `e_miss` | J | 0.004 / **0.008** | 0.0061 / **0.013** | 0.003 / **0.006** | scree blue 2.70 s |
 <!-- /tolerance -->
 
-## What today's physics does, from v0
+## What v0 did
 
-Browser numbers; Java's are the same within the tolerances. Where a range is given, it goes over the eight bikes. All of it, bike by bike: `node tools/telemetry.mjs findings now --game web`, run while v0 is the current baseline.
+This is the list the suspension was built from; what became of it is in [SUSPENSION.md](SUSPENSION.md#before-and-after).
+
+Browser numbers; Java's are the same within the tolerances. Where a range is given, it goes over the eight bikes. All of it, bike by bike: `node tools/telemetry.mjs findings now --game web`, run on the commit named in `telemetry/v0/about.json`.
 
 | What | Measured | What it means |
 | --- | --- | --- |
@@ -272,8 +274,8 @@ Browser numbers; Java's are the same within the tolerances. Where a range is giv
 | Wheelspin | On the start 21 to 32% of the engine's work goes into slip, up to 12.9 m/s of it. In mud 40 to 64%, with the wheel spinning 6.5 to 12.7 m/s faster than the ground all the way up | Friction is the same at any slip, so spinning costs no grip and easing off wins none |
 | Full brake | The rear wheel is locked for 66 to 93% of the time (supermoto 25%), the front never; 87 to 91% of the load is on the front wheel, on the supermoto all of it | The supermoto stands on its front wheel |
 | Air | Thrown up turning at 2 rad/s, every bike turns the other way at 0.71 after half a second, with no button pressed | The help in the air decides the turning, not the momentum |
-| Energy | 12 to 20% of a 4 m drop, and 7% of the engine's work in level 8, disappear in the stepping (`e_rest`). In every ride the sum ends below zero | No ride ends with energy it did not earn, but the hard stop is too stiff for the step, so part of the damping is an accident of the arithmetic. During a landing the balance swings up by 22 to 33 J within 0.1 s before it falls |
+| Energy | 12 to 20% of a 4 m drop, and 7% of the engine's work in level 8, disappear in the stepping (`e_rest`). In every ride the sum ends below zero | No ride ends with energy it did not earn, but the hard stop is too stiff for the step, so part of the damping is an accident of the arithmetic. During a landing the balance swung up by 22 to 33 J within 0.1 s. That swing was in the recorder, not in the bike: it took the damper's force from the wheel's speed after a hit in the middle of the step. Since v1 it uses the joint's own impulse, and the swing is gone. The energy really held never rose by more than 1.4 J without the engine |
 | At rest | Moves by at most 0.25 mm after 3 s, and the library then puts the bike to sleep | No trembling. This is good and must stay |
 | Sideways guide | Hits push the wheel back against its guide, which swallows 4% of the engine's work in level 8 | Real forks lean back and give way a little; ours cannot |
 
-Targets for step 2 follow from the first eight lines and the last but one: compare each with `compare v0 now` and `findings now`.
+The first eight lines and the last but one were the targets for the suspension.

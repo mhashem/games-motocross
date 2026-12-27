@@ -154,7 +154,7 @@ public final class Bikes {
   private void leg2() { tube("M160 -128L200 0", 18, "#23262d", "#8b93a2", "#eef1f6"); fill("M188 -14L214 -14L216 10L188 12Z", "#30353f"); bolt(200, 0, 9); panel("M112 -96C140 -128 226 -122 268 -60C230 -90 176 -100 132 -84Z", lg(0, -122, 0, -60, "#f4f6fa", "#a9b1bf", "#5b6271")); tube("M150 -98L196 -20", 4, "#14161b", "#8b93a2", "#ffffff"); }
 
   /** Where the parts of a moving bike are: wheels {x, y, turn}, tyre squash, ground angle, rider. */
-  public static final class Pose { public final double[] a = {0, 0, .3}, b = {0, 0, 1}; final Rider.Joints j = new Rider.Joints(); public double sa, sb, ga, lean, up, bob, look; public boolean noRider;
+  public static final class Pose { public final double[] a = {0, 0, .3}, b = {0, 0, 1}; final Rider.Joints j = new Rider.Joints(); public double sa, sb, /** How far the shock is pushed in, px; -1: from the wheel's place. */ shaft = -1, ga, lean, up, bob, look; public boolean noRider;
     public Pose at(Bike k, double turn) { a[0] = -k.L / 2; b[0] = k.L / 2; a[1] = b[1] = 0; a[2] = b[2] = turn; return this; } }
   private static void ln(G g, double x0, double y0, double x1, double y1, int c, double w) { g.ink(c); g.width(w); g.begin(); g.move(x0, y0); g.line(x1, y1); g.stroke(); }
   private static void coil(G g, double ax, double ay, double[] c, double w, int col) {
@@ -165,25 +165,25 @@ public final class Bikes {
   public void paint(G g, int k, Pose o) {
     Bike b = need(k); double z = b.L / 400, r = b.r * 115 / 108; if (!o.noRider) { o.j.ride(b.seat, o.lean, o.up, o.bob, o.look); b.rider.behind(g, o.j); }
     if (b.ops != null) { ride(g, b, o); if (!o.noRider) b.rider.front(g, o.j); return; }
-    for (int n = 0; n < 2; n++) { double[] p = n == 0 ? o.a : o.b; double s = n == 0 ? o.sa : o.sb; g.save(); g.translate(p[0], p[1] + s * b.r * .8); g.rotate(o.ga); g.scale(1 + s * .55, 1 - s); g.rotate(p[2] - o.ga); g.image(b.tyre, -r, -r, r * 2, r * 2); g.restore(); }
+    for (int n = 0; n < 2; n++) { double[] p = n == 0 ? o.a : o.b; double s = n == 0 ? o.sa : o.sb; g.save(); g.translate(p[0], p[1]); g.rotate(o.ga); g.scale(1 + s * .55, 1 - s); g.rotate(p[2] - o.ga); g.image(b.tyre, -r, -r, r * 2, r * 2); g.restore(); }
     g.save(); g.scale(z, z); double[] P = b.piv; double hx = o.a[0] / z, hy = o.a[1] / z, d = Math.atan2(hy - P[1], hx - P[0]) - Math.atan2(-P[1], -200 - P[0]), ca = Math.cos(d), sa = Math.sin(d), qx = b.sh0[0] - P[0], qy = b.sh0[1] - P[1], lx = P[0] + qx * ca - qy * sa, ly = P[1] + qx * sa + qy * ca;
     if (k != 1) coil(g, lx, ly, b.sh1, b.coilW, b.coilC); g.save(); g.translate(P[0], P[1]); g.rotate(d); g.image(b.arm, -OX - P[0], -OY - P[1], BW, BH); g.restore(); if (k == 1) coil(g, lx, ly, b.sh1, b.coilW, b.coilC);
     g.image(b.leg, -OX + o.b[0] / z - 200, -OY + o.b[1] / z, BW, BH); g.image(b.body, -OX, -OY, BW, BH); g.restore(); if (!o.noRider) b.rider.front(g, o.j);
   }
 
   // ---- the moving parts of the bikes made from data. The same as ride() in web/bikes.js, where the steps are explained: change both
-  private static final double UP = -15, DOWN = 8, TAN = .5008;
+  private static final double UP = -22, DOWN = 8, TAN = .5008;
   private static double move(double v, double z) { return Math.max(UP, Math.min(DOWN, v)) / z; }
   private static void part(G g, Bike b, int id, double x, double y) { int[] q = BikeArt.BOX[id]; g.image(b.pic[id], q[0] + x, q[1] + y, q[2], q[3]); }
   private static void spin(G g, Bike b, int id, double x, double y, double a) { g.save(); g.translate(x, y); g.rotate(a); part(g, b, id, 0, 0); g.restore(); }
-  private static void tyre(G g, Bike b, int id, double x, double y, double a, double s, double r, double ga) { g.save(); g.translate(x, y + s * r * 400 / b.L * .8); g.rotate(ga); g.scale(1 + s * .55, 1 - s); g.rotate(a - ga); part(g, b, id, 0, 0); g.restore(); }
+  private static void tyre(G g, Bike b, int id, double x, double y, double a, double s, double ga) { g.save(); g.translate(x, y); g.rotate(ga); g.scale(1 + s * .55, 1 - s); g.rotate(a - ga); part(g, b, id, 0, 0); g.restore(); }
   private static void ride(G g, Bike b, Pose o) {
     double z = b.L / 400, px = b.rig[0], py = b.rig[1], lx = b.rig[2], ly = b.rig[3], ux = b.rig[4], uy = b.rig[5], w = b.rig[6], cx = b.rig[9], cy = b.rig[10], R1 = b.rig[11], R2 = b.rig[12];
     double ma = move(o.a[1], z), mb = move(o.b[1], z), ay = ma + (b.r - b.rr) / z, by = mb + (b.r - b.rf) / z, len = Math.hypot(200 + px, py), ax = px - Math.sqrt(len * len - (ay - py) * (ay - py)), bx = 200 + mb * TAN, turn = Math.atan2(ay - py, ax - px) - Math.atan2(-py, -200 - px);
     g.save(); g.scale(z, z); g.round(true); spin(g, b, BikeArt.COG, ax, ay, o.a[2]); spin(g, b, BikeArt.PIN, cx, cy, o.a[2] * R1 / R2);
     chain(g, ax, ay, cx, cy, R1, R2, o.a[2] * R1, b.chain);
-    tyre(g, b, BikeArt.REAR, ax, ay, o.a[2], o.sa, b.rr, o.ga); tyre(g, b, BikeArt.FRONT, bx, by, o.b[2], o.sb, b.rf, o.ga); part(g, b, BikeArt.LEG, bx - 200, by); g.round(true);
-    double k = -ma * .42, dl = Math.hypot(ux - lx, uy - ly), qx = lx + (ux - lx) / dl * k, qy = ly + (uy - ly) / dl * k, sx = (ux - qx) / dl, sy = (uy - qy) / dl, nx = -(uy - ly) / dl * w, ny = (ux - lx) / dl * w;
+    tyre(g, b, BikeArt.REAR, ax, ay, o.a[2], o.sa, o.ga); tyre(g, b, BikeArt.FRONT, bx, by, o.b[2], o.sb, o.ga); part(g, b, BikeArt.LEG, bx - 200, by); g.round(true);
+    double k = o.shaft < 0 ? -ma * .38 : o.shaft / z, dl = Math.hypot(ux - lx, uy - ly), qx = lx + (ux - lx) / dl * k, qy = ly + (uy - ly) / dl * k, sx = (ux - qx) / dl, sy = (uy - qy) / dl, nx = -(uy - ly) / dl * w, ny = (ux - lx) / dl * w;
     ln(g, qx, qy, ux, uy, U.c("#0f1116"), 9); ln(g, qx, qy, ux, uy, U.c("#c3cad6"), 5); ln(g, qx + sx * dl * .66, qy + sy * dl * .66, ux, uy, U.c("#23262e"), 15);
     for (int i = 0; i < 6; i++) for (int n = 0; n < 2; n++) { double u = .1 + i * .1, v = u + .075; ln(g, qx + sx * dl * u - nx, qy + sy * dl * u - ny, qx + sx * dl * v + nx, qy + sy * dl * v + ny, n == 0 ? U.c("#1a1c22") : b.coilC, n == 0 ? 7.5 : 5); }
     ln(g, b.rig[7], b.rig[8], qx, qy, U.c("#15171c"), 9); ln(g, b.rig[7], b.rig[8], qx, qy, U.c("#8b93a2"), 5);
