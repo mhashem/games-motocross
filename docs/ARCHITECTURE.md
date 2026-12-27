@@ -87,6 +87,12 @@ Bikes 4 to 8 are written as data in `bikeart.js`, in the same drawing steps as t
 
 Night is a dark sheet at one third resolution with the headlight cut out of it.
 
+### Mountains
+
+A world with `peak` is drawn differently. `alt(y)` tells how high a place is: 0 the valley, 1 the highest summit; a trail covers the part in its `up`. Everything follows it: the sky goes from `sky` to `high`, the far summits (`alps`, `crag`) and the woods sink, the ride passes through the clouds at about 0.37 and leaves them below as a sea, trees give way to rocks near 0.56, and snow lies on bare ground from about 0.76. The face of the mountain is one tile of broken rock (`cliff`). A chasm is left unpainted, so the view shows through it. The first ten worlds are for levels: codes of drawn tracks hold one digit for the world, so mountain worlds come after them.
+
+`profile(level)` gives the shape of a track for its picture, and `swap()` puts another bike at the last flag.
+
 ## Engine sound
 
 `sound.js` makes the sound from sums; there are no recordings. For each kind of engine it computes 14 short loops: 7 engine speeds (rpm), each on the gas and off it. In a loop every firing is a pressure pulse with a burst of noise, a little uneven in time and strength, sent through an exhaust echo and fixed resonances. The two loops nearest to the current rpm are mixed and played slightly faster or slower, so the pitch follows the engine while the resonances stay in place, as in a real exhaust.
@@ -109,6 +115,7 @@ The loops are computed one per frame on the first screen and start with a ride. 
 | `c` | Coins |
 | `e` | Endless: `m` best metres |
 | `mt` | Mountain: `p` part, `c` camp, `f` falls, `t` time |
+| `h` | Mountain trails, per trail: `t` best time, `b` its bike, `g` its ghost |
 | `y` | Daily track: `d` date, `t` time, `g` ghost |
 | `r`, `k` | Three drawn tracks and the open one |
 | `u`, `v` | Highest level opened by the upgrade; version of the save |
@@ -122,7 +129,7 @@ The first version had 12 levels. A save without `v` is upgraded on load: each ol
 
 A message contains `WW1:<track>~<ghost>:`, in 64 URL-safe characters:
 
-- `M` + level index (`L` in codes from the 12-level version), `D` + date, or `T` + drawn track + `.`
+- `M` + level index (`L` in codes from the 12-level version), `P` + mountain trail index, `D` + date, or `T` + drawn track + `.`
 - Drawn track: world, 150 heights (0..63), then up to 16 objects of one letter and a position.
 - Ghost: bike, time in tenths, then 8 characters per sample (x, y, angle), 5 samples a second, 900 at most (3 minutes).
 

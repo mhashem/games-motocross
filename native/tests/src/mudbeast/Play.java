@@ -38,8 +38,18 @@ final class Play {
     System.out.println("all " + Bikes.COUNT + " bikes chosen by touch and ridden");
   }
 
+  /** Mountain trails: the list, a card, another bike by one tap, a ride, the offer after three failed tries, the summit, coins once, a friend's code. */
+  private static void trails() {
+    for (double[] z : new double[][] {{390, 844}, {844, 390}, {320, 568}, {820, 1180}}) { Play p = new Play(z[0], z[1]); boolean wide = z[1] < 480; Game q = p.game; String at = " at " + (int) z[0] + "x" + (int) z[1]; p.run(.3); if (wide) p.tap(1, z[0] - 40, z[1] * 3.5 / 4); else p.tap(1, z[0] / 8, z[1] - 36); if (!q.seen.equals("mine")) Check.fail("not in the tracks but " + q.seen + at);
+      p.tap(1, z[0] / 2 + (wide ? 150 : 0), 110); if (!q.seen.equals("trails")) Check.fail("no list of trails but " + q.seen + at); p.run(.3); q.touch(1, 0, z[0] / 3, 250); for (int i = 1; i < 10; i++) { q.touch(1, 1, z[0] / 3, 250 - i * 20); p.run(DT); } q.touch(1, 2, z[0] / 3, 70); p.run(1); if (q.openTrail() >= 0) Check.fail("scrolling opened a card" + at);
+      q.trails(9); p.run(.2); double[] c = q.spots[6]; p.tap(1, c[0], c[1]); if (new Save(p.saved).get("bike") != 6 || q.openTrail() != 9) Check.fail("bike 6 not chosen on the card" + at); c = q.spots[2]; p.tap(1, c[0], c[1]); if (new Save(p.saved).get("bike") != 2) Check.fail("a pale bike cannot be chosen" + at);
+      c = q.spots[Bikes.COUNT]; p.tap(1, c[0], c[1]); p.run(.2); if (!q.run) { Check.fail("the trail does not start" + at); continue; } q.key(0, true); p.run(1); q.key(0, false); for (int i = 0; i < 3; i++) q.fall(true); p.run(.1); p.tap(1, z[0] / 2, 90); if (new Save(p.saved).get("bike") == 2 || !Data.TRAILS[9].can(new Save(p.saved).get("bike"))) Check.fail("no other bike after three tries" + at); if (!q.run) Check.fail("the ride did not go on" + at); int coins = new Save(p.saved).coins(); q.finish(); p.run(1.2); Save s = new Save(p.saved);
+      if (!(s.summit(9) > 0) || s.coins() != coins + Data.TRAILS[9].pay || s.str("hi.ghost.9").isEmpty() || s.get("hi.bike.9") != s.get("bike")) Check.fail("the summit was not saved" + at); q.trail(9); p.run(.5); q.finish(); p.run(1.2); if (new Save(p.saved).coins() != s.coins()) Check.fail("coins twice" + at); p.open(); p.run(.2); if (p.game.sv.summits() != 1) Check.fail("the summit is gone after opening again" + at);
+      if (!p.game.open("WW1:P" + Codes.e(9, 2) + "~" + s.str("hi.ghost.9") + ":")) Check.fail("code of a trail" + at); p.run(.3); if (!p.game.run) Check.fail("a friend's trail does not start" + at); if (p.game.open("WW1:P__:")) Check.fail("a trail that does not exist" + at); p.game.back(); p.frozen("a trail" + at); }
+    System.out.println("mountain trails: list, card, bikes, offer, summit and code");
+  }
   static void all() {
-    bikes(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
+    bikes(); trails(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
     for (double[] z : sizes) { Play p = new Play(z[0], z[1]); double[] stop = {35, 33};
       for (int i : new int[] {0, 3, 12, 27, 44, 55, 77, 99}) for (double wait : new double[] {.5, 2.5}) { p.game.start(i); p.run(.1); p.game.touch(1, 0, p.pad(0)[0], p.pad(0)[1]); p.run(wait); p.tap(2, stop[0], stop[1]); p.frozen("level " + (i + 1)); p.keys("", "paused with the gas held"); p.game.back(); if (!p.game.run) Check.fail("does not go on after a pause"); p.game.touch(1, 2, 0, 0); n++; }
       p.game.start(4); p.run(.1); p.game.e.jump(p.game.e.tr.end - 90); p.game.key(0, true); p.run(.15); p.game.back(); p.frozen("just before the finish"); p.game.key(0, false); p.game.back(); n++;
@@ -54,6 +64,6 @@ final class Play {
       for (int i = 0; i < 12000; i++) { int id = r.nextInt(3); double x = r.nextDouble() * p.w, y = r.nextInt(2) == 0 ? p.h - r.nextDouble() * 130 : r.nextDouble() * p.h; if (on[id]) { if (r.nextInt(3) == 0) p.game.touch(id, 1, x, y); else { if (r.nextInt(12) == 0) p.game.cancel(id); else p.game.touch(id, 2, at[id * 2], at[id * 2 + 1]); on[id] = false; } } else { p.game.touch(id, 0, x, y); at[id * 2] = x; at[id * 2 + 1] = y; on[id] = true; }
         if (r.nextInt(400) == 0) p.game.back(); if (r.nextInt(900) == 0) { p.game.hidden(); p.game.shown(); } if (r.nextInt(1500) == 0) { double t = p.w; p.w = p.h; p.h = t; } if (r.nextInt(3000) == 0) { p.open(); p.run(DT); } if (i % 3 == 0) p.run(DT); String v = p.game.seen; seen.put(v, seen.containsKey(v) ? seen.get(v) + 1 : 1);
         if (p.game.run && !v.equals("game")) { Check.fail("riding behind " + v); return; } if (!v.equals("game") && !p.keys().isEmpty()) { Check.fail("a control is stuck in " + v); return; } if (Double.isNaN(p.game.e.x())) { Check.fail("the bike is lost"); return; } } }
-    System.out.println(n + " pause and touch cases, 72000 careless touches in: " + seen); for (String v : new String[] {"home", "levels", "garage", "mine", "draw", "code", "game", "stop"}) if (!seen.containsKey(v)) Check.fail("never came to " + v);
+    System.out.println(n + " pause and touch cases, 72000 careless touches in: " + seen); for (String v : new String[] {"home", "levels", "garage", "mine", "trails", "draw", "code", "game", "stop"}) if (!seen.containsKey(v)) Check.fail("never came to " + v);
   }
 }

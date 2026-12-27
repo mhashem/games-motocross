@@ -84,6 +84,20 @@ The Java game must agree with this table: within 1 degree for climbs and `lift`,
 
 Read it with care: on hard ground the supermoto's sticky tyres also climb steepest. On everything loose the 450s do.
 
+## Mountains
+
+`scree` (loose stones) is our own judgement (j): friction 1.1, tyres hold as on sand, and drag 0.35 against 0.8 for sand.
+
+What stops a bike on a long climb in the game, found with the automatic rider on full gas (17 to 28 m long; about the last angle it still climbs):
+
+| Ground | سهم | غزال | ليل | 450s | شرار |
+| --- | --- | --- | --- | --- | --- |
+| mud | 28 | 23 | 21 | 31 | 19 |
+| sand | 34 | 30 | 27 | 36 or more | 25 |
+| scree | 41 | 35 | 33 | 43 or more | 31 |
+
+A `crack` across a hard climb sorts by power instead: at the end of a long climb of 30 degrees the trail bike clears about 415 px, the scrambler and the blue 450 about 430, green and orange 465, red 480 and the supermoto 490 or more; the scooter does not clear 200. The [trails](SPEC.md#mountain-trails-طلعات-الجرد) are built on these gaps.
+
 ## Fair times
 
 The star for the time must be within reach of most bikes; `Check fair` proves it with a rider in a hurry, 60 tries on each. Four levels were made easier for this, all four full of hammers or lifts, where a rider who misses one swing waits for the next: 48 (70 to 73 s), 75 (36 to 55 s), 85 (39 to 45 s) and 90 (65 to 72 s). Level 75 was already out of reach for most bikes before this change. Some levels still suit some bikes better: the test rider does not get the time star of level 51, which is nearly all mud, on the supermoto.

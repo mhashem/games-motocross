@@ -48,7 +48,8 @@ Icons only, with spoken labels for screen readers. On the first level run, a sho
 
 - **Home**: the chosen bike (arrows, a swipe or the small pictures of all eight change it), then three choices: play the next level, endless, mountain.
 - **Levels**: a mud road winding through the ten worlds, with buttons to jump between them. Tapping a stop opens its goals and best time.
-- **Garage**: bikes, with the same small pictures, and paint. **Tracks**: daily track, drawing board, code entry.
+- **Garage**: bikes, with the same small pictures, and paint. **Tracks**: mountain trails, daily track, drawing board, code entry.
+- **Mountain trails**: a list with the real shape and grounds of each trail; its card has the eight bikes, bright or pale, and the start.
 - **End**: a tilted photo of the exact moment the run ended, then the result, coins and next action.
 
 The four tabs are at the bottom in portrait and at the side in landscape.

@@ -7,8 +7,8 @@
 // sag: how far the bike sinks on its springs standing still, px. damp: damping of the springs. stop: travel before the firm stop, px. belly: how much higher (+) or lower (-) the engine hangs, px. scrape: friction of the belly.
 // brake: strength of the front brake. grip: share of the ground's grip that the tyres use. drag: how deep they sink, in mud and in sand.
 window.PHYS = {
-  // friction of the ground itself. grass: earth with grass on it. bed: the bottom of a stream
-  GROUND: { hard: 1.4, grass: 1.4, snow: 1.4, rock: 1.2, mud: .85, sand: 1, ice: .3, bed: 1.05, wood: 1.25 },
+  // friction of the ground itself. grass: earth with grass on it. bed: the bottom of a stream. scree: loose stones on a mountain; tyres hold on it as they do on sand
+  GROUND: { hard: 1.4, grass: 1.4, snow: 1.4, rock: 1.2, scree: 1.1, mud: .85, sand: 1, ice: .3, bed: 1.05, wood: 1.25 },
   BIKES: [
     { id: 'trail', max: 640, gears: [.26, .38, .51, .66, .83, 1.03], power: 95, pull: [.45, .75, .96, 1, .87, .62], mass: 1.06, com: 18.5, agile: .98, steady: .6, sag: 8.6, damp: .42, stop: 11, belly: 0, scrape: .4, brake: 1, grip: { hard: 1, grass: 1.01, rock: 1, mud: .99, sand: .97, snow: 1.01 }, drag: [1, 1] },
     { id: 'scram', max: 645, gears: [.27, .42, .59, .79, 1.04], power: 93, pull: [.6, .92, 1, .96, .85, .66], mass: 1.32, com: 18.5, agile: .88, steady: .45, sag: 7, damp: .45, stop: 9.2, belly: 0, scrape: .45, brake: 1, grip: { hard: 1.05, grass: .97, rock: .97, mud: .87, sand: .87, snow: .92 }, drag: [1.15, 1.15] },
