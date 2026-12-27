@@ -1,0 +1,2 @@
+// The game itself. Nothing here may use libGDX or Android, so it can move to any platform and run in tests without a screen.
+dependencies { implementation project(':physics') }

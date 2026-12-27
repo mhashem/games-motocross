@@ -1,3 +1,9 @@
 .DS_Store
 node_modules/
 test-results/
+.gradle/
+native/**/build/
+native/out/
+native/shots/
+native/icon.*
+local.properties

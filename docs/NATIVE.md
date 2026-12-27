@@ -1,0 +1,53 @@
+# The native game (Android, Mac, Windows, Linux, later iOS)
+
+The same game as the browser version in `web/`, written in Java. libGDX opens the window, reads touches and plays samples; everything else is our own code, shared by all platforms.
+
+```
+native/
+  physics/   Box2D in plain Java (jbox2d), kept as source
+  core/      the game: tracks, engine, drawing, screens, sounds, saving. No libGDX, no Android
+  gdx/       App (libGDX side), Stage and GlCanvas (drawing on the graphics chip)
+  android/   MainActivity, icon, manifest     desktop/  window for Mac, Windows, Linux
+  tests/     automatic rider and phone script assets/   letter pictures, made by tools/bake-fonts.py
+```
+
+## How the parts meet
+
+- `core/G` is a drawing surface in the style of the web canvas. `gdx/GlCanvas` turns its paths into triangles; shapes with holes are cut out with the stencil buffer. The core never sees OpenGL.
+- `core/Game` is every screen and mode. A platform calls `frame`, `touch`, `key`, `back` and `hidden`, and supplies `Game.Host` (load, save, share, clipboard, date, quit).
+- Physics runs at a fixed step of 1/120 s, so a ride is the same on a slow and a fast phone.
+- If Android takes the graphics memory away in the background, `Stage` notices on the next frame and draws every picture again.
+- Letters are distance fields: sharp at any size from one small picture. `Arabic` joins the letters and puts them in reading order.
+
+## One source for levels
+
+`web/levels.js` is still the source. `node tools/export-data.mjs` writes `core/.../Data.java`; CI fails if they differ. `tests/data/golden.txt` holds 140 tracks as the browser builds them, and the Java tracks must match them point by point. After changing a track rule in `web/engine.js`, make the same change in `Track.java` and run `node tools/golden.mjs`.
+
+## Build
+
+Needs Java 21; the phone app also needs the Android SDK.
+
+```
+cd native
+./gradlew :android:assembleTrial      # android/build/outputs/apk/trial: put it on a phone
+./gradlew :android:bundleRelease      # the file for Google Play; needs the MUDBEAST_* signing variables
+./gradlew :desktop:run                # play on this computer
+./gradlew :tests:run --args="levels 1/4 3"
+```
+
+The trial build is signed with `android/try.keystore`, which is public: never use it for the store. The app id `io.github.mhashem.mudbeast` can be changed until the first upload to Google Play, and never after it.
+
+GitHub Actions keeps the newest build of every kind on the `builds` branch:
+
+| File | For |
+| --- | --- |
+| `mud-beast-web.zip` | the browser; drop it on Netlify |
+| `mud-beast.apk` | an Android phone |
+| `mud-beast-unsigned.aab` | Google Play, after signing |
+| `mud-beast-mac-apple.zip`, `mud-beast-mac-intel.zip` | a Mac |
+
+If one kind fails to build, its last good file stays, and the list there says which commit each file came from. An APK that failed on the emulated phones is not kept.
+
+## What CI proves
+
+`.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks); the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start, menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.

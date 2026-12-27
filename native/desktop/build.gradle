@@ -1,0 +1,8 @@
+apply plugin: 'application'
+dependencies {
+  implementation project(':core'); implementation project(':gdx'); implementation project(':physics'); implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
+  implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"; runtimeOnly "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+sourceSets.main.resources.srcDirs = ['../assets']
+application { mainClass = 'mudbeast.desktop.Desktop'; if (System.getProperty('os.name').startsWith('Mac')) applicationDefaultJvmArgs = ['-XstartOnFirstThread'] }
+tasks.withType(JavaCompile).configureEach { options.release = 8 }

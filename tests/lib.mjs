@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as pw from 'playwright';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
 export const serve = () => new Promise(done => {
@@ -26,7 +26,7 @@ export const open = async (browser, url, { save, bot, ...ctx } = {}) => {
   await page.route(/fonts\.g/, r => r.abort());
   await page.addInitScript(() => { window.onGame = g => { window.G = g; }; });
   if (save) await page.addInitScript(s => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.mudbeast = s; } }, JSON.stringify(save));
-  if (bot) await page.addInitScript({ path: path.join(ROOT, 'tests/bot.js') });
+  if (bot) await page.addInitScript({ path: path.join(ROOT, '../tests/bot.js') });
   await page.goto(url);
   await page.waitForFunction(() => window.G && document.getElementById('load').hidden);
   return { c, page, errors };

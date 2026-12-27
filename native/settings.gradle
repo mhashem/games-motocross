@@ -1,0 +1,6 @@
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+rootProject.name = 'mud-beast'
+include 'physics', 'core', 'gdx', 'desktop', 'tests'
+// The phone app needs the Android SDK; without one the rest still builds.
+if (System.getenv('ANDROID_HOME') || System.getenv('ANDROID_SDK_ROOT') || file('local.properties').exists()) include 'android'
