@@ -20,10 +20,10 @@ public final class Check {
 
   static void tracks(String file) throws Exception {
     List<String> want = Files.readAllLines(Paths.get(file)); int n = 0;
-    for (String w : want) { if (w.isEmpty()) continue; String id = w.substring(0, w.indexOf(' ')); int k = id.equals("drawn") ? 0 : Integer.parseInt(id.replaceAll("\\D", "")); Level l = id.startsWith("level") ? Data.LEVELS[k] : id.startsWith("mountain") ? Pieces.mountain(k) : id.startsWith("daily") ? Pieces.daily(k) : Codes.level(Codes.fresh());
+    for (String w : want) { if (w.isEmpty()) continue; String id = w.substring(0, w.indexOf(' ')); int k = id.equals("drawn") ? 0 : Integer.parseInt(id.replaceAll("\\D", "")); Level l = id.startsWith("level") ? Data.LEVELS[k] : id.startsWith("mountain") ? Pieces.mountain(k) : id.startsWith("daily") ? Pieces.daily(k) : id.startsWith("trail") ? Data.TRAILS[k] : Codes.level(Codes.fresh());
       Track t = new Track(l, null); long s = 0; int c = 0; for (double x = 0; x < t.end + 900; x += 35) { s = (s * 31 + Pieces.jsRound(t.hAt(x) * 100)) % 1000000007L; if (s < 0) s += 1000000007L; c++; }
       String got = id + " " + Math.round(t.end) + " " + c + " " + s + " " + t.obs.size() + " " + t.cps.size() + " " + t.pits.size() + " " + t.zones.size(); if (!got.equals(w)) fail("track differs from the browser: " + w + "  got " + got); n++; }
-    System.out.println(n + " tracks compared with the browser game"); if (n < 140) fail("only " + n + " tracks compared");
+    System.out.println(n + " tracks compared with the browser game"); if (n < 152) fail("only " + n + " tracks compared");
     String run = Codes.ghost(1, 12.3, java.util.Arrays.asList(new double[] {250, 40, 0}, new double[] {300, 44, .2})); Codes.Ghost g = Codes.ghost(run); if (g.bike != 1 || Math.abs(g.t - 12.3) > 1e-9 || Math.abs(g.p.get(1)[0] - 300) > 1 || Math.abs(g.p.get(1)[2] - .2) > .01) fail("ghost code");
     for (int k = 0; k < Bikes.COUNT; k++) if (Codes.ghost(Codes.ghost(k, 5, new java.util.ArrayList<double[]>())).bike != k) fail("ghost code of bike " + k); try { Codes.ghost("8" + run.substring(1)); fail("a ghost on a bike that does not exist"); } catch (IllegalArgumentException e) { /* right */ }
     Codes.Drawing d = Codes.fresh(); if (!Codes.encode(Codes.decode(Codes.encode(d))).equals(Codes.encode(d))) fail("track code");

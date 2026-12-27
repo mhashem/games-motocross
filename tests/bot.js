@@ -1,15 +1,18 @@
 // An imperfect automatic rider. It reads the track, picks a new pace after every fall, and makes mistakes on purpose.
 // It balances better than most people, so it proves that a track can be finished, not how it feels.
-window.ride = ({ chase = 0, seed = 1, skill = .93, cap = 400, stop = Infinity } = {}) => {
+window.ride = ({ chase = 0, seed = 1, skill = .93, cap = 400, stop = Infinity, climb = false, most = 0 } = {}) => {
   const G = window.G, E = G.E; G.chase = chase; let q = seed * 7919 + 17; const R = () => (q = (q * 16807) % 2147483647) / 2147483647, at = {};
   let pace = null, cp = -1, falls = G.state().falls, hold = 0, fan = null, was = false;
   const bob = (o, t) => { const a = Math.sin(((o.t || 0) + t) * o.sp + o.ph) * 1.15; return [o.x + Math.sin(a) * o.l, o.y - Math.cos(a) * o.l]; };
   while (true) {
     const g = G.state(); if (!g.run || g.time >= cap || g.falls >= stop) break;
     const s = E.state(), obs = E.info().all;
-    if (s.cpI !== cp || g.falls !== falls) { if (g.falls !== falls) at[s.cpI] = (at[s.cpI] || 0) + 1; falls = g.falls; cp = s.cpI; pace = { v: (s.chX > -1e8 && G.chase ? 9 : 6.2) + R() * (G.chase ? 4 : 6.6), k: .5 + R() * 1.2, off: R() * .3 - .05 }; hold = !G.chase && R() < .5 ? R() * 3 : 0; }
+    if (s.cpI !== cp || g.falls !== falls) { if (g.falls !== falls && (at[s.cpI] = (at[s.cpI] || 0) + 1) === most) break; // most: gives up after so many falls at one flag
+      falls = g.falls; cp = s.cpI; pace = { v: (s.chX > -1e8 && G.chase ? 9 : 6.2) + R() * (G.chase ? 4 : 6.6), k: .5 + R() * 1.2, off: R() * .3 - .05 }; hold = !G.chase && R() < .5 ? R() * 3 : 0; }
     let gas = s.v < pace.v, brake = s.v > pace.v + 3, lean = 0, forced = false;
     if (hold > 0) { hold -= 1 / 30; gas = false; brake = s.v > .5; }
+    // mountain trails: full gas on a climb and before a jump, the brake on a steep way down and before a low arch
+    if (climb) { const up = (E.height(s.x + 62) - E.height(s.x + 38)) / 24; if (up > .2) { gas = true; brake = false; hold = 0; } else if (up < -.3) { gas = s.v < pace.v * .5; brake = s.v > pace.v * .8; } for (const p of E.info().pits) if (s.x < p.b && s.x > p.a - 420) { gas = true; brake = false; hold = 0; } for (const o of obs) if (o.rock && s.x < o.x1 && s.x > o.x0 - 330 && up < .2) { gas = s.v < 4.2; brake = s.v > 5.2; } }
     const near = (k, a, b) => obs.find(o => o.k === k && s.x > (o.a ?? o.x0 ?? o.x) - a && s.x < (o.b ?? o.x1 ?? o.x) + b);
     const halt = (x, go, v = 7) => { if (s.x < x - 40) { const m = Math.min(v, (x - s.x) / 40 + 1.2); gas = s.v < m; brake = s.v > m + .8; } else { gas = go; brake = !go && s.v > .2; } forced = true; };
     const lift = near('lift', 420, 20), elev = near('elev', 420, 90), ham = obs.filter(o => o.k === 'hammer' && o.x > s.x - 40 && o.x < s.x + 430), wind = near('fan', 420, 20);

@@ -1,13 +1,14 @@
 // Rides the tracks and fails if one cannot be finished.
 //   node tests/ride.mjs levels   [--shard 1/5] [--bikes 0,1,2,3,4,5,6,7] [--seeds 2] [--only 1-10] [--json file]
 //   node tests/ride.mjs mountain | endless | extra
+//   node tests/ride.mjs trails [--only 1-12] [--seeds 5]   which bikes get up the mountain trails, and which do not (*: shown as able)
 //   node tests/ride.mjs bench [--write]   every bike on the test bench; must agree with native/tests/data/bench.txt, which the Java bench is compared with
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { serve, launch, open } from './lib.mjs';
 const [mode = 'levels', ...rest] = process.argv.slice(2), arg = (k, d) => { const i = rest.indexOf('--' + k); return i < 0 ? d : rest[i + 1]; };
 const [sh, of] = arg('shard', '1/1').split('/').map(Number), seeds = +arg('seeds', 2), bikes = arg('bikes', '0,1,2,3,4,5,6,7').split(',').map(Number), [from, to] = arg('only', '1-100').split('-').map(Number);
-if (!['levels', 'mountain', 'endless', 'extra', 'bench'].includes(mode)) { console.error('unknown mode: ' + mode); process.exit(2); }
+if (!['levels', 'mountain', 'endless', 'extra', 'bench', 'trails'].includes(mode)) { console.error('unknown mode: ' + mode); process.exit(2); }
 const site = await serve(), browser = await launch('chromium'), { page, errors } = await open(browser, site.url, { bot: true, viewport: { width: 500, height: 300 } });
 page.setDefaultTimeout(0);
 let bad = 0; const out = {}, fail = s => { bad++; console.log('FAIL  ' + s); if (process.env.GITHUB_ACTIONS) console.log('::error::' + s); };
@@ -22,6 +23,13 @@ if (mode === 'levels') {
     if (ok.length < runs.length * .6) fail(`level ${i + 1} (${name}): only ${ok.length} of ${runs.length} rides finished`); }
 } else if (mode === 'mountain') {
   for (let p = 0; p < 8; p++) { if (p % of !== sh - 1) continue; for (const b of bikes.filter(b => b < 3 || b === 3 + p % 5)) { const r = await page.evaluate(([p, b]) => { G.start(G.MT.level(p), b); return ride({ seed: p * 7 + b + 1, cap: 6000 }); }, [p, b]); console.log(`part ${p + 1}  bike ${b}  ${r.ok ? 'finished' : 'STUCK'}  ${r.t} s  ${r.falls} falls`); if (!r.ok) fail(`mountain part ${p + 1}, bike ${b}: ${r.at}`); } }
+} else if (mode === 'trails') {
+  // the ground decides which bikes get up a mountain trail: those shown as able finish at least 4 of 5 rides, the others none in as many honest tries (20 falls at one flag)
+  const names = await page.evaluate(() => G.DEFS.map(d => d.ph.id)), all = await page.evaluate(() => TRAILS.map(l => ({ n: l.n, can: l.can })));
+  for (let i = from - 1; i < Math.min(to, all.length); i++) { if (i % of !== sh - 1) continue; const row = [], can = b => all[i].can.includes(b);
+    for (const b of bikes) { const runs = []; for (let n = 0; n < seeds; n++) runs.push(await page.evaluate(([i, b, n]) => { G.start({ ...TRAILS[i] }, b); return ride({ seed: n * 31 + i * 7 + b + 1, climb: true, most: 20, cap: 1200 }); }, [i, b, n])); const ok = runs.filter(r => r.ok), avg = f => ok.reduce((a, r) => a + r[f], 0) / ok.length;
+      row.push(`${can(b) ? '*' : ' '}${names[b]} ${ok.length}/${seeds}${ok.length ? ` ${avg('t').toFixed(0)}s ${avg('falls').toFixed(1)}` : ''}`); if (can(b) ? ok.length < seeds * .8 : ok.length) fail(`trail ${i + 1} (${all[i].n}): ${names[b]} should ${can(b) ? '' : 'not '}get up, and finished ${ok.length} of ${seeds}; ${runs.map(r => r.at).join(' / ')}`); }
+    console.log(`${String(i + 1).padStart(2)}  ${row.map(s => s.padEnd(20)).join('')} ${all[i].n}`); }
 } else if (mode === 'bench') {
   await page.addScriptTag({ path: fileURLToPath(new URL('./bench.js', import.meta.url)) }); const file = new URL('../native/tests/data/bench.txt', import.meta.url), lines = []; let names;
   for (const b of bikes) { const r = await page.evaluate(b => benchBike(b), b); names = ['start', 'corner', 'straight', 'top', 'brake', 'hard', 'rock', 'mud', 'sand', 'hill', 'bog', 'dune', 'stones', 'turn', 'lift']; if (!lines.length) lines.push(['bike', ...names].join(' ')); lines.push([await page.evaluate(b => G.DEFS[b].ph.id, b), ...names.map(k => r[k].toFixed(3))].join(' ')); }

@@ -119,7 +119,7 @@ public final class Track {
     sd = l.seed * 1000; flat(40, .6); cps.add(200.0);
     if (l.draw != null) drawn(l); else run(l.endless ? first : l.p);
     if (l.endless) { end = Double.POSITIVE_INFINITY; settle(true); return; }
-    flat(16, .4); end = X(); if (l.trail > 0) { top = e; flat(24, .5); to(-1500, 106); } else flat(130, .5); settle(false);
+    flat(16, .4); end = X(); if (l.trail > 0) { top = e; flat(19, .5); to(-2200, 111); } else flat(130, .5); settle(false);
   }
 
   // ---- a track drawn with a finger
