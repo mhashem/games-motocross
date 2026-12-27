@@ -1,0 +1,616 @@
+{
+ "version": "v1",
+ "why": "front and rear suspension, soft tyres, unsprung weight (issue #21)",
+ "physics": "681e2c593ae20b361f0e14d1474d53710b0edef9",
+ "recorder": "681e2c593ae20b361f0e14d1474d53710b0edef9",
+ "date": "2026-12-27",
+ "schema": 2,
+ "terrain": 1,
+ "games": {
+  "web": "planck.js 1.3.0, 64-bit numbers, Chromium 159.0.8154.112",
+  "java": "jbox2d in native/physics, 32-bit numbers, Java 21.0.13.1"
+ },
+ "rides": 352,
+ "steps": 220800,
+ "bikes": {
+  "trail": {
+   "hash": "14edd10bfdd6",
+   "config": "L=80 r=18.8 id=trail max=640 gears=0.26,0.38,0.51,0.66,0.83,1.03 power=95 pull=0.45,0.75,0.96,1,0.87,0.62 mass=1.06 com=18.5 agile=0.98 steady=0.6 stand=8.6 belly=0 scrape=0.4 brake=1.08 grip=1,1.01,1,0.99,0.97,1.01 drag=1,1 front=0.09,305,190,20,17,11,3,80,8500,190,3000,20,1,1 rear=0.115,300,190,20,16.5,11,2.6,80,8500,190,3000,20,2.9,2.5 tyre=4200,42,50,30000"
+  },
+  "scram": {
+   "hash": "8eeb181f177a",
+   "config": "L=80 r=17.6 id=scram max=645 gears=0.27,0.42,0.59,0.79,1.04 power=93 pull=0.6,0.92,1,0.96,0.85,0.66 mass=1.32 com=18.5 agile=0.88 steady=0.45 stand=7 belly=0 scrape=0.45 brake=1.1 grip=1.05,0.97,0.97,0.87,0.845,0.92 drag=1.15,1.15 front=0.09,245,295,20,26,17,3,80,10000,240,3000,20,1,1 rear=0.115,240,300,20,25.5,17,2.8,80,10000,240,3000,20,2.6,2.4 tyre=5200,48,50,36000"
+  },
+  "maxi": {
+   "hash": "8c40636da6ec",
+   "config": "L=86 r=15.6 id=maxi max=620 gears= power=70 pull=0.6,0.85,1,0.98,0.9,0.75 mass=1.31 com=16 agile=0.84 steady=0.8 stand=7.6 belly=-1 scrape=0.45 brake=1 grip=1.05,0.93,0.9,0.85,0.84,0.9 drag=1.05,1.1 front=0.08,230,312,20,26,16,3,80,9000,220,3000,20,1,1 rear=0.15,225,300,20,25,16,2.8,80,9000,220,3000,20,2.2,2.1 tyre=5200,45,50,36000"
+  },
+  "red": {
+   "hash": "2289e4a757cd",
+   "config": "L=80 r=18.4 id=red max=655 gears=0.32,0.455,0.61,0.787,1.03 power=108 pull=0.32,0.48,0.68,0.99,0.95,0.78 mass=1 com=17.5 agile=1 steady=0.2 stand=8.4 belly=0 scrape=0.4 brake=1.08 grip=0.98,1.03,1.02,1.06,1.05,1.04 drag=0.94,0.92 front=0.085,320,190,20,18,11,3.2,80,8000,180,3000,20,1,1 rear=0.11,320,185,20,17,11,2.6,80,8000,180,3000,20,2.9,2.4 tyre=4000,40,50,30000"
+  },
+  "green": {
+   "hash": "dbfebeb3bb1e",
+   "config": "L=80 r=18.4 id=green max=652 gears=0.32,0.455,0.61,0.787,1.03 power=102 pull=0.42,0.66,0.86,1,0.93,0.74 mass=1 com=15.5 agile=1 steady=1 stand=8.4 belly=0 scrape=0.4 brake=1.08 grip=0.98,1.03,1.03,1.07,1.06,1.04 drag=0.94,0.92 front=0.085,315,180,20,17,11,3.2,80,8000,180,3000,20,1,1 rear=0.11,315,195,20,16.5,11,2.6,80,8000,180,3000,20,2.9,2.4 tyre=4000,40,50,30000"
+  },
+  "orange": {
+   "hash": "012c46a61530",
+   "config": "L=80 r=18.4 id=orange max=650 gears=0.32,0.455,0.61,0.787,1.03 power=104 pull=0.3,0.45,0.68,0.95,1,0.82 mass=0.965 com=17.5 agile=1.14 steady=0.3 stand=8.4 belly=1 scrape=0.4 brake=1.08 grip=0.98,1.03,1.03,1.06,1.05,1.04 drag=0.92,0.9 front=0.083,320,182,20,17,10.5,3.2,80,7800,175,3000,20,1,1 rear=0.108,310,180,20,16.5,10.5,2.6,80,7800,175,3000,20,2.9,2.5 tyre=4000,40,50,30000"
+  },
+  "blue": {
+   "hash": "7da465cb3386",
+   "config": "L=80 r=18.4 id=blue max=638 gears=0.32,0.455,0.61,0.787,1.03 power=99 pull=0.6,1,1,0.95,0.84,0.6 mass=0.995 com=17.5 agile=0.98 steady=0.2 stand=8.2 belly=0 scrape=0.4 brake=1.05 grip=0.98,1.03,1.03,1.07,1.06,1.04 drag=0.94,0.92 front=0.085,320,188,20,18,11,3.2,80,8000,180,3000,20,1,1 rear=0.11,325,180,20,17,11,2.6,80,8000,180,3000,20,2.9,2.4 tyre=4000,40,50,30000"
+  },
+  "moto": {
+   "hash": "de383f63bdf4",
+   "config": "L=80 r=16.5 id=moto max=700 gears=0.267,0.417,0.586,0.749,0.888,1.03 power=104 pull=0.5,0.8,0.97,1,0.92,0.72 mass=1.12 com=19 agile=0.93 steady=0.3 stand=7.4 belly=0 scrape=0.45 brake=1.22 grip=1.12,0.95,0.93,0.69,0.74,0.85 drag=1.3,1.35 front=0.08,265,265,20,24,15,3,75,9000,210,3000,20,1,1 rear=0.1,265,255,20,22,14,2.6,75,9000,210,3000,20,2.8,2.4 tyre=5000,42,40,34000"
+  }
+ },
+ "ground": {
+  "hard": 1.4,
+  "grass": 1.4,
+  "snow": 1.4,
+  "rock": 1.2,
+  "scree": 1.1,
+  "mud": 0.85,
+  "sand": 1,
+  "ice": 0.3,
+  "bed": 1.05,
+  "wood": 1.25
+ },
+ "fields": [
+  [
+   "step",
+   "",
+   1,
+   "number of the step, from 1",
+   "counted"
+  ],
+  [
+   "time",
+   "s",
+   0.00001,
+   "time since the recording began",
+   "step / 120"
+  ],
+  [
+   "x",
+   "m",
+   0.00001,
+   "bike, along the track: the point halfway between the axles",
+   "body position"
+  ],
+  [
+   "y",
+   "m",
+   0.00001,
+   "the same point, height; up is +",
+   "body position"
+  ],
+  [
+   "angle",
+   "rad",
+   0.00001,
+   "how far the bike is turned; nose up is +",
+   "body angle"
+  ],
+  [
+   "vx",
+   "m/s",
+   0.0001,
+   "speed of the bike's centre of mass, forward is +",
+   "body velocity"
+  ],
+  [
+   "vy",
+   "m/s",
+   0.0001,
+   "the same, up is +",
+   "body velocity"
+  ],
+  [
+   "turn",
+   "rad/s",
+   0.0001,
+   "how fast the bike turns; nose rising is +",
+   "body angular velocity"
+  ],
+  [
+   "rear_x",
+   "m",
+   0.00001,
+   "rear wheel, along the track",
+   "body position"
+  ],
+  [
+   "rear_y",
+   "m",
+   0.00001,
+   "rear wheel, height",
+   "body position"
+  ],
+  [
+   "rear_spin",
+   "rad/s",
+   0.001,
+   "how fast the rear wheel turns; rolling forward is -",
+   "body angular velocity"
+  ],
+  [
+   "rear_travel",
+   "m",
+   0.000001,
+   "rear suspension: how far the wheel is pushed into the bike from where it hangs free; pushed in is +",
+   "wheel's place in the bike's own axes"
+  ],
+  [
+   "rear_travel_v",
+   "m/s",
+   0.0001,
+   "how fast that changes; going in is +",
+   "velocity of the wheel against the bike, along the bike's own up"
+  ],
+  [
+   "rear_spring",
+   "N",
+   0.01,
+   "force of the spring with its damper, on the wheel, along the bike's own up; pushing wheel and bike apart is -",
+   "the joint's spring impulse / step, less the stops"
+  ],
+  [
+   "rear_stop",
+   "N",
+   0.01,
+   "force of the rubber stops at both ends of the travel, with their damping; same sign: the one at the end of the travel is -",
+   "the leg's own sums"
+  ],
+  [
+   "rear_touch",
+   "",
+   1,
+   "1: the wheel touches something fixed",
+   "the contact list, as the game asks it"
+  ],
+  [
+   "rear_ground",
+   "code",
+   1,
+   "ground under the wheel, a code from GROUNDS; also in the air",
+   "the zone, or wood under the wheel"
+  ],
+  [
+   "rear_grip",
+   "",
+   0.0001,
+   "largest friction allowed: force along the ground / force into it; 0 without contact",
+   "friction of the contact"
+  ],
+  [
+   "rear_load",
+   "N",
+   0.01,
+   "force of the ground pressing on the wheel, 0 or more",
+   "sum of normal impulses / step"
+  ],
+  [
+   "rear_push",
+   "N",
+   0.01,
+   "force of the ground along the ground; pushing the bike forward is +",
+   "sum of tangent impulses / step"
+  ],
+  [
+   "rear_slip",
+   "m/s",
+   0.0001,
+   "speed of the tyre's surface over the ground: spinning faster than the ground is +, locked is -; 0 without contact",
+   "-spin x radius - speed of the axle along the ground"
+  ],
+  [
+   "rear_ratio",
+   "",
+   0.0001,
+   "slip / the larger of axle speed and surface speed, never less than 0.5 m/s, so it stays calm near standstill; 0 without contact",
+   "from the slip"
+  ],
+  [
+   "front_x",
+   "m",
+   0.00001,
+   "front wheel, along the track",
+   "body position"
+  ],
+  [
+   "front_y",
+   "m",
+   0.00001,
+   "front wheel, height",
+   "body position"
+  ],
+  [
+   "front_spin",
+   "rad/s",
+   0.001,
+   "how fast the front wheel turns; rolling forward is -",
+   "body angular velocity"
+  ],
+  [
+   "front_travel",
+   "m",
+   0.000001,
+   "front suspension: how far the wheel is pushed into the bike from where it hangs free; pushed in is +",
+   "wheel's place in the bike's own axes"
+  ],
+  [
+   "front_travel_v",
+   "m/s",
+   0.0001,
+   "how fast that changes; going in is +",
+   "velocity of the wheel against the bike, along the bike's own up"
+  ],
+  [
+   "front_spring",
+   "N",
+   0.01,
+   "force of the spring with its damper, on the wheel, along the bike's own up; pushing wheel and bike apart is -",
+   "the joint's spring impulse / step, less the stops"
+  ],
+  [
+   "front_stop",
+   "N",
+   0.01,
+   "force of the rubber stops at both ends of the travel, with their damping; same sign: the one at the end of the travel is -",
+   "the leg's own sums"
+  ],
+  [
+   "front_touch",
+   "",
+   1,
+   "1: the wheel touches something fixed",
+   "the contact list, as the game asks it"
+  ],
+  [
+   "front_ground",
+   "code",
+   1,
+   "ground under the wheel, a code from GROUNDS; also in the air",
+   "the zone, or wood under the wheel"
+  ],
+  [
+   "front_grip",
+   "",
+   0.0001,
+   "largest friction allowed: force along the ground / force into it; 0 without contact",
+   "friction of the contact"
+  ],
+  [
+   "front_load",
+   "N",
+   0.01,
+   "force of the ground pressing on the wheel, 0 or more",
+   "sum of normal impulses / step"
+  ],
+  [
+   "front_push",
+   "N",
+   0.01,
+   "force of the ground along the ground; pushing the bike forward is +",
+   "sum of tangent impulses / step"
+  ],
+  [
+   "front_slip",
+   "m/s",
+   0.0001,
+   "speed of the tyre's surface over the ground: spinning faster than the ground is +, locked is -; 0 without contact",
+   "-spin x radius - speed of the axle along the ground"
+  ],
+  [
+   "front_ratio",
+   "",
+   0.0001,
+   "slip / the larger of axle speed and surface speed, never less than 0.5 m/s, so it stays calm near standstill; 0 without contact",
+   "from the slip"
+  ],
+  [
+   "body_load",
+   "N",
+   0.01,
+   "force of the ground pressing on the belly or the helmet",
+   "sum of normal impulses / step"
+  ],
+  [
+   "rider_mass",
+   "kg",
+   0.0001,
+   "mass of the rider as a thing of its own. TODAY 0: the rider is part of the bike's mass",
+   "constant"
+  ],
+  [
+   "rider_x",
+   "m",
+   0.00001,
+   "centre of mass of the rider. TODAY the centre of mass of bike and rider as one piece, without the wheels, fixed to the bike",
+   "body centre"
+  ],
+  [
+   "rider_y",
+   "m",
+   0.00001,
+   "the same, height",
+   "body centre"
+  ],
+  [
+   "mass_x",
+   "m",
+   0.00001,
+   "centre of mass of everything: bike, rider and wheels",
+   "weighted mean of the bodies"
+  ],
+  [
+   "mass_y",
+   "m",
+   0.00001,
+   "the same, height",
+   "weighted mean of the bodies"
+  ],
+  [
+   "rpm",
+   "rpm",
+   0.1,
+   "engine speed",
+   "SOUND.motor"
+  ],
+  [
+   "gear",
+   "",
+   1,
+   "gear, 1 is first; 0: belt drive",
+   "SOUND.motor"
+  ],
+  [
+   "offer",
+   "Nm",
+   0.0001,
+   "the most torque the engine lets the rear wheel have now",
+   "largest torque of the rear motor, while it drives"
+  ],
+  [
+   "drive",
+   "Nm",
+   0.0001,
+   "torque of the engine on the rear wheel, forward is +",
+   "motor impulse of the rear joint / step, while it drives"
+  ],
+  [
+   "rear_brake",
+   "Nm",
+   0.0001,
+   "torque holding the rear wheel back: brake, or the engine's drag with nothing pressed; against rolling forward is +",
+   "the same impulse, while it does not drive"
+  ],
+  [
+   "front_brake",
+   "Nm",
+   0.0001,
+   "torque of the front brake, against rolling forward is +",
+   "motor impulse of the front joint / step"
+  ],
+  [
+   "gas",
+   "",
+   1,
+   "gas button, 0 or 1",
+   "input"
+  ],
+  [
+   "brake",
+   "",
+   1,
+   "brake button, 0 or 1",
+   "input"
+  ],
+  [
+   "lean",
+   "",
+   1,
+   "lean buttons: forward 1, back -1",
+   "input"
+  ],
+  [
+   "mud",
+   "",
+   0.0001,
+   "mud stuck to the bike, 0 to 1; takes up to 20% of the engine's pull",
+   "game state"
+  ],
+  [
+   "air",
+   "s",
+   0.0001,
+   "time since a wheel last touched",
+   "game state"
+  ],
+  [
+   "awake",
+   "",
+   1,
+   "0: the library has put the bike to sleep and moves nothing",
+   "body state"
+  ],
+  [
+   "e_move",
+   "J",
+   0.001,
+   "energy of moving, bike and wheels",
+   "mass x speed² / 2"
+  ],
+  [
+   "e_turn",
+   "J",
+   0.001,
+   "energy of turning, bike and wheels",
+   "inertia x turn² / 2"
+  ],
+  [
+   "e_height",
+   "J",
+   0.001,
+   "energy of height, from y = 0",
+   "mass x gravity x height"
+  ],
+  [
+   "e_spring",
+   "J",
+   0.001,
+   "energy stored in the springs and stops of the suspension",
+   "the sum of their force over the travel"
+  ],
+  [
+   "w_engine",
+   "J",
+   0.001,
+   "work of the engine since the start; + added",
+   "motor impulse x mean turning speed of the wheel against the bike"
+  ],
+  [
+   "l_damper",
+   "J",
+   0.001,
+   "lost in the suspension's dampers since the start; + lost",
+   "damping force x travel speed"
+  ],
+  [
+   "l_slip",
+   "J",
+   0.001,
+   "lost along the ground by the tyres: sliding and spinning",
+   "tangent impulse x mean speed at the contact"
+  ],
+  [
+   "l_hit",
+   "J",
+   0.001,
+   "lost into the ground by the tyres: what a squashed tyre does not give back. In v0 the tyres were hard, and every bump was a hit",
+   "normal impulse x mean speed at the contact, less what the tyre holds"
+  ],
+  [
+   "l_body",
+   "J",
+   0.001,
+   "lost by the belly or the helmet on the ground",
+   "both impulses x mean speed at the contact"
+  ],
+  [
+   "l_brake",
+   "J",
+   0.001,
+   "lost in the brakes, and in the engine's drag with nothing pressed",
+   "motor impulse x mean turning speed, while it does not drive"
+  ],
+  [
+   "l_drag",
+   "J",
+   0.001,
+   "lost in deep ground: mud, sand, loose stones; and in water, with its lift",
+   "the forces our step applies x mean speed"
+  ],
+  [
+   "l_air",
+   "J",
+   0.001,
+   "lost in the library's own damping of moving and turning",
+   "change of speed by the damping x mean speed"
+  ],
+  [
+   "l_guide",
+   "J",
+   0.001,
+   "lost in the sideways guide of the wheels",
+   "the joint's sideways impulse x mean speed"
+  ],
+  [
+   "h_hop",
+   "J",
+   0.001,
+   "added by the hop out of a trap",
+   "change of energy when speeds are set"
+  ],
+  [
+   "h_balance",
+   "J",
+   0.001,
+   "added by the help that rights the bike on the ground; - taken away",
+   "the torque our step applies x mean turning speed"
+  ],
+  [
+   "h_lean",
+   "J",
+   0.001,
+   "added by the rider leaning on the ground",
+   "the torque our step applies x mean turning speed"
+  ],
+  [
+   "h_air",
+   "J",
+   0.001,
+   "added by the control in the air, both of the rider's leaning and of the help",
+   "change of energy when the turning speed is set"
+  ],
+  [
+   "w_parts",
+   "J",
+   0.001,
+   "added by parts of the track: boost, spring, fan, wind",
+   "forces and set speeds"
+  ],
+  [
+   "w_moved",
+   "J",
+   0.001,
+   "added by the game moving the bike: back to a flag",
+   "jump of the energy between two steps"
+  ],
+  [
+   "e_rest",
+   "J",
+   0.001,
+   "balance error: energy that came (+) or went (-) and that no line above explains. It is made by the stepping itself: whole steps instead of smooth motion, and corrections of overlap",
+   "energy held - all the lines above"
+  ],
+  [
+   "e_miss",
+   "J",
+   0.001,
+   "the part of e_rest that is in the speeds: a force this recorder does not know. Should stay near 0",
+   "change of motion energy - work of every known impulse"
+  ],
+  [
+   "rear_tyre",
+   "m",
+   0.00001,
+   "how far the rear tyre was squashed in this step",
+   "the most the solver saw"
+  ],
+  [
+   "front_tyre",
+   "m",
+   0.00001,
+   "the same, front",
+   "the most the solver saw"
+  ],
+  [
+   "rear_shaft",
+   "m",
+   0.00001,
+   "how far the rear shock itself is pushed in: less than the wheel, by the lever",
+   "the leg's own sums"
+  ],
+  [
+   "e_tyre",
+   "J",
+   0.001,
+   "energy stored in the squashed tyres",
+   "the sum of their force over the squash"
+  ]
+ ]
+}
