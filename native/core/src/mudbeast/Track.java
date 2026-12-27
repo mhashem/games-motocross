@@ -41,7 +41,7 @@ public final class Track {
   private void pad() { part("boost", X(), 0).w = 98; }
   private void piles(String k, double x) { for (int i = 0; i < 6; i++) ob(k, x + i % 3 * 31 + (i > 2 ? 15 : 0) + (i > 4 ? 15 : 0), 16 + (i > 4 ? 60 : i > 2 ? 30 : 0)).dyn = true; }
 
-  public static final String[] PIECES = {"flat", "hill", "to", "drop", "step", "logs", "mud", "water", "rocks", "whoops", "jump", "ramp", "gap", "bridge", "crumble", "seesaw", "lift", "stones", "loose", "cp", "coins", "ice", "sand", "boost", "leap", "spring", "fan", "wind", "tunnel", "hammer", "drum", "elevator"};
+  public static final String[] PIECES = {"flat", "hill", "to", "slope", "drop", "step", "logs", "mud", "water", "rocks", "whoops", "jump", "ramp", "gap", "bridge", "crumble", "seesaw", "lift", "stones", "loose", "cp", "coins", "ice", "sand", "boost", "leap", "spring", "fan", "wind", "tunnel", "hammer", "drum", "elevator"};
 
   /** Lays one piece, such as "mud 40 2". */
   private void piece(String q) {
@@ -50,6 +50,8 @@ public final class Track {
     switch (k) {
       case "flat": flat(a, b != b ? 1 : b); break;
       case "to": to(a, b); break;
+      // an even climb of so many degrees, for the test bench and for mountains
+      case "slope": { x = X(); double up = Math.tan(Math.toRadians(a)) * ST; for (int i = 1; i <= b; i++) put(e += up * Math.min(1, i / 6.0), .3); if (t.length > 3 && !t[3].equals("hard")) zones.add(new Zone(t[3], x, X())); break; }
       case "cp": flat(16, .5); cps.add(X() - 120); break;
       case "coins": row(X() + 60, n, 46); break;
       case "hill": x = X(); for (int i = 1; i <= b; i++) put(e + a * Math.pow(Math.sin(Math.PI * i / b), 2), 1); row(x + b * ST * .32, 4, 50); break;

@@ -9,6 +9,7 @@ GitHub Actions runs all of this on every push and pull request (`.github/workflo
 | Levels | `npm run ride` | An automatic rider finishes each of the 100 levels with each of the eight bikes (the first three with every seed, the newer five once) |
 | Mountain | `npm run ride:mountain` | It finishes all 80 camps with each of the first three bikes, and each part with one of the newer five |
 | Endless | `npm run ride:endless` | Distance keeps growing for 20 minutes a run, and old track is cleared from memory |
+| Test bench | `node tests/ride.mjs bench` | Every bike on the same made-up roads: speed, braking, climbs, mud, sand, rocks, air. The numbers must be those in `native/tests/data/bench.txt`; the Java bench agrees with them and checks the order of the bikes ([BIKES.md](BIKES.md)) |
 | Daily and drawn tracks | `npm run ride:extra` | A month of daily tracks, and at least 85% of random drawings, can be finished |
 
 `npm run check` and `Check sound` (Java) also cover the engine sounds: same numbers in both games, the firing rate follows the rpm, the resonances stay, no clicks or clipping, silence when paused, muted or away. Nobody has judged by ear in a test.

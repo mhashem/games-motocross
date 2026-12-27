@@ -1,0 +1,97 @@
+# The bikes
+
+What the real classes can do, where each number comes from, and what the game makes of it. The game's own numbers are in [`web/physics.js`](../web/physics.js); this page explains them. Real model names appear here as sources only, never in the game.
+
+Marks: **[n]** has a source, below. **(c)** is worked out from sourced numbers. **(j)** is our judgement.
+
+## The real classes
+
+| Our bike | Class it follows | Power | Torque | Weight | Wheelbase | Clearance | Travel front / rear | Tyres |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| سهم | 450 trail bike with lights | not published | not published | 132 kg [4] | 1496 mm [4] | 320 mm [4] | 305 / 300 mm [4] | 80/100-21, 120/80-18 [4] |
+| غزال | classic scrambler, 900 cc | 64.1 bhp at 7250 [5] | 80 Nm at 3250 [5] | 223 kg [5] | 1445 mm [5] | not found | 120 / 120 mm [5] | 100/90-19, 150/70-17 [5] |
+| ليل | maxi scooter, 400 cc | not found | not found | 218 kg [6] | 1580 mm [7] | 125 mm [7] | 109 / 99 mm [7] | 120/70-15, 150/70-13 [7] |
+| جمر | 450 motocross (red) | 53.3 hp at 9800 [1] | 32.2 lb-ft at 6900 [1] | 112 kg [1] | 1481 mm [1] | 328 mm [1] | 310 / 310 mm [1] | 21 in front, 19 in rear [1] |
+| ديب | 450 motocross (green) | 52.6 hp at 9480 [1] | 32.8 lb-ft at 6730 [1] | 109 to 112 kg [1] | 1485 mm [1] | 340 mm [1] | 305 / 307 mm [1] | same [1] |
+| رعد | 450 motocross (orange) | 55 hp, 2022 model [1] | 34.3 lb-ft, 2022 model [1] | 106 kg [1] | 1485 mm [1] | 370 mm claimed [1] | 310 / 300 mm [1] | same [1] |
+| قرش | 450 motocross (blue) | 48.9 hp at 9700 [1] | 29.3 lb-ft at 7100 [1] | 111 kg [1] | 1485 mm [1] | 330 mm [1] | 310 / 317 mm [1] | same [1] |
+| شرار | 690 supermoto | 66 hp claimed, at the engine [1] | 73 Nm, 2026 model [1] | 140.5 kg without fuel [1] | 1480 mm [1] | 270 mm [1] | 250 / 250 mm [1] | 17 in road tyres [1] |
+
+The red, green and blue 450 were measured by the same magazine and may be compared with each other. The orange figure is from another year, and the 690 and the 900 are makers' claims at the engine, which read higher than a wheel dyno.
+
+Character of the 450s, from the testers listed in [1]: red revs most freely and is strongest; orange is the lightest and mild at the bottom; blue pulls hardest low down in feel, less at the top; green is not the strongest anywhere but easy at every speed.
+
+### Gears and top speed
+
+- 450 motocross: gears 2.133, 1.706, 1.421, 1.211, 1.043; primary 2.357, final 3.769 [2]. At 11000 rpm on a 120/80-19 tyre (2.12 m round) that is 151 km/h (c). No measured top speed was found.
+- 690 single: primary 36:79; gears 14:35, 16:28, 21:28, 21:23, 23:22 [3]. The page does not show sixth; we assume 23:20 (j).
+- Trail bike: six wide gears, 13/51 chain [4]; the ratios are not published. Scrambler: five gears [5], no ratios. Scooter: belt drive [7].
+- No measured top speeds were found for any of them, so the order of top speeds in the game is judgement (j).
+
+## What stops a motorcycle on a climb
+
+1. **Grip.** The rear tyre can push with its load times the friction. At the moment the front wheel is about to lift, the whole weight is on the rear tyre, so the steepest slope is the one whose tangent equals the friction (c). Mud and sand have little friction, so grip ends the climb there.
+2. **Tipping over backwards.** Pushing hard, or a steep slope, moves the load to the rear wheel until the front lifts; past that point more gas only turns the bike over. A higher centre of mass makes it come sooner [8]. For wheels L apart and a centre of mass h above the ground, halfway between them, it comes at a slope with tangent (L/2)/h (c). The rider leaning forward moves the limit.
+3. **Power for the weight.** Climbing at speed v costs weight × v × sine of the slope (c). A weak or heavy bike still climbs, only slower.
+4. **Tyres and clearance.** Knobbly tyres dig in; road tyres slide on loose ground but hold best on hard ground. A low belly catches on rocks and logs.
+
+Friction by ground: a table [9] gives 0.72 for a car tyre on dry asphalt and 0.35 on grass. We found no trustworthy numbers for mud, sand and rock, so those in the game are judgement (j): they are the game's old ones, which its levels were built on.
+
+## From the real numbers to the game
+
+The game is not a simulator: 50 px is a metre, gravity is 13.5 m/s² and the top speeds are about a third of the real ones. The real differences are kept in order but made smaller, so that every bike can finish every track.
+
+| Number | How it was scaled |
+| --- | --- |
+| `mass` | (weight + 75 kg rider) / the red bike's 187 kg, to the power 0.6 (c). The rider's 75 kg and the 9 kg of fuel for the 690 are ours (j) |
+| `power` | 108 for the red bike, times the square root of (power / weight with rider) against the red bike (c), engine claims first cut by 12% for the drive (j); then moved by a few percent for the testers' words and after riding (j). Trail bike and scooter: judgement, there was no source (j) |
+| `pull` | Six points of the torque curve. The rpm of the peaks follow the dyno figures [1]; the lower half follows the testers' words, not a measurement (j). Blue is stronger at the bottom and weaker at the top than its dyno figure alone says |
+| `gears` | Each gear's share of the top speed, from the real ratios (c), then to the power 1.6 for the 450s and 1.25 for the 690 (j), because the game is ridden mostly between a fifth and four fifths of the top speed. Trail bike and scrambler: judgement (j) |
+| `max` | Judgement (j): 620 for the scooter to 655 for red, 700 for the supermoto |
+| `sag`, `stop` | Order of the real travel; a real 310 mm would be 16.8 px and 100 mm 5.4 px, the game uses 11.5 and 9.2 (j). `damp`: judgement (j) |
+| `belly` | Real clearances differ more than the game shows; with the real 125 mm the scooter would hang on every log. Its small wheels already bring it lower; `belly` adds a pixel (j) |
+| wheel size | 18.4 px for the 450s, 16.5 px for the supermoto, 18.8, 17.6 and 15.6 px for the first three: from their drawings |
+| `com`, `agile`, `steady`, `scrape`, `brake` | Judgement (j), in the order that weight, seat height and the testers suggest. No measured centre of mass was found |
+| `grip`, `drag` | Judgement (j), from the kind of tyre: knobbly, dual purpose, road |
+
+The mass is the same for everything that turns the bike, so a heavy bike is not harder to balance; `agile` alone says how fast it leans. That is on purpose: controls stay friendly.
+
+The engine's rpm and gear are the ones you hear (`SOUND.motor`): the pull comes from the torque curve at that rpm and gear, and drops for a moment at each gear change. The bike changes down late, so out of a corner you feel what the engine has at low rpm.
+
+Two helps apply to every bike. The clutch lets through at most 24 m/s² of push, so no start is wild. A bike caught between logs or stones with the gas held for 1.6 s is hopped out by its rider; this never happens on a climb.
+
+## The test bench
+
+Every bike on the same made-up roads in the desert, with half of the balance help. Browser: `node tests/ride.mjs bench`. Java: `Check bench`. Both assert who is better at what.
+
+| Bike | `start` | `corner` | `straight` | `top` | `brake` | `hard` | `rock` | `mud` | `sand` | `hill` | `bog` | `dune` | `stones` | `turn` | `lift` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| سهم | 0.43 | 0.53 | 9.88 | 12.7 | 3.5 | 56 | 52 | 29 | 37 | 4.07 | 4.35 | 3.58 | 3.25 | 0.47 | 11.9 |
+| غزال | 0.42 | 0.51 | 9.80 | 12.8 | 3.3 | 57 | 48 | 24 | 31 | 4.06 | 5.38 | 3.73 | 3.36 | 0.53 | 12.6 |
+| ليل | 0.49 | 0.65 | 10.31 | 12.3 | 3.2 | 56 | 41 | 22 | 28 | 4.66 | 5.62 | 4.08 | 3.94 | 0.57 | 6.4 |
+| جمر | 0.44 | 0.57 | 9.70 | 13.1 | 3.5 | 55 | 53 | 31 | 40 | 3.87 | 4.04 | 3.49 | 3.12 | 0.46 | 13.3 |
+| ديب | 0.47 | 0.54 | 9.86 | 12.9 | 3.5 | 55 | 53 | 31 | 40 | 3.95 | 4.03 | 3.52 | 3.10 | 0.47 | 12.1 |
+| رعد | 0.45 | 0.61 | 9.78 | 12.9 | 3.5 | 55 | 53 | 31 | 40 | 3.91 | 3.98 | 3.51 | 3.26 | 0.40 | 13.0 |
+| قرش | 0.46 | 0.49 | 9.97 | 12.6 | 3.6 | 55 | 53 | 32 | 40 | 4.04 | 3.98 | 3.52 | 3.28 | 0.47 | 12.8 |
+| شرار | 0.39 | 0.49 | 9.10 | 13.9 | 3.0 | 58 | 47 | 19 | 25 | 3.81 | 7.36 | 4.44 | 3.32 | 0.48 | 12.2 |
+
+- `start`: seconds to 6 m/s. `corner`: braked to 3.5 m/s, then seconds to 9 m/s. `straight`: seconds for 120 m. `top`: m/s at its end. `brake`: metres from 10 m/s.
+- `hard`, `rock`, `mud`, `sand`: steepest climb in degrees, arriving at 3 m/s; the hill is 14 m long along the ground.
+- `hill`: seconds for 40 m at 24 degrees. `bog`, `dune`: 40 m of flat mud and sand. `stones`: 16 m of rocks.
+- `turn`: seconds in the air to turn 69 degrees back. `lift`: degrees the front wheel comes up on full gas with the hands still.
+
+The Java game must agree with this table: within 1 degree for climbs and `lift`, 10% for `corner`, `brake` and `stones` (a bounce more or less), 4% for the rest. The physics libraries round differently, so they cannot be equal.
+
+Read it with care: on hard ground the supermoto's sticky tyres also climb steepest. On everything loose the 450s do.
+
+## Sources
+
+1. Collected with their links in [issue #9](https://github.com/mhashem/games-motocross/issues/9): Dirt Rider dyno tests, makers' sheets and comparison tests. We did not open these again.
+2. 450 motocross owner's manual, 2022: [manualslib.com](https://www.manualslib.com/manual/2423458/Honda-Crf450r-2022.html?page=78)
+3. 690 supermoto manual: [manualsdir.com](https://www.manualsdir.com/manuals/161826/ktm-supermoto-690.html?page=139). An older 690 than the one in the table.
+4. 450 trail bike, maker's sheet: [hondanews.com](https://hondanews.com/en-US/powersports/releases/2022-honda-crf450rl-specifications)
+5. Scrambler, maker's sheet: [triumphmotorcycles.co.uk](https://www.triumphmotorcycles.co.uk/motorcycles/classic/bonneville-scrambler-900/specification)
+6. Scooter, maker's page: [globalsuzuki.com](https://www.globalsuzuki.com/motorcycle/smgs/products/2023burgman400/)
+7. Scooter: [ultimatespecs.com](https://www.ultimatespecs.com/motorcycles-specs/suzuki/suzuki-burgman-400-2023); wheelbase and clearance also in the maker's [leaflet](https://www.suzuki.hu/motor/files/document/document/2410/BURGMAN400info.pdf)
+8. Wheelie limit: [cycleworld.com](https://cycleworld.com/blogs/ask-kevin/motorcycle-wheelie-limit-explained)
+9. Friction table: [engineeringtoolbox.com](https://www.engineeringtoolbox.com/friction-coefficients-d_778.html)

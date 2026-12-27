@@ -18,7 +18,7 @@ public final class Bot implements Engine.Api {
   private boolean gas, brake, forced;
   private void halt(double x, boolean go, double v) { double X = e.x(), s = e.speed(); if (X < x - 40) { double m = Math.min(v, (x - X) / 40 + 1.2); gas = s < m; brake = s > m + .8; } else { gas = go; brake = !go && s > .2; } forced = true; }
   private Ob near(String k, double a, double b) { double x = e.x(); for (Ob o : e.tr.obs) if (o.k.equals(k) && x > o.left() - a && x < o.right() + b) return o; return null; }
-  private double pv, pk, po; private int cp = -1; private Ob fan; private boolean was;
+  /** Rides for the clock: near full speed, no stops. */ public boolean quick; private double pv, pk, po; private int cp = -1; private Ob fan; private boolean was;
 
   public void start(Level l, long seed) { q = seed * 7919 + 17; road = Pieces.seeded(seed * 77 + 11); last.clear(); e.rnd = new java.util.Random(seed); e.build(l); falls = coins = 0; time = 0; over = false; cp = -1; }
   /** Rides until the end or the time limit. */
@@ -26,7 +26,7 @@ public final class Bot implements Engine.Api {
     boolean ch = e.lvl.chase > 0; int seen = -1; double hold = 0;
     while (!over && time < cap) {
       double x = e.x(), v = e.speed(), y = e.y();
-      if (cp != e.cpI || seen != falls) { seen = falls; cp = e.cpI; pv = (ch ? 9 : 6.2) + R() * (ch ? 4 : 6.6); pk = .5 + R() * 1.2; po = R() * .3 - .05; hold = !ch && R() < .5 ? R() * 3 : 0; }
+      if (cp != e.cpI || seen != falls) { seen = falls; cp = e.cpI; pv = (ch ? 9 : 6.2) + R() * (ch ? 4 : 6.6); pk = .5 + R() * 1.2; po = R() * .3 - .05; hold = !ch && R() < .5 ? R() * 3 : 0; if (quick) { pv = 9 + R() * 5; hold = 0; } }
       gas = v < pv; brake = v > pv + 3; forced = false; int lean = 0; if (hold > 0) { hold -= 1 / 30.0; gas = false; brake = v > .5; }
       Ob lift = near("lift", 420, 20), elev = near("elev", 420, 90), wind = near("fan", 420, 20);
       if (near("boost", 130, 620) != null) { gas = true; brake = false; } if (near("wind", 60, 0) != null || near("spring", 200, 0) != null) { gas = v < Math.max(pv, 8); brake = false; }

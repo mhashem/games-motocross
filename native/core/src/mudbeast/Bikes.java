@@ -6,13 +6,13 @@ public final class Bikes {
   public static final int TRAIL = 0, SCRAM = 1, MAXI = 2;
 
   public static final class Bike {
-    public final String n; public final double L, r, acc, max, grip; public final Motor.Kind sound; final double[] piv, sh0, sh1; final double coilW; final int coilC;
+    public final String n; public final double L, r; /** How it rides. */ public final Phys ph; public final Motor.Kind sound; final double[] piv, sh0, sh1; final double coilW; final int coilC;
     /** Only for the bikes made from data: see web/bikeart.js. */ final double[] rig; final double rf, rr; final int chain; final String[][] ops; private G.Img[] pic;
     G.Img body, arm, leg, tyre; int[] pal; final int[] basePal, suit; final Rider.Seat seat; Rider.Look rider;
-    Bike(String n, Motor.Kind sound, double L, double r, double acc, double max, double grip, double[] piv, double[] sh0, double[] sh1, double coilW, String coilC, int[] pal, int[] suit, double... pose) {
-      this.n = n; this.sound = sound; this.L = L; this.r = r; this.acc = acc; this.max = max; this.grip = grip; this.piv = piv; this.sh0 = sh0; this.sh1 = sh1; this.coilW = coilW; this.coilC = U.c(coilC); this.pal = basePal = pal; this.suit = suit; seat = new Rider.Seat(pose); rig = null; rf = rr = r; chain = 0; ops = null; }
-    Bike(String n, Motor.Kind sound, double L, double r, double acc, double max, double grip, double[] rig, double rf, double rr, String coilC, String chain, int[] pal, int[] suit, String[][] ops, double... pose) {
-      this.n = n; this.sound = sound; this.L = L; this.r = r; this.acc = acc; this.max = max; this.grip = grip; this.rig = rig; this.rf = rf; this.rr = rr; this.coilC = U.c(coilC); this.chain = U.c(chain); this.pal = basePal = pal; this.suit = suit; this.ops = ops; seat = new Rider.Seat(pose); piv = sh0 = sh1 = null; coilW = 0; }
+    Bike(String n, Motor.Kind sound, double L, double r, Phys ph, double[] piv, double[] sh0, double[] sh1, double coilW, String coilC, int[] pal, int[] suit, double... pose) {
+      this.n = n; this.sound = sound; this.L = L; this.r = r; this.ph = ph; this.piv = piv; this.sh0 = sh0; this.sh1 = sh1; this.coilW = coilW; this.coilC = U.c(coilC); this.pal = basePal = pal; this.suit = suit; seat = new Rider.Seat(pose); rig = null; rf = rr = r; chain = 0; ops = null; }
+    Bike(String n, Motor.Kind sound, double L, double r, Phys ph, double[] rig, double rf, double rr, String coilC, String chain, int[] pal, int[] suit, String[][] ops, double... pose) {
+      this.n = n; this.sound = sound; this.L = L; this.r = r; this.ph = ph; this.rig = rig; this.rf = rf; this.rr = rr; this.coilC = U.c(coilC); this.chain = U.c(chain); this.pal = basePal = pal; this.suit = suit; this.ops = ops; seat = new Rider.Seat(pose); piv = sh0 = sh1 = null; coilW = 0; }
   }
   public static final class Paint { public final String n; public final int price; public final int[] c; Paint(String n, int price, String... c) { this.n = n; this.price = price; this.c = c.length == 0 ? null : U.cs(c); } }
   public static final Paint[] PAINT = {new Paint("أصلي", 0), new Paint("ناري", 150, "#7d0f14", "#e2322b", "#ffa08c"), new Paint("بحري", 150, "#0c2f86", "#2467ea", "#9cc8ff"), new Paint("ليموني", 250, "#4f7a08", "#9bd41c", "#e6ff9a"), new Paint("بنفسجي", 350, "#3d1580", "#8a3fe0", "#dab6ff"), new Paint("ليلي", 500, "#08090c", "#2d323e", "#8f98aa"), new Paint("دهبي", 800, "#7d4d00", "#e9a913", "#fff0a6")};
@@ -21,9 +21,9 @@ public final class Bikes {
   private static final Bike[] join(Bike[] a, Bike[] b) { Bike[] c = java.util.Arrays.copyOf(a, a.length + b.length); System.arraycopy(b, 0, c, a.length, b.length); return c; }
   public static final int COUNT = 8;
   public final Bike[] all = join(new Bike[] {
-    new Bike("سهم", Motor.MOTO450, 80, 18.8, 640, 640, 1, new double[] {-16, -46}, new double[] {-62, -58}, new double[] {-32, -146}, 13, "#ffd21f", U.cs("#0b6f72", "#12b3ad", "#7ff3e4"), U.cs("#12b3ad", "#0a5b5d", "#ffd21f", "#f4f6fa", "#2b3140", "#eef1f6", "#ff8a2a"), -19, -51.5, 0, -7, 14, -65, 1),
-    new Bike("غزال", Motor.SCRAMBLER, 80, 17.6, 600, 620, .97, new double[] {-48, -42}, new double[] {-170, -14}, new double[] {-128, -188}, 11, "#e9edf3", U.cs("#0d2f22", "#1f6a49", "#8fd9b0"), U.cs("#a0622f", "#4d2f19", "#e8c25a", "#f3ecd8", "#3a3f35", "#7a4a28", "#59b98a"), -20, -50.5, 0, -8, 10, -62, 1),
-    new Bike("ليل", Motor.SCOOTER, 86, 15.6, 540, 680, .94, new double[] {6, -38}, new double[] {-196, -30}, new double[] {-168, -126}, 11, "#ffd21f", U.cs("#6d3414", "#c9702d", "#ffc48c"), U.cs("#454b59", "#1b1d24", "#e07a2c", "#e9edf3", "#23262e", "#3a3f4b", "#4fb4e6"), -18, -46, 17, -18.5, 10, -61, .5)}, BikeArt.bikes());
+    new Bike("سهم", Motor.MOTO450, 80, 18.8, Phys.BIKES[0], new double[] {-16, -46}, new double[] {-62, -58}, new double[] {-32, -146}, 13, "#ffd21f", U.cs("#0b6f72", "#12b3ad", "#7ff3e4"), U.cs("#12b3ad", "#0a5b5d", "#ffd21f", "#f4f6fa", "#2b3140", "#eef1f6", "#ff8a2a"), -19, -51.5, 0, -7, 14, -65, 1),
+    new Bike("غزال", Motor.SCRAMBLER, 80, 17.6, Phys.BIKES[1], new double[] {-48, -42}, new double[] {-170, -14}, new double[] {-128, -188}, 11, "#e9edf3", U.cs("#0d2f22", "#1f6a49", "#8fd9b0"), U.cs("#a0622f", "#4d2f19", "#e8c25a", "#f3ecd8", "#3a3f35", "#7a4a28", "#59b98a"), -20, -50.5, 0, -8, 10, -62, 1),
+    new Bike("ليل", Motor.SCOOTER, 86, 15.6, Phys.BIKES[2], new double[] {6, -38}, new double[] {-196, -30}, new double[] {-168, -126}, 11, "#ffd21f", U.cs("#6d3414", "#c9702d", "#ffc48c"), U.cs("#454b59", "#1b1d24", "#e07a2c", "#e9edf3", "#23262e", "#3a3f4b", "#4fb4e6"), -18, -46, 17, -18.5, 10, -61, .5)}, BikeArt.bikes());
   private final G screen;
 
   public Bikes(G screen) { this.screen = screen; }

@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        args: ['tracks', 'levels 1/2 5', 'levels 2/2 5', 'mountain', 'endless', 'extra', 'play', 'sound']
+        args: ['tracks', 'levels 1/2 5', 'levels 2/2 5', 'mountain', 'endless', 'extra', 'bench', 'play', 'sound']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

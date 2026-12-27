@@ -74,3 +74,13 @@ test('every bike has an engine sound, and the Java copy is compared with the cur
   load('sound.js'); const { stale } = await import('../tools/sounds.mjs'), used = [...readFileSync(new URL('../web/bikes.js', import.meta.url), 'utf8').matchAll(/sound: '(\w+)'/g)].map(m => m[1]).concat(window.BIKEART.BIKES.map(b => b.sound));
   assert.equal(used.length, 8); for (const k of used) assert.ok(window.SOUND.KINDS[k], 'no engine called ' + k); assert.equal(stale(), '', 'run node tools/sounds.mjs');
 });
+
+test('every bike has a full set of riding numbers', () => {
+  load('physics.js'); const B = window.PHYS.BIKES, kinds = window.SOUND ? window.SOUND.KINDS : (load('sound.js'), window.SOUND.KINDS); assert.deepEqual(B.map(b => b.id), ['trail', 'scram', 'maxi', 'red', 'green', 'orange', 'blue', 'moto']);
+  assert.deepEqual(B.slice(3).map(b => b.id), window.BIKEART.BIKES.map(b => b.id)); assert.ok(kinds);
+  for (const b of B) { const within = (k, lo, hi) => [].concat(b[k]).forEach(v => assert.ok(v >= lo && v <= hi, `${b.id}: ${k} is ${v}`));
+    within('max', 560, 720); within('power', 50, 120); within('pull', .2, 1); assert.equal(b.pull.length, 6); assert.ok(Math.max(...b.pull) > .98); within('mass', .9, 1.4); within('com', 12, 22); within('agile', .8, 1.2); within('steady', 0, 1); within('sag', 5, 10); within('stop', 6, 13); assert.ok(b.sag < b.stop, b.id + ' rests on its stops'); within('damp', .3, .7);
+    b.gears.forEach((g, i) => assert.ok(g > (b.gears[i - 1] || 0), b.id + ': gears must rise')); if (b.gears.length) assert.ok(b.gears.at(-1) >= 1.02, b.id + ' hits the limiter in top gear');
+    for (const g of ['hard', 'grass', 'rock', 'mud', 'sand', 'snow']) assert.ok(b.grip[g] > .65 && b.grip[g] < 1.2, `${b.id}: grip on ${g}`); b.likes.forEach(v => assert.ok([1, 2, 3].includes(v))); }
+  for (const w of WORLDS) assert.ok(window.PHYS.GROUND[w.ground || 'hard'], w.n);
+});
