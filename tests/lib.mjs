@@ -6,7 +6,7 @@ import path from 'node:path';
 import * as pw from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
 
 export const serve = () => new Promise(done => {
   const s = http.createServer(async (q, r) => {

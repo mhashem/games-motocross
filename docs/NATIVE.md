@@ -31,6 +31,8 @@ After changing a track rule in `web/engine.js`, make the same change in `Track.j
 
 `./gradlew :tests:run --args="sound out/wav"` measures the engines and writes a short ride of each to a WAV file (idle, all gears, gas shut, jump on the limiter, idle).
 
+The app icon is drawn by the game itself: `node tools/icon.mjs` writes it for Android, the Mac, the store and the browser.
+
 ## Build
 
 Needs Java 21; the phone app also needs the Android SDK.
