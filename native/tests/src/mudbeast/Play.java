@@ -28,8 +28,18 @@ final class Play {
   private void hears(String when) { double v = heard(1); if (v < .05) Check.fail("no engine, " + when + ": " + v); }
   private void quiet(String when) { run(DT); double v = heard(2.5); if (v != 0) Check.fail("not silent, " + when + ": " + v); }
 
+  /** Chooses, paints and rides every bike; old saves open. */
+  private static void bikes() {
+    for (double[] z : new double[][] {{390, 844}, {844, 390}, {320, 568}}) { Play p = new Play(z[0], z[1]); boolean wide = z[0] > z[1], rows = z[1] >= 700; p.run(.3); if (!p.game.bike().n.equals("سهم")) Check.fail("an old save opens on " + p.game.bike().n);
+      double y = wide ? z[1] - 12 - 68 - 28 : rows ? z[1] - 84 - 178 - 101 : z[1] - 84 - 178 - 39; boolean[] had = new boolean[Bikes.COUNT];
+      for (int k = 0; k < Bikes.COUNT; k++) { if (wide) p.tap(1, (16 + z[0] - 96) / 2 + (k - 3.5) * 68, y); else if (rows) p.tap(1, 16 + (k % 4 + .5) * (z[0] - 32 + 8) / 4 - 4, y + k / 4 * 62); else if (k > 0) p.tap(1, z[0] - 40, 70 + (z[1] - 84 - 178 - 66 - 70) / 2 + 4); // the arrow
+        int b = new Save(p.saved).get("bike"); if (b != k) Check.fail("chose bike " + k + " at " + z[0] + "x" + z[1] + " and got " + b); had[b] = true; p.game.start(2); p.run(.1); p.game.key(0, true); p.run(2.5); p.game.key(0, false); if (!(p.game.e.x() > 300)) Check.fail("bike " + k + " does not move"); p.game.finish(); p.run(1.2); if (!new Save(p.saved).str("ghost.2").matches("[0-7].*")) Check.fail("no ghost on bike " + k); if (p.game.made() > 3) Check.fail("keeps " + p.game.made() + " bikes in memory"); p.game.back(); p.game.back(); p.run(.1); if (!p.game.seen.equals("home")) Check.fail("not home but " + p.game.seen); }
+      p.saved = p.saved.replaceAll("bike=\\d+", "bike=6").replace("coins=900", "coins=2000") + "own.6.2=1\npaint.6=2\n"; p.open(); p.run(.3); if (!p.game.bike().n.equals("قرش")) Check.fail("after opening again: " + p.game.bike().n); p.game.start(2); p.run(1); p.game.back(); p.game.back(); }
+    System.out.println("all " + Bikes.COUNT + " bikes chosen by touch and ridden");
+  }
+
   static void all() {
-    int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
+    bikes(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
     for (double[] z : sizes) { Play p = new Play(z[0], z[1]); double[] stop = {35, 33};
       for (int i : new int[] {0, 3, 12, 27, 44, 55, 77, 99}) for (double wait : new double[] {.5, 2.5}) { p.game.start(i); p.run(.1); p.game.touch(1, 0, p.pad(0)[0], p.pad(0)[1]); p.run(wait); p.tap(2, stop[0], stop[1]); p.frozen("level " + (i + 1)); p.keys("", "paused with the gas held"); p.game.back(); if (!p.game.run) Check.fail("does not go on after a pause"); p.game.touch(1, 2, 0, 0); n++; }
       p.game.start(4); p.run(.1); p.game.e.jump(p.game.e.tr.end - 90); p.game.key(0, true); p.run(.15); p.game.back(); p.frozen("just before the finish"); p.game.key(0, false); p.game.back(); n++;

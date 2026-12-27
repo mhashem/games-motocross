@@ -7,6 +7,7 @@ A static page with no build step, server, account or runtime dependency apart fr
 ```
 planck.min.js  physics library        -> planck
 rider.js       rider: parts, poses    -> RIDER
+bikeart.js     five bikes as data     -> BIKEART
 bikes.js       bikes, paint           -> BIKES
 levels.js      tracks as data         -> LEVELS, WORLDS, PIECES, MOUNTAIN
 parts.js       moving track parts     -> makeParts(helpers)
@@ -78,6 +79,8 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 Everything is painted in code; there are no image files. Textures and trees are made once per world. The ground is painted into 420-pixel slices, with the last 14 kept.
 
 The rider is seven jointed parts (helmet, torso, upper arm, forearm, thigh, shin, foot), written as data in `rider.js` and drawn once per bike and paint into small pictures; arms and legs have a second, darker picture for the far side. A pose puts the hip and shoulders in place, then finds elbows and knees so that hands stay on the grips and boots on the pegs. Each bike in `bikes.js` gives its own `pose` (seated hip, peg, grip, how far one can stand) and `suit` (seven colours). The engine supplies `lean`, `up` (standing on rough ground and in the air), `bob` and `look` (the head stays level). None of this touches the physics.
+
+Bikes 4 to 8 are written as data in `bikeart.js`, in the same drawing steps as the rider, with a `rig` of points for the moving parts; `ride()` in `bikes.js` puts the parts where the physics has the wheels. A bike's pictures are made when it is first drawn, and only the last three bikes are kept. The small pictures for choosing are painted one a frame.
 
 Night is a dark sheet at one third resolution with the headlight cut out of it.
 

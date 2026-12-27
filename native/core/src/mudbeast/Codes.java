@@ -18,7 +18,7 @@ public final class Codes {
     /** Place at time t as {x, y, angle}, or null after the end. */
     public double[] at(double t) { double f = t * 5; int i = (int) f; if (i + 1 >= p.size()) return null; double[] a = p.get(i), c = p.get(i + 1); double k = f - i; if (Math.abs(c[0] - a[0]) > 260) return a; return new double[] {U.mix(a[0], c[0], k), U.mix(a[1], c[1], k), a[2] + U.wrap(c[2] - a[2]) * k}; } }
   public static String ghost(int bike, double t, List<double[]> p) { StringBuilder s = new StringBuilder().append(bike).append(e(t * 10, 3)); for (double[] q : p) s.append(e(q[0], 3)).append(e(q[1] + 4000, 3)).append(e((U.wrap(q[2]) + Math.PI) * 600, 2)); return s.toString(); }
-  public static Ghost ghost(String s) { Ghost g = new Ghost(); g.bike = s.charAt(0) - '0'; if (g.bike < 0 || g.bike > 2) throw new IllegalArgumentException("code"); g.t = d(s.substring(1, 4)) / 10.0; for (int i = 4; i + 8 <= s.length(); i += 8) g.p.add(new double[] {d(s.substring(i, i + 3)), d(s.substring(i + 3, i + 6)) - 4000, d(s.substring(i + 6, i + 8)) / 600.0 - Math.PI}); return g; }
+  public static Ghost ghost(String s) { Ghost g = new Ghost(); g.bike = s.charAt(0) - '0'; if (g.bike < 0 || g.bike >= Bikes.COUNT) throw new IllegalArgumentException("code"); g.t = d(s.substring(1, 4)) / 10.0; for (int i = 4; i + 8 <= s.length(); i += 8) g.p.add(new double[] {d(s.substring(i, i + 3)), d(s.substring(i + 3, i + 6)) - 4000, d(s.substring(i + 6, i + 8)) / 600.0 - Math.PI}); return g; }
 
   // ---- drawn tracks
   public static final class Drawing { public int w; public int[] h = new int[NP]; /** {kind, place} */ public List<int[]> s = new ArrayList<int[]>();
