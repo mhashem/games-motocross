@@ -1,0 +1,33 @@
+#!/bin/bash
+# Puts the finished apps on GitHub Packages, and on a release branch also makes the GitHub Release with the files attached.
+# Run by GitHub Actions with the folder of downloaded builds, after every test is green. Needs GH_TOKEN, and `oras` signed in to ghcr.io.
+set -euo pipefail
+cd "$1"; repo="$GITHUB_REPOSITORY"; owner="${GITHUB_REPOSITORY_OWNER,,}"; url="https://github.com/$repo"; short="${GITHUB_SHA:0:7}"; run() { if [ -n "${DRY:-}" ]; then echo "+ $*"; else "$@"; fi; }
+version=""; [[ "$GITHUB_REF_NAME" =~ ^release/([0-9]+(\.[0-9]+)+)$ ]] && version="${BASH_REMATCH[1]}"; tag="${version:-main-$short}"
+
+mkdir -p out; cp android/mud-beast.apk out/; cp mac-apple/mud-beast-mac.zip out/mud-beast-mac-apple.zip; cp mac-intel/mud-beast-mac.zip out/mud-beast-mac-intel.zip; cp web/mud-beast-web.zip out/; cd out
+pack() { local name="$1" about="$2"; shift 2; run oras push "ghcr.io/$owner/mud-beast-$name:$tag,latest" --artifact-type application/vnd.mudbeast.app --annotation "org.opencontainers.image.source=$url" --annotation "org.opencontainers.image.version=$tag" --annotation "org.opencontainers.image.revision=$GITHUB_SHA" --annotation "org.opencontainers.image.description=$about" "$@"; }
+pack android "Mud Beast for Android" mud-beast.apk:application/vnd.android.package-archive
+pack mac "Mud Beast for Mac, Apple and Intel chips" mud-beast-mac-apple.zip:application/zip mud-beast-mac-intel.zip:application/zip
+pack web "Mud Beast for the browser" mud-beast-web.zip:application/zip
+if [ -z "$version" ]; then echo "not a release branch, so no GitHub Release"; exit 0; fi
+
+# the browser's own tests run in the other workflow: no release before they are green too
+for i in $(seq 90); do s="$(gh api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"')"; case "$s" in "completed success") break;; completed*) echo "::error::the browser tests are not green: $s"; exit 1;; esac; [ -n "${DRY:-}" ] && break; sleep 20; done
+[ "$s" = "completed success" ] || [ -n "${DRY:-}" ] || { echo "::error::the browser tests did not finish"; exit 1; }
+
+mv mud-beast.apk "mud-beast-$version-android.apk"; mv mud-beast-web.zip "mud-beast-$version-web.zip"; for c in apple intel; do mv "mud-beast-mac-$c.zip" "mud-beast-$version-mac-$c.zip"; done
+cat > ../notes.md <<N
+| Platform | File | Package |
+| --- | --- | --- |
+| Android 5 and later | \`mud-beast-$version-android.apk\` | [mud-beast-android]($url/pkgs/container/mud-beast-android) |
+| Mac, M chips | \`mud-beast-$version-mac-apple.zip\` | [mud-beast-mac]($url/pkgs/container/mud-beast-mac) |
+| Mac, Intel | \`mud-beast-$version-mac-intel.zip\` | [mud-beast-mac]($url/pkgs/container/mud-beast-mac) |
+| Browser, Netlify | \`mud-beast-$version-web.zip\` | [mud-beast-web]($url/pkgs/container/mud-beast-web) |
+
+The files below stay with this release. Packages keep only the newest build. The APK is signed with a public test key, for trying the game on a phone; it is not the store version.
+N
+newest="$(git ls-remote --heads "$url" 'refs/heads/release/*' | sed 's|.*refs/heads/release/||' | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)"; latest=false; [ "$newest" = "$version" ] && latest=true
+# a fix pushed to the same release branch: the release moves to the new commit
+if gh release view "v$version" -R "$repo" >/dev/null 2>&1; then run gh release delete "v$version" -R "$repo" --cleanup-tag --yes; [ -n "${DRY:-}" ] || sleep 5; fi
+run gh release create "v$version" -R "$repo" --target "$GITHUB_SHA" --title "Mud Beast $version" --notes-file ../notes.md --generate-notes --latest="$latest" ./*

@@ -43,6 +43,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: bash tools/version.sh
+        working-directory: .
       - run: ./gradlew :android:assembleTrial :android:bundleRelease :android:lintDebug
       - run: mkdir -p out && cp android/build/outputs/apk/trial/*.apk out/mud-beast.apk && cp android/build/outputs/bundle/release/*.aab out/mud-beast-unsigned.aab && ls -l out
       - uses: actions/upload-artifact@v7
@@ -91,8 +93,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: bash tools/version.sh
+        working-directory: .
       - run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :desktop:installDist
-      - run: bash desktop/mac.sh "$(sed -n 's/^versionName=//p' gradle.properties)"
+      - run: bash desktop/mac.sh "${APP_VERSION:-$(sed -n 's/^versionName=//p' gradle.properties)}"
       - uses: actions/upload-artifact@v7
         with: { name: 'mac-${{ matrix.chip }}', path: native/out }
   linux:
@@ -133,3 +137,30 @@ jobs:
         with: { path: native/all }
       - run: bash ../tools/keep-builds.sh all
         env: { TOKEN: '${{ github.token }}', PHONE: '${{ needs.phone.result }}' }
+  publish:
+    name: GitHub Packages and Release
+    if: github.event_name == 'push'
+    needs: [ride, web, android, phone, mac, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency: { group: publish, cancel-in-progress: false }
+    permissions:
+      contents: write
+      packages: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { path: native/all }
+      - uses: oras-project/setup-oras@v1
+      - run: echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - run: bash ../tools/publish.sh all
+        env: { GH_TOKEN: '${{ github.token }}' }
+      # only the newest version of each package is kept
+      - uses: actions/delete-package-versions@v5
+        with: { package-name: mud-beast-android, package-type: container, min-versions-to-keep: 1 }
+      - uses: actions/delete-package-versions@v5
+        with: { package-name: mud-beast-mac, package-type: container, min-versions-to-keep: 1 }
+      - uses: actions/delete-package-versions@v5
+        with: { package-name: mud-beast-web, package-type: container, min-versions-to-keep: 1 }
