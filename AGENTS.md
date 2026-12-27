@@ -9,8 +9,8 @@ Read `docs/ARCHITECTURE.md` (browser), `docs/NATIVE.md` (Java) and `docs/SPEC.md
 
 ## Rules of the game code
 - `native/core` uses no libGDX, Android or desktop code. New platform needs go through `Game.Host`.
-- `levels.js` is the source of the levels; never edit `Data.java` by hand.
-- Track rules live twice, in `engine.js` and `Track.java`: change both and refresh `golden.txt`.
+- `web/levels.js` is the source of the levels; never edit `Data.java` by hand.
+- Track rules live twice, in `web/engine.js` and `Track.java`: change both and refresh `golden.txt`.
 - Java 8, no lambdas in `core` and `gdx` (keeps iOS and old Android simple).
 - All art is drawn by our code. No brand names, logos or photos of real motorcycles.
 - Coins never make a bike faster. No ads. Controls must be clear without words.

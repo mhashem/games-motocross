@@ -1,8 +1,8 @@
 name: Native
 on:
   push:
-    branches: [main, android-native]
-    paths: ['native/**', 'tools/**', '*.js', 'index.html', '.github/workflows/native.yml']
+    branches: [main, 'release/**', '!release/netlify']
+    paths: ['native/**', 'tools/**', 'web/**', '.github/workflows/native.yml']
   pull_request:
   workflow_dispatch:
 permissions:

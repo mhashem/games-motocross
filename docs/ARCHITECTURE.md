@@ -1,5 +1,7 @@
 # Architecture
 
+This page is about the browser game, in `web/`. The Android and desktop version is in [NATIVE.md](NATIVE.md).
+
 A static page with no build step, server, account or runtime dependency apart from planck.js and two web fonts. Scripts load in this order and share plain globals:
 
 ```

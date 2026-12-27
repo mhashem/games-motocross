@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 globalThis.window = globalThis;
-const load = f => (0, eval)(readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
+const load = f => (0, eval)(readFileSync(new URL('../web/' + f, import.meta.url), 'utf8'));
 load('levels.js');
 const { LEVELS, WORLDS, TOUR, GATES, PIECES, MOUNTAIN } = window;
 const parse = p => p.split('|').map(q => { const [k, ...v] = q.trim().split(' '); return { k, v: v.map(n => isNaN(n) ? n : +n) }; });

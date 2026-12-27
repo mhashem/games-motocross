@@ -37,7 +37,7 @@ Paints, bought per bike: ناري 150, بحري 150, ليموني 250, بنفس�
 | البركان | 81-90 | 129 | 0.28 to 0.2 | Lava, pulsing fans |
 | القمر | 91-100 | 148 | 0.2 to 0.12 | Low gravity, everything together |
 
-Seven levels have something chasing the rider, and some are dark or rainy. The full list, with each track and target time, is in [`levels.js`](../levels.js). A level says what is new in it on its card and at the start.
+Seven levels have something chasing the rider, and some are dark or rainy. The full list, with each track and target time, is in [`levels.js`](../web/levels.js). A level says what is new in it on its card and at the start.
 
 ## Endless road
 

@@ -2,14 +2,14 @@
 
 ![CI](https://github.com/mhashem/games-motocross/actions/workflows/ci.yml/badge.svg)
 
-A 2D motocross game with rigid-body physics and no ads. It runs in the browser (this folder) and as a native app for Android and desktop, written in Java with libGDX ([native/](docs/NATIVE.md)).
+A 2D motocross game with rigid-body physics and no ads. It runs in the browser (`web/`) and as a native app for Android and desktop, written in Java with libGDX ([native/](docs/NATIVE.md)).
 
 ## Run
 
-Open `index.html`, or serve the folder to try it on a phone in the same network:
+Open `web/index.html`, or serve the folder to try it on a phone in the same network:
 
 ```
-python3 -m http.server 8000
+python3 -m http.server 8000 -d web
 ```
 
 ## Modes
@@ -26,21 +26,24 @@ python3 -m http.server 8000
 - [Design](docs/DESIGN.md): principles, look, controls, screens, difficulty
 - [Specification](docs/SPEC.md): every rule and number in the game
 - [Native app](docs/NATIVE.md): the Java version, how to build it, and what CI checks
+- [Releases](docs/RELEASES.md): how a version goes out, to Netlify too
 - [Testing](docs/TESTING.md): what is tested and how to run it
 
-## Files
+## Folders
 
-| File | What it holds |
+One repository holds every version, so a new level reaches all of them.
+
+| Folder | What it holds |
 | --- | --- |
-| `index.html` | Screens, controls, sound, saving, codes, game modes |
-| `engine.js` | Track building, physics, camera, scenery, water and mud, end photo |
-| `parts.js` | Springs, fans, hammers, elevators and the other moving parts |
-| `bikes.js` | The three bikes, rider and paint colours, all drawn in code |
-| `levels.js` | `LEVELS`, `WORLDS`, `PIECES` (random track pieces by difficulty) and `MOUNTAIN` |
-| `planck.min.js` | planck.js 1.3.0, a JavaScript port of the Box2D physics engine (MIT) |
-| `tests/` | Data checks, touch tests and the automatic rider |
+| `web/` | The browser game: `index.html` (screens, saving, modes), `engine.js` (tracks, physics, scenery), `parts.js` (springs, fans, elevators), `bikes.js`, `levels.js`, and planck.js 1.3.0, a JavaScript port of the Box2D physics engine (MIT) |
+| `native/core`, `native/physics`, `native/gdx` | The same game in Java, shared by every native version |
+| `native/android` | The Android app |
+| `native/desktop` | The Mac app (also Windows and Linux) |
+| `tests/` | Data checks, touch tests and the automatic rider for the browser game |
+| `tools/` | Copy levels from `web/` to Java, pack builds, publish |
+| `docs/` | Architecture, design, specification, testing, releases |
 
-Tracks are text: pieces separated by `|`, each a name and its numbers, for example `flat 20|jump 80|cp|mud 40 2`. `cp` is a checkpoint flag. The pieces are listed in `PIECE` in `engine.js`.
+Tracks are text: pieces separated by `|`, each a name and its numbers, for example `flat 20|jump 80|cp|mud 40 2`. `cp` is a checkpoint flag. The pieces are listed in `PIECE` in `web/engine.js`.
 
 Progress is stored in the browser under the `localStorage` key `mudbeast`. Keep its existing fields readable when changing it, or players lose their progress.
 

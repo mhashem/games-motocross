@@ -1,6 +1,6 @@
 # The native game (Android, Mac, Windows, Linux, later iOS)
 
-The same game as the browser version, written in Java. libGDX opens the window, reads touches and plays samples; everything else is our own code, shared by all platforms.
+The same game as the browser version in `web/`, written in Java. libGDX opens the window, reads touches and plays samples; everything else is our own code, shared by all platforms.
 
 ```
 native/
@@ -21,7 +21,7 @@ native/
 
 ## One source for levels
 
-`levels.js` is still the source. `node tools/export-data.mjs` writes `core/.../Data.java`; CI fails if they differ. `tests/data/golden.txt` holds 140 tracks as the browser builds them, and the Java tracks must match them point by point. After changing a track rule in `engine.js`, make the same change in `Track.java` and run `node tools/golden.mjs`.
+`web/levels.js` is still the source. `node tools/export-data.mjs` writes `core/.../Data.java`; CI fails if they differ. `tests/data/golden.txt` holds 140 tracks as the browser builds them, and the Java tracks must match them point by point. After changing a track rule in `web/engine.js`, make the same change in `Track.java` and run `node tools/golden.mjs`.
 
 ## Build
 
