@@ -5,14 +5,14 @@ import { readFileSync } from 'node:fs';
 globalThis.window = globalThis;
 const load = f => (0, eval)(readFileSync(new URL('../web/' + f, import.meta.url), 'utf8'));
 load('levels.js'); load('rider.js'); load('bikeart.js');
-const { LEVELS, WORLDS, TOUR, GATES, PIECES, MOUNTAIN } = window;
+const { LEVELS, TRAILS, WORLDS, TOUR, GATES, PIECES, MOUNTAIN } = window;
 const parse = p => p.split('|').map(q => { const [k, ...v] = q.trim().split(' '); return { k, v: v.map(n => isNaN(n) ? n : +n) }; });
 // piece: smallest and largest allowed numbers, from what the bikes can do
 const LIMITS = { flat: [[1, 60]], hill: [[20, 110], [22, 60]], to: [[-220, 260], [20, 60]], drop: [[40, 230]], step: [[8, 30]], logs: [[1, 8], [6, 20]], mud: [[20, 90], [0, 4]], water: [[24, 70], [20, 70]], rocks: [[16, 70]], whoops: [[1, 9], [4, 18]], jump: [[30, 110]], ramp: [], gap: [[30, 60], [100, 285]], bridge: [], crumble: [[180, 550]], seesaw: [], lift: [[300, 500]], stones: [[2, 9], [20, 46]], loose: [null, [1, 6]], cp: [], coins: [[1, 12]], ice: [[20, 70], [-150, 120]], sand: [[20, 80], [3, 20]], boost: [], leap: [[240, 400]], spring: [[60, 240]], fan: [[200, 580], [0, 1]], wind: [[20, 80], [2, 15]], tunnel: [[30, 90]], hammer: [[1, 3]], drum: [[1, 8]], elevator: [[80, 300]] };
 const MOON = { gap: [[30, 62], [100, 440]], leap: [[240, 600]], spring: [[60, 310]] };
 
 test('there are 100 levels, ten in each of ten worlds', () => {
-  assert.equal(LEVELS.length, 100); assert.equal(TOUR.length, 10); assert.equal(GATES.length, 10); assert.equal(new Set(TOUR).size, 10); assert.equal(WORLDS.length, 10);
+  assert.equal(LEVELS.length, 100); assert.equal(TOUR.length, 10); assert.equal(GATES.length, 10); assert.equal(new Set(TOUR).size, 10); assert.equal(WORLDS.filter(w => !w.peak).length, 10); assert.ok(WORLDS.slice(0, 10).every(w => !w.peak), 'codes of drawn tracks hold one digit for the world, so the first ten stay');
   LEVELS.forEach((l, i) => assert.equal(l.w, TOUR[Math.floor(i / 10)], `level ${i + 1} is in the wrong world`));
 });
 
@@ -20,6 +20,14 @@ test('every level has a name of its own, a target time, and known pieces within 
   assert.equal(new Set(LEVELS.map(l => l.n)).size, 100);
   LEVELS.forEach((l, i) => { const at = `level ${i + 1} (${l.n})`; assert.ok(l.n.length <= 18, at + ': name too long'); assert.ok(l.t > 5 && l.t < 260, at + ': target time'); assert.ok(l.p.includes('|cp|'), at + ': no checkpoint');
     for (const { k, v } of parse(l.p)) { const lim = (WORLDS[l.w].grav && MOON[k]) || LIMITS[k]; assert.ok(lim, `${at}: unknown piece "${k}"`); lim.forEach((r, n) => { if (!r || v[n] === undefined && k === 'fan') return; assert.ok(v[n] >= r[0] && v[n] <= r[1], `${at}: ${k} ${v.join(' ')} is outside ${r}`); }); } });
+});
+
+// mountains: what the pieces may be asked for
+const HIGH = { ...LIMITS, rise: [[-42, 50], [20, 160], null, null, [1, 5]], slope: [[25, 45], [60, 230]], ledges: [[2, 6], [8, 30], [0, 20]], chasm: [[100, 270], [20, 50], [-60, 40]], crack: [[200, 480], [0, 100]], gate: [[126, 150]], rope: [] }, GROUND = ['hard', 'grass', 'rock', 'scree', 'mud', 'sand', 'snow'];
+test('twelve mountain trails: names, pieces, coins and bikes make sense', () => {
+  assert.equal(TRAILS.length, 12); assert.equal(new Set([...TRAILS, ...LEVELS].map(l => l.n)).size, 112); assert.ok(TRAILS.slice(0, 3).every(l => l.can.length === 8), 'the first three are for every bike'); assert.ok(TRAILS.every(l => l.can.length >= 2 && [...l.can].every((k, i) => k < 8 && (!i || k > l.can[i - 1])))); for (let b = 0; b < 8; b++) assert.ok(TRAILS.filter(l => l.can.includes(b)).length >= 4, `bike ${b} has too few trails`);
+  TRAILS.forEach((l, i) => { const at = `trail ${i + 1} (${l.n})`; assert.ok(WORLDS[l.w].peak, at + ': not a mountain world'); assert.ok(l.up[0] >= 0 && l.up[1] <= 1 && l.up[1] > l.up[0] + .2, at + ': place on the mountain'); if (i) assert.ok(l.help <= TRAILS[i - 1].help && l.c >= TRAILS[i - 1].c, at + ': easier than the one before');
+    for (const { k, v } of parse(l.p)) { const lim = HIGH[k]; assert.ok(lim, `${at}: unknown piece "${k}"`); lim.forEach((r, n) => { if (r && v[n] !== undefined) assert.ok(v[n] >= r[0] && v[n] <= r[1], `${at}: ${k} ${v.join(' ')} is outside ${r}`); }); const g = k === 'ledges' ? v[3] : k === 'rise' || k === 'slope' ? v[2] : undefined; assert.ok(g === undefined || GROUND.includes(g), `${at}: ground ${g}`); } });
 });
 
 test('no two levels are alike', () => {
