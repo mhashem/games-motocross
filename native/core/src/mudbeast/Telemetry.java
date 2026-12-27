@@ -1,0 +1,93 @@
+package mudbeast;
+
+import org.jbox2d.callbacks.ContactImpulse;
+import org.jbox2d.collision.WorldManifold;
+import org.jbox2d.common.Transform;
+import org.jbox2d.common.Vec2;
+import org.jbox2d.dynamics.Body;
+import org.jbox2d.dynamics.contacts.Contact;
+import org.jbox2d.dynamics.joints.WheelJoint;
+
+/**
+ * What the physics did, written down at every step of 1/120 s. The engine holds one only while a recording runs; in normal play there is none.
+ * The same sums as recorder() in web/telemetry.js, where the fields are listed: change both. Explained in docs/TELEMETRY.md.
+ */
+public final class Telemetry {
+  static final int HOP = 0, BALANCE = 1, LEAN = 2, AIR = 3, DRAG = 4, PARTS = 5, STOP = 6, KINDS = 7;
+  private static final int ENGINE = 0, DAMPER = 1, SLIP = 2, HIT = 3, BODY = 4, BRAKE = 5, SOFT = 6, DAMP = 7, GUIDE = 8, H = 9, PART = 13, MOVED = 14, MISS = 15;
+  private static final double SLOW = .5;
+  public static final int N = TeleFields.NAMES.length;
+  /** One row of N numbers for each step. */ public final double[] data; public final int steps; /** Steps seen. */ public int count;
+  private final boolean ring; private final Engine e;
+  private final double[] sum = new double[16], work = new double[KINDS], kick = new double[KINDS], F = new double[KINDS * 9], m = new double[3], J = new double[3], v = new double[9], was = new double[9], f = new double[9], arm = new double[4], hit = new double[18], touch = new double[14], C0 = new double[2], spring = new double[2], stop = new double[2], motor = new double[2];
+  private final Body[] B = new Body[3]; private final Vec2 up = new Vec2(), P = new Vec2(); private final WorldManifold wm = new WorldManifold(); private final Transform X = new Transform(), Y = new Transform(); private double h, held, start, before, move, turn, high, coil; private boolean slept; private int o;
+
+  /** ring: starts again from the top when it is full, for the overlay; otherwise it stops. */
+  Telemetry(Engine e, int steps, boolean ring) { this.e = e; this.steps = steps; this.ring = ring; data = new double[steps * N]; }
+  public int rows() { return Math.min(count, steps); }
+  /** Where a row begins, the oldest first. */
+  public int row(int i) { return (ring ? ((count > steps ? count : 0) + i) % steps : i) * N; }
+
+  private static double sq(double x) { return x * x; }
+  private WheelJoint joint(int i) { return i == 0 ? e.ja : e.jb; }
+  private double motion() { double s = 0; for (int i = 0; i < 3; i++) s += (m[i] * (sq(v[i * 3]) + sq(v[i * 3 + 1])) + J[i] * sq(v[i * 3 + 2])) / 2; return s; }
+  private void read() { for (int i = 0; i < 3; i++) { Vec2 u = B[i].getLinearVelocity(); v[i * 3] = u.x; v[i * 3 + 1] = u.y; v[i * 3 + 2] = B[i].getAngularVelocity(); } }
+  private double rate(int i) { return 2 * Math.PI * joint(i).getSpringFrequencyHz(); }
+  /** The library gives the spring a frequency; the stiffness follows from the masses it feels, which depend a little on the travel. */
+  private double stiff(int i, double rx, double ry, double ax, double ay) { double s = rx * ay - ry * ax; return sq(rate(i)) / (1 / m[0] + 1 / m[i + 1] + s * s / J[0]); }
+  private double energy() {
+    Vec2 p = e.c.getWorldCenter(), a = e.c.getWorldVector(new Vec2(0, 1)); Phys ph = e.bk.ph; move = turn = high = coil = 0;
+    for (int i = 0; i < 3; i++) { move += m[i] * (sq(v[i * 3]) + sq(v[i * 3 + 1])) / 2; turn += J[i] * sq(v[i * 3 + 2]) / 2; high += m[i] * e.W.grav * B[i].getWorldCenter().y; }
+    for (int i = 0; i < 2; i++) { Vec2 q = B[i + 1].getPosition(); double C = e.c.getLocalPoint(q).y, over = Math.abs(C) * U.PPM - ph.stop, k = Engine.MOST / Engine.FIRM; coil += stiff(i, q.x - p.x, q.y - p.y, a.x, a.y) * C * C / 2; if (over > 0) coil += ph.mass / U.PPM * (over < k ? Engine.FIRM * over * over / 2 : Engine.MOST * (over - k / 2)); }
+    return move + turn + high + coil;
+  }
+
+  /** At the start of a step, before anything is changed. */
+  void begin(double d) {
+    h = d; if (B[0] != e.c) { B[0] = e.c; B[1] = e.a; B[2] = e.b; for (int i = 0; i < 3; i++) { m[i] = B[i].getMass(); J[i] = 1.0 / B[i].m_invI; } }
+    read(); double now = energy(); if (count > 0) sum[MOVED] += now - held; else start = now; before = motion(); zero(F); zero(kick); zero(hit); zero(touch); zero(f);
+  }
+  private static void zero(double[] a) { java.util.Arrays.fill(a, 0); }
+  /** After each block of the step: speeds set and forces applied since the last mark belong to this kind. */
+  void mark(int k) {
+    double was = before; read(); before = motion(); kick[k] += before - was;
+    for (int i = 0; i < 3; i++) { Body b = B[i]; int j = k * 9 + i * 3, l = i * 3; F[j] += b.m_force.x - f[l]; F[j + 1] += b.m_force.y - f[l + 1]; F[j + 2] += b.m_torque - f[l + 2]; f[l] = b.m_force.x; f[l + 1] = b.m_force.y; f[l + 2] = b.m_torque; }
+  }
+  /** Just before the library's step. */
+  void go() { System.arraycopy(v, 0, was, 0, 9); slept = !e.c.isAwake(); up.set(e.c.getWorldVector(new Vec2(0, 1))); Vec2 p = e.c.getWorldCenter(); for (int i = 0; i < 2; i++) { Vec2 q = B[i + 1].getPosition(); arm[i * 2] = q.x - p.x; arm[i * 2 + 1] = q.y - p.y; C0[i] = e.c.getLocalPoint(q).y * U.PPM; } }
+  /** A contact has been solved. */
+  void contact(Contact c, ContactImpulse z) {
+    Body A = c.getFixtureA().getBody(), D = c.getFixtureB().getBody();
+    for (int i = 0; i < 3; i++) { double s = B[i] == A ? -1 : B[i] == D ? 1 : 0; if (s == 0) continue; /* where the bodies were when it was solved: they have moved on since */ A.m_sweep.getTransform(X, 0); D.m_sweep.getTransform(Y, 0); wm.initialize(c.getManifold(), X, c.getFixtureA().getShape().getRadius(), Y, c.getFixtureB().getShape().getRadius()); double nx = wm.normal.x, ny = wm.normal.y; Vec2 o = B[i].m_sweep.c0; int l = i * 6;
+      for (int k = 0; k < z.count; k++) { double Pn = z.normalImpulses[k], Pt = z.tangentImpulses[k], x = wm.points[k].x - o.x, y = wm.points[k].y - o.y, p = s * Pn, q = s * Pt; hit[l] += p * nx; hit[l + 1] += p * ny; hit[l + 2] += p * (x * ny - y * nx); hit[l + 3] += q * ny; hit[l + 4] -= q * nx; hit[l + 5] -= q * (x * nx + y * ny);
+        if (i > 0) { int t = (i - 1) * 7; Vec2 u = (s > 0 ? A : D).getLinearVelocityFromWorldPoint(wm.points[k]); touch[t + 2] += Pn; touch[t + 3] += Pt; if (Pn >= touch[t + 5]) { touch[t + 5] = Pn; touch[t] = s * nx; touch[t + 1] = s * ny; touch[t + 4] = c.getFriction(); touch[t + 6] = u.x * s * ny - u.y * s * nx; } } }
+      return; }
+  }
+  private double mid(int i, int k) { return (was[i * 3 + k] + v[i * 3 + k]) / 2; }
+  private void put(double x) { data[o++] = x; }
+  /** After the library's step: work out where the energy went, and write one row. */
+  void write() {
+    double M0 = before, g = e.W.grav, known = 0; read(); Phys ph = e.bk.ph; WheelJoint rear = e.ja; boolean drive = rear.getMotorSpeed() != 0;
+    for (int k = 0; k < KINDS; k++) { double w = 0; for (int i = 0; i < 9; i++) w += F[k * 9 + i] * h * (was[i] + v[i]) / 2; work[k] = w; known += w; }
+    zero(spring); zero(stop); zero(motor);
+    if (!slept) {
+      for (int i = 0; i < 3; i++) { known -= m[i] * g * h * mid(i, 1); for (int k = 0; k < 3; k++) { double q = k == 1 ? -g : 0, M = k < 2 ? m[i] : J[i]; for (int j = 0; j < KINDS; j++) q += F[j * 9 + i * 3 + k] / M; double c = k < 2 ? B[i].m_linearDamping : B[i].m_angularDamping, lost = (was[i * 3 + k] + h * q) * (1 - 1 / (1 + h * c)) * M * mid(i, k); sum[DAMP] += lost; known -= lost; } }
+      for (int i = 0; i < 2; i++) { WheelJoint j = joint(i); j.getReactionForce((float) (1 / h), P); double rx = arm[i * 2], ry = arm[i * 2 + 1], ux = up.x, uy = up.y; int w = (i + 1) * 3;
+        double sx0 = was[w] - was[0] + was[2] * ry, sy0 = was[w + 1] - was[1] - was[2] * rx, sx1 = v[w] - v[0] + v[2] * ry, sy1 = v[w + 1] - v[1] - v[2] * rx, in0 = sx0 * ux + sy0 * uy, in1 = sx1 * ux + sy1 * uy, mid = (in0 + in1) / 2, side = (-(sx0 + sx1) * uy + (sy0 + sy1) * ux) / 2;
+        spring[i] = P.x * ux + P.y * uy; double guide = -P.x * uy + P.y * ux; motor[i] = j.getMotorTorque((float) (1 / h)); double roll = (was[w + 2] - was[2] + v[w + 2] - v[2]) / 2, k = stiff(i, rx, ry, ux, uy);
+        known += h * (spring[i] * mid + guide * side + motor[i] * roll); sum[GUIDE] -= h * guide * side; sum[DAMPER] += h * 2 * j.getSpringDampingRatio() * k / rate(i) * in1 * mid;
+        if (Math.abs(C0[i]) > ph.stop) sum[DAMPER] += h * Engine.STOPDAMP * ph.mass * in0 * mid; stop[i] = F[STOP * 9 + w] * ux + F[STOP * 9 + w + 1] * uy;
+        if (j.getMotorSpeed() != 0) sum[ENGINE] += h * motor[i] * roll; else sum[BRAKE] -= h * motor[i] * roll; }
+      for (int i = 0; i < 3; i++) { int l = i * 6; double a = hit[l] * mid(i, 0) + hit[l + 1] * mid(i, 1) + hit[l + 2] * mid(i, 2), b = hit[l + 3] * mid(i, 0) + hit[l + 4] * mid(i, 1) + hit[l + 5] * mid(i, 2); known += a + b; if (i > 0) { sum[HIT] -= a; sum[SLIP] -= b; } else sum[BODY] -= a + b; }
+    }
+    for (int k = HOP; k <= AIR; k++) sum[H + k] += work[k] + kick[k]; sum[SOFT] -= work[DRAG] + kick[DRAG]; sum[PART] += work[PARTS] + kick[PARTS]; sum[MISS] += motion() - M0 - known;
+    held = energy(); double[] s = sum; double all = held - start - s[ENGINE] + s[DAMPER] + s[SLIP] + s[HIT] + s[BODY] + s[BRAKE] + s[SOFT] + s[DAMP] + s[GUIDE] - s[H] - s[H + 1] - s[H + 2] - s[H + 3] - s[PART] - s[MOVED];
+    int at = ring ? count % steps : count; count++; if (at >= steps) return; o = at * N; Body c = e.c; Vec2 p = c.getPosition(), a = c.getWorldVector(new Vec2(0, 1)), z = c.getWorldCenter(); Engine.Keys key = e.key; double mx = m[0] * z.x, my = m[0] * z.y, all3 = m[0] + m[1] + m[2];
+    put(count); put(count * h); put(p.x); put(p.y); put(c.getAngle()); put(v[0]); put(v[1]); put(v[2]);
+    for (int i = 0; i < 2; i++) { Body b = B[i + 1]; Vec2 q = b.getPosition(); int w = (i + 1) * 3, t = i * 7; boolean on = touch[t + 5] > 0 || touch[t + 4] > 0; double rx = q.x - z.x, ry = q.y - z.y, along = v[w] * touch[t + 1] - v[w + 1] * touch[t] - touch[t + 6], face = -v[w + 2] * e.r / U.PPM, slip = on ? face - along : 0; mx += m[i + 1] * q.x; my += m[i + 1] * q.y;
+      put(q.x); put(q.y); put(v[w + 2]); put(c.getLocalPoint(q).y); put((v[w] - v[0] + v[2] * ry) * a.x + (v[w + 1] - v[1] - v[2] * rx) * a.y); put(spring[i]); put(stop[i]); put(e.touching(b) ? 1 : 0); put(TeleFields.ground(e.ground(b))); put(on ? touch[t + 4] : 0); put(touch[t + 2] / h); put(touch[t + 3] / h); put(slip); put(slip / Math.max(Math.max(Math.abs(along), Math.abs(face)), SLOW)); }
+    put(Math.hypot(hit[0], hit[1]) / h); put(0); put(z.x); put(z.y); put(mx / all3); put(my / all3);
+    put(e.motor.rpm); put(ph.gears.length > 0 ? e.motor.gear + 1 : 0); put(drive ? rear.getMaxMotorTorque() : 0); put(drive ? -motor[0] : 0); put(drive ? 0 : motor[0]); put(motor[1]); put(key.gas ? 1 : 0); put(key.brake ? 1 : 0); put((key.fwd ? 1 : 0) - (key.back ? 1 : 0)); put(e.dirt); put(e.air); put(c.isAwake() ? 1 : 0);
+    put(move); put(turn); put(high); put(coil); for (int k = 0; k <= MOVED; k++) put(s[k]); put(all); put(s[MISS]); assert o == (at + 1) * N : "a field is missing";
+  }
+}

@@ -6,15 +6,15 @@ import java.util.List;
 
 /**
  * Tests with no screen: tracks match the browser game, and an automatic rider can finish them.
- *   java -cp ... mudbeast.Check tracks | levels [shard/of] [seeds] | mountain | endless | extra | trails [shard/of] [seeds] | fair [shard/of] | bench | play | sound [folder for WAV files]
+ *   java -cp ... mudbeast.Check tracks | levels [shard/of] [seeds] | mountain | endless | extra | trails [shard/of] [seeds] | fair [shard/of] | bench | play | sound [folder for WAV files] | telemetry [scenarios] [folder for recordings]
  */
 public final class Check {
   static int bad; static void fail(String s) { bad++; System.out.println((System.getenv("GITHUB_ACTIONS") != null ? "::error::" : "FAIL  ") + s); }
   static final Bikes BIKES = new Bikes(null);
 
   public static void main(String[] a) throws Exception {
-    String m = a.length > 0 ? a[0] : "tracks"; int[] sh = {1, 1}; if (a.length > 1 && !m.equals("sound")) { String[] p = a[1].split("/"); sh = new int[] {Integer.parseInt(p[0]), Integer.parseInt(p[1])}; } int seeds = a.length > 2 ? Integer.parseInt(a[2]) : 2;
-    if (m.equals("tracks")) tracks(a.length > 3 ? a[3] : "native/tests/data/golden.txt"); else if (m.equals("levels")) levels(sh, seeds); else if (m.equals("mountain")) mountain(sh); else if (m.equals("endless")) endless(seeds); else if (m.equals("extra")) extra(); else if (m.equals("play")) Play.all(); else if (m.equals("fair")) fair(sh); else if (m.equals("trails")) trails(sh, seeds); else if (m.equals("bench")) Bench.all(a.length > 3 ? a[3] : "native/tests/data/bench.txt"); else if (m.equals("sound")) Sound.all(a.length > 1 ? a[1] : null); else { System.err.println("unknown: " + m); System.exit(2); }
+    String m = a.length > 0 ? a[0] : "tracks"; int[] sh = {1, 1}; if (a.length > 1 && !m.equals("sound") && !m.equals("telemetry")) { String[] p = a[1].split("/"); sh = new int[] {Integer.parseInt(p[0]), Integer.parseInt(p[1])}; } int seeds = a.length > 2 && !m.equals("telemetry") ? Integer.parseInt(a[2]) : 2;
+    if (m.equals("tracks")) tracks(a.length > 3 ? a[3] : "native/tests/data/golden.txt"); else if (m.equals("levels")) levels(sh, seeds); else if (m.equals("mountain")) mountain(sh); else if (m.equals("endless")) endless(seeds); else if (m.equals("extra")) extra(); else if (m.equals("play")) Play.all(); else if (m.equals("fair")) fair(sh); else if (m.equals("trails")) trails(sh, seeds); else if (m.equals("bench")) Bench.all(a.length > 3 ? a[3] : "native/tests/data/bench.txt"); else if (m.equals("telemetry")) Tele.all(a.length > 1 ? a[1] : "telemetry/scenarios.txt", a.length > 2 ? a[2] : "native/out/telemetry"); else if (m.equals("sound")) Sound.all(a.length > 1 ? a[1] : null); else { System.err.println("unknown: " + m); System.exit(2); }
     System.out.println(bad == 0 ? "all good" : bad + " problems"); System.exit(bad == 0 ? 0 : 1);
   }
 

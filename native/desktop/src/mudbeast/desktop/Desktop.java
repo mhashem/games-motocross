@@ -6,11 +6,13 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import com.badlogic.gdx.utils.GdxRuntimeException;
+import mudbeast.Game;
 import mudbeast.gdx.App;
 
 /** Windows, Mac and Linux. Sharing a challenge copies it, ready to paste into a chat. */
 public final class Desktop {
   public static void main(String[] args) {
+    for (String a : args) if (a.equals("--telemetry")) Game.telemetry = true;
     try { open(4); } catch (GdxRuntimeException e) { if (!String.valueOf(e.getMessage()).contains("window")) throw e; open(0); } // some graphics chips have no edge smoothing
   }
   private static void open(int smooth) {
