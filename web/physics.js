@@ -16,7 +16,7 @@ window.PHYS = {
   // friction of the ground itself. grass: earth with grass on it. bed: the bottom of a stream. scree: loose stones on a mountain; tyres hold on it as they do on sand
   GROUND: { hard: 1.4, grass: 1.4, snow: 1.4, rock: 1.2, scree: 1.1, mud: .85, sand: 1, ice: .3, bed: 1.05, wood: 1.25 },
   BIKES: [
-    { id: 'trail', max: 640, gears: [.26, .38, .51, .66, .83, 1.03], power: 95, pull: [.45, .75, .96, 1, .87, .62], mass: 1.06, com: 18.5, agile: .98, steady: .6, stand: 8.6, belly: 0, scrape: .4, brake: 1.28, grip: { hard: 1, grass: 1.01, rock: 1, mud: .99, sand: .97, snow: 1.01 }, drag: [1, 1],
+    { id: 'trail', max: 640, gears: [.26, .38, .51, .66, .83, 1.03], power: 95, pull: [.45, .75, .96, 1, .87, .62], mass: 1.06, com: 18.5, agile: .98, steady: .6, stand: 8.6, belly: 0, scrape: .4, brake: 1.25, grip: { hard: 1, grass: 1.01, rock: 1, mud: .99, sand: .97, snow: 1.01 }, drag: [1, 1],
       front: { mass: .09, travel: 305, rate: 190, pre: 20, compress: 17, rebound: 11, hold: 3, stop: [80, 8500, 190] },
       rear: { mass: .115, travel: 300, rate: 190, pre: 20, compress: 16.5, rebound: 11, hold: 2.6, stop: [80, 8500, 190], lever: [2.9, 2.5] },
       rider: { mass: .255, at: [-10, 50], back: 9, up: 4, pull: 8 },
@@ -51,7 +51,7 @@ window.PHYS = {
       rear: { mass: .11, travel: 325, rate: 180, pre: 20, compress: 17, rebound: 11, hold: 2.6, stop: [80, 8000, 180], lever: [2.9, 2.4] },
       rider: { mass: .27, at: [-10, 44] },
       tyre: [4000, 40, 50, 30000] },
-    { id: 'moto', max: 700, gears: [.267, .417, .586, .749, .888, 1.03], power: 104, pull: [.5, .8, .97, 1, .92, .72], mass: 1.12, com: 19, agile: .93, steady: .3, stand: 7.4, belly: 0, scrape: .45, brake: 1.42, grip: { hard: 1.12, grass: .95, rock: .93, mud: .66, sand: .74, snow: .85 }, drag: [1.3, 1.35],
+    { id: 'moto', max: 700, gears: [.267, .417, .586, .749, .888, 1.03], power: 104, pull: [.5, .8, .97, 1, .92, .72], mass: 1.12, com: 19, agile: .93, steady: .3, stand: 7.4, belly: 0, scrape: .45, brake: 1.36, grip: { hard: 1.12, grass: .95, rock: .93, mud: .66, sand: .74, snow: .85 }, drag: [1.3, 1.35],
       front: { mass: .08, travel: 265, rate: 265, pre: 20, compress: 24, rebound: 15, hold: 3, stop: [75, 9000, 210] },
       rear: { mass: .1, travel: 265, rate: 255, pre: 20, compress: 22, rebound: 14, hold: 2.6, stop: [75, 9000, 210], lever: [2.8, 2.4] },
       rider: { mass: .24, at: [-10, 44.5], up: 8 },

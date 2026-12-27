@@ -47,5 +47,43 @@ const TESTS = [
   ['landing from 1 m: legs give way by', 'mm', x => sink('drop1', x)], ['landing from 4 m: legs give way by', 'mm', x => sink('drop4', x)],
   ['landing from 4 m: share of the energy taken by legs and arms', '%', x => { const r = ride('drop4', x), i = flying(r), w = r.all('w_rider'), y = r.all('mass_y'), W = mean(r.all('rear_load').slice(-60)) + mean(r.all('front_load').slice(-60)); return (w[i] - w[Math.min(r.n - 1, i + 60)]) / (W * (y[0] - y.at(-1))) * 100; }],
   ['any ride: rider out of reach by', 'mm', x => Math.max(0, ...[...base, ...own].filter(r => r.bike === x.id).map(r => { if (!x.rider) return NaN; const q = ride(r.scenario, x), a = x.rider.legs, b = x.rider.arms; return Math.max(max(q.all('rider_dy')) * 1000 - a[3], -Math.min(...q.all('rider_dy')) * 1000 - a[2], max(q.all('rider_dx').map(Math.abs)) * 1000 - b[2]); }))]];
+
+// smallest and largest allowed, and why
+const N = null, LIMITS = {
+  'weight of the rider that moves, share of everything': [15, 32, 'two thirds of a 75 kg rider (50 kg), against 185 to 300 kg of bike and rider; feet and shins stay with the bike'],
+  'at rest: out of his seat by': [N, 1, 'nothing pushes him'],
+  'leaning back on the ground: goes back by': [120, 270, 'as far as arms and legs reach in the drawing: 7 to 13 px'],
+  'rolling: load of the front wheel': [44, 52, 'about half and half, as before'],
+  'speeding up: load of the front wheel': [30, 45, 'less than rolling: weight moves back. Measured: 40 to 43'], 'braking: load of the front wheel': [60, 85, 'more than rolling: weight moves forward. Measured: 68 to 76'], 'climbing 18 degrees: load of the front wheel': [30, 45, 'less than rolling'],
+  'speeding up: the formula is off by': [N, 3, 'both wheels are down, but the bike rocks a little with each push of the gas, which the formula does not know. Measured: 0.4 to 1.2'], 'braking: the formula is off by': [N, 3, 'the same. Measured: 0.4 to 2.0'], 'climbing 18 degrees: the formula is off by': [N, 3, 'the same. Measured: 0.1 to 1.6'],
+  'in the air, nothing pressed: 2 rad/s become': [1.4, 2, 'nothing pushes, so the bike keeps turning; a little slower, because the rider stands up and is further out. v1: -0.85, the other way round'],
+  'in the air: turning of all from nowhere, most in any ride': [N, 10, 'of the turning of a bike at 2 rad/s. The library shifts bodies a little to keep the wheels in their guides; nothing else may turn the bike. Measured: 1.7 to 4.9'],
+  'in the air: the gas lifts the nose by': [.2, .7, 'the wheel speeds up one way, the bike turns the other. Measured: 0.28 to 0.42'], 'in the air: the brake drops it by': [.4, 1.2, 'two wheels stop from 11 m/s. v1: 0.10 to 0.24, taken away by the help. Measured: 0.5 to 0.83'],
+  'in the air: lean back 0.3 s turns the bike by': [x => V1.back[x.id], N, 'not slower than v1'], 'in the air: lean forward 0.3 s turns it by': [x => V1.fwd[x.id] * .97, N, 'not slower than v1, but for 3%'],
+  'after letting go: turning left 0.5 s later': [N, 35, 'the bike stops turning when the button is let go: the help takes back what it gave. Measured: 16 to 19'],
+  'all the help, nothing pressed: 2 rad/s are down to, after 0.5 s': [N, .3, 'in the first levels the help still levels the bike, as in v1: -0.7'],
+  'gas and lean back: nose up 10 degrees after': [N, x => V1.lift[x.id] + 2.5 / 120, 'not slower than v1, but for two steps of the physics, 17 ms. The scooter does not get there in either'],
+  'lean back alone: nose up most': [x => V1.roll[x.id] * .95, N, 'no weaker than v1'],
+  'on the rear wheel at 35 degrees, lean forward: front down after': [N, x => V1.down[x.id] + 2.5 / 120, 'as for lifting'],
+  'balance on the rear wheel, by its weight': [68, 80, 'geometry: the weight of everything over the axle'], 'balance on the rear wheel, as it falls': [x => point(x) - 3, x => point(x) + 3, 'where the geometry says; tried in steps of 2 degrees'],
+  'steepest climb, leaning back all the time': [N, x => climbs('still', x) - 4, 'weight at the rear: it tips over backwards first'], 'steepest climb, hands still all the time': [40, N, 'as in v1: 44 to 52'],
+  'steepest climb, leaning forward all the time': [28, x => climbs('still', x), 'weight off the rear wheel: it slides first. A rider who balances climbs steepest: the bench, 55 to 58'],
+  'landing from 1 m: legs give way by': [70, 220, 'legs take part of it and do not reach their end at 220. Measured: 111 to 144'], 'landing from 4 m: legs give way by': [200, 420, 'from standing right down. Measured: 279 to 303'],
+  'landing from 4 m: share of the energy taken by legs and arms': [10, 35, 'v1: none. His own share of the weight is 20 to 28%. Measured: 17 to 22'],
+  'any ride: rider out of reach by': [N, 90, 'the rubber at the end of arms and legs gives a little when the bike hits something. Measured: 27 to 54'] };
+// the same rides in v1 (commit d2d0210), measured with this file: `git worktree add ../v1 d2d0210`, copy tests/rider.* there, `node tests/rider.mjs --print`
+const V1 = { back: { trail: 60.64, scram: 50.23, maxi: 43.78, red: 63.58, green: 63.82, orange: 79.41, blue: 61.4, moto: 56.8 },
+  fwd: { trail: 62.91, scram: 52.62, maxi: 46.12, red: 65.79, green: 66.04, orange: 81.38, blue: 63.65, moto: 59.02 },
+  lift: { trail: 0.21, scram: 0.25, maxi: 99, red: 0.21, green: 0.23, orange: 0.2, blue: 0.23, moto: 0.24 },
+  roll: { trail: 4.88, scram: 3.78, maxi: 3.2, red: 4.84, green: 4.47, orange: 5.57, blue: 4.75, moto: 3.8 },
+  down: { trail: 0.28, scram: 0.29, maxi: 0.29, red: 0.28, green: 0.28, orange: 0.28, blue: 0.28, moto: 0.28 } };
+
 const got = TESTS.map(([what, unit, f]) => [what, unit, ...bikes.map(f)]);
 T.table([game, '', ...bikes.map(b => b.id)], got.map(([w, u, ...v]) => [w, u, ...v.map(n => T.short(+n.toFixed(2)))]));
+if (!rest.includes('--print')) {
+  got.forEach(([what, unit, ...v]) => { const [lo, hi, why] = LIMITS[what], at = (l, x) => typeof l === 'function' ? l(x) : l; v.forEach((n, i) => { const x = bikes[i], a = at(lo, x), b = at(hi, x); if (!(n >= (a ?? -Infinity) && n <= (b ?? Infinity))) fail(`${x.id}, ${what}: ${T.short(n)} ${unit}, allowed is ${a === N ? '' : `at least ${T.short(a)}`}${a !== N && b !== N ? ', ' : ''}${b === N ? '' : `at most ${T.short(b)}`}. ${why}`); }); });
+  // weight goes to the rear when speeding up and climbing, to the front when braking
+  for (const x of bikes) { const f = (id, ...w) => shift(id, x, ...w).real, r = f('rest', 400, 460); if (!(f('pull', ...PULL) < r - .02 && f('hard', ...HILL) < r - .05 && f('slow', ...SLOW) > r + .1)) fail(`${x.id}: the weight does not move between the wheels`); }
+  for (const r of own) for (let i = 0; i < r.data.length; i++) if (!isFinite(r.data[i])) { fail(`${r.scenario} ${r.bike}: ${T.NAMES[i % T.N]} is no number`); break; }
+  console.log(bad ? `${bad} problems` : 'all good'); }
+process.exit(bad ? 1 : 0);
