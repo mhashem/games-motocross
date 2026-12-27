@@ -23,6 +23,10 @@ jobs:
       - name: Scripts parse
         run: for f in engine.js parts.js bikes.js levels.js; do node --check $f; done
       - run: npm run check
+      - name: Off-road dunes (core, physics, upgrades)
+        run: |
+          for f in dunes/src/*/*.js dunes/src/app.js; do node --check $f; done
+          npm run dunes
   ui:
     name: Touch tests (${{ matrix.browser }})
     needs: check

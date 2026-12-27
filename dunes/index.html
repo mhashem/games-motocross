@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>وحش الوحل: تطعيس</title>
+<meta name="claude:search" content="A 2D cartoon off-road dune game played sideways on a phone. You drive chunky 4x4 cars up and over desert dunes, collect coins, and spend them in a garage on turbo, suspension, lift arms and bigger tyres that you can see on the car. Four desert maps with day and night runs and an endless mode. Like a hill climb driving game.">
+<meta name="theme-color" content="#2a1a10">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1a10;--sand:#fff6e6;--dune:#f0dfc2;--fire:#ff7a1a;--rust:#c2540a;--good:#3cb371;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a10;color:var(--ink);font:600 16px/1.3 Cairo,sans-serif;touch-action:none;overscroll-behavior:none}
+h1,h2,h3{font-family:Lalezar,Cairo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}
+#app{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;transform-origin:0 0;background:#e9a868}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:flex}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:var(--sand);border-radius:14px;padding:10px 16px;box-shadow:0 4px 0 #c9b693;min-height:44px;transition:transform .06s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #c9b693}
+button.main{background:var(--fire);color:#fff;box-shadow:0 5px 0 var(--rust);font-family:Lalezar,Cairo,sans-serif;font-size:26px;padding:10px 26px}
+button.main:active{box-shadow:0 2px 0 var(--rust)}
+button:disabled{opacity:.45}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.coins{display:inline-flex;align-items:center;gap:6px;background:rgba(42,26,16,.82);color:#ffe28a;border-radius:999px;padding:4px 14px 4px 10px;font-weight:800;font-size:18px}
+.coin{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffd84f 45%,#d99a14);border:2px solid #b97a0a;flex:none}
+.top{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:3}
+.icon{width:48px;height:48px;padding:0;display:grid;place-items:center;font-size:22px}
+svg{display:block}
+
+/* home */
+#home{background:linear-gradient(#7cc4ef,#ffe2b8 70%)}
+#home canvas{position:absolute;inset:0;width:100%;height:100%}
+#home .panel{position:absolute;right:4%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px;align-items:stretch;width:min(320px,40%)}
+#home h1{font-size:clamp(34px,7vh,60px);color:#fff;text-shadow:0 3px 0 var(--ink),0 0 18px rgba(0,0,0,.25);text-align:center}
+#home .sub{text-align:center;color:var(--ink);background:rgba(255,246,230,.8);border-radius:10px;padding:2px 8px;font-size:14px}
+#home .row{display:flex;gap:8px}
+#home .row button{flex:1}
+
+/* maps */
+#maps{background:var(--dune);flex-direction:column}
+#maps .list{flex:1;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:72px 16px 16px;align-items:stretch}
+.map{scroll-snap-align:center;flex:0 0 min(300px,46vw);border-radius:18px;overflow:hidden;background:var(--sand);display:flex;flex-direction:column;box-shadow:0 5px 0 #c9b693}
+.map .art{height:38%;min-height:70px;position:relative}
+.map .art span{position:absolute;bottom:6px;right:10px;color:#fff;font-size:13px;background:rgba(42,26,16,.6);border-radius:8px;padding:0 8px}
+.map .body{padding:8px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.map h3{font-size:24px}
+.map .meta{display:flex;justify-content:space-between;font-size:13px;color:#6b5240}
+.map .go{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:auto}
+.map .go button{padding:6px 4px;font-size:15px;min-height:46px;line-height:1.1}
+.map .go button small{display:block;font-size:11px;color:#8a6e57}
+.map .go button.night{background:#2b3560;color:#fff;box-shadow:0 4px 0 #161c38}
+.map .go button.night small{color:#c7cdf0}
+.map .go button.free{background:var(--fire);color:#fff;box-shadow:0 4px 0 var(--rust)}
+.map .go button.free small{color:#ffe2c7}
+.stars{color:#c9b693;letter-spacing:1px}.stars b{color:#f2b632;font-weight:800}
+
+/* garage */
+#garage{background:var(--dune)}
+#garage .left{position:absolute;left:0;top:0;bottom:0;width:52%;display:flex;flex-direction:column}
+#garage .left canvas{flex:1;width:100%;min-height:0}
+#garage .bars{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;padding:8px 14px 12px;background:var(--sand);font-size:13px;align-items:center}
+.bar{height:9px;border-radius:9px;background:#e7d6b5;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--fire);border-radius:9px;transition:width .35s}
+#garage .right{position:absolute;right:0;top:0;bottom:0;width:48%;display:flex;flex-direction:column;padding:66px 12px 10px;gap:8px;overflow-y:auto}
+.cars{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;flex:none}
+.carchip{flex:0 0 auto;padding:6px 10px;font-size:14px;line-height:1.15;text-align:center}
+.carchip small{display:block;font-size:12px;color:#8a6e57}
+.carchip.sel{background:var(--fire);color:#fff;box-shadow:0 4px 0 var(--rust)}
+.carchip.sel small{color:#ffe2c7}
+.up{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:var(--sand);border-radius:14px;padding:8px 10px;align-items:center}
+.up h3{font-size:21px}
+.up p{font-size:12px;color:#6b5240;grid-column:1}
+.pips{display:flex;gap:4px;grid-column:1}
+.pips i{width:22px;height:8px;border-radius:4px;background:#e2cfac}
+.pips i.on{background:var(--fire)}
+.up button{grid-row:1/4;grid-column:2;min-width:96px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:4px}
+.up button.buy{background:var(--fire);color:#fff;box-shadow:0 4px 0 var(--rust)}
+.carbuy{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--sand);border-radius:14px;padding:8px 10px}
+.carbuy b{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:22px}
+
+/* play */
+#play{background:#000}
+#play canvas{position:absolute;inset:0}
+.hud{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:10px;align-items:center;z-index:2;pointer-events:none}
+.hud>*{pointer-events:auto}
+.prog{flex:1;height:14px;border-radius:10px;background:rgba(42,26,16,.55);position:relative;overflow:visible;direction:ltr}
+.prog i{position:absolute;left:0;top:0;bottom:0;border-radius:10px;background:var(--fire)}
+.prog b{position:absolute;top:-3px;width:4px;height:20px;background:#fff6e6;border-radius:2px}
+.dist{color:#fff;font-family:Lalezar,Cairo,sans-serif;font-size:26px;text-shadow:0 2px 0 var(--ink);flex:1;text-align:center}
+.ctl{position:absolute;bottom:14px;display:flex;gap:14px;z-index:2;direction:ltr}
+.ctl.l{left:16px}.ctl.r{right:16px}
+.pad{width:clamp(70px,13vw,108px);height:clamp(70px,13vw,108px);border-radius:24px;background:rgba(255,246,230,.82);box-shadow:0 5px 0 rgba(42,26,16,.5);display:grid;place-items:center;padding:0}
+.pad.gas{width:clamp(84px,15vw,128px);height:clamp(96px,18vw,148px);background:rgba(255,122,26,.9);box-shadow:0 5px 0 var(--rust)}
+.pad.down{transform:translateY(4px);box-shadow:0 1px 0 rgba(42,26,16,.5);filter:brightness(1.1)}
+.toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-family:Lalezar,Cairo,sans-serif;font-size:clamp(28px,7vh,52px);color:#fff;text-shadow:0 3px 0 var(--ink);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s;z-index:4;text-align:center}
+.toast.on{opacity:1}
+.air{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:rgba(42,26,16,.75);color:#ffe28a;font-weight:800;font-size:18px;border-radius:999px;padding:2px 14px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:3;white-space:nowrap}
+.air.on{opacity:1}
+.toast small{display:block;font-family:Cairo,sans-serif;font-size:16px;font-weight:800}
+.veil{position:absolute;inset:0;background:rgba(42,26,16,.6);display:none;align-items:center;justify-content:center;z-index:6}
+.veil.on{display:flex}
+.card{background:var(--sand);border-radius:22px;padding:18px 26px;display:flex;flex-direction:column;gap:10px;align-items:center;min-width:min(420px,80%);max-height:94%;overflow:auto;box-shadow:0 8px 0 #c9b693}
+.card h2{font-size:40px}
+.card .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.big-stars{font-size:40px;letter-spacing:6px;color:#d8c5a3}.big-stars b{color:#f2b632}
+.facts{display:flex;gap:16px;font-size:15px;color:#6b5240}
+.facts b{color:var(--ink);font-size:20px;display:block;text-align:center}
+.hint{font-size:14px;color:#8a3d0a;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="home" class="screen on">
+    <canvas id="homeCv"></canvas>
+    <div class="top"><span class="coins"><i class="coin"></i><span data-coins>0</span></span>
+      <span style="display:flex;gap:8px"><button class="icon" id="snd" aria-label="الصوت"></button><button class="icon" id="full" aria-label="ملء الشاشة">⛶</button></span></div>
+    <div class="panel">
+      <h1>وحش الوحل<br>تطعيس</h1>
+      <p class="sub" id="homeCar"></p>
+      <button class="main" id="goMaps">يلا نطعّس</button>
+      <div class="row"><button id="goGarage">الكراج</button></div>
+    </div>
+  </section>
+
+  <section id="maps" class="screen">
+    <div class="top"><button class="icon" data-back aria-label="رجوع">➜</button><h2 style="font-size:30px">وين بدك تطعّس؟</h2><span class="coins"><i class="coin"></i><span data-coins>0</span></span></div>
+    <div class="list" id="mapList"></div>
+  </section>
+
+  <section id="garage" class="screen">
+    <div class="left"><canvas id="garageCv"></canvas><div class="bars" id="bars"></div></div>
+    <div class="top"><span class="coins"><i class="coin"></i><span data-coins>0</span></span><button class="icon" data-back aria-label="رجوع">➜</button></div>
+    <div class="right">
+      <div class="cars" id="carList"></div>
+      <div id="ups"></div>
+    </div>
+  </section>
+
+  <section id="play" class="screen">
+    <canvas id="gameCv"></canvas>
+    <div class="hud">
+      <button class="icon" id="pause" aria-label="إيقاف">❚❚</button>
+      <div class="prog" id="prog"><i></i></div>
+      <div class="dist" id="dist"></div>
+      <span class="coins"><i class="coin"></i><span id="runCoins">0</span></span>
+    </div>
+    <div class="ctl l">
+      <button class="pad" data-k="back" aria-label="ميل لورا"><svg width="46" height="46" viewBox="0 0 48 48"><path d="M36 30a14 14 0 1 1-6-17" fill="none" stroke="#2a1a10" stroke-width="5" stroke-linecap="round"/><path d="M24 6l10 6-10 6z" fill="#2a1a10"/></svg></button>
+      <button class="pad" data-k="fwd" aria-label="ميل لقدام"><svg width="46" height="46" viewBox="0 0 48 48"><path d="M12 30a14 14 0 1 0 6-17" fill="none" stroke="#2a1a10" stroke-width="5" stroke-linecap="round"/><path d="M24 6l-10 6 10 6z" fill="#2a1a10"/></svg></button>
+    </div>
+    <div class="ctl r">
+      <button class="pad" data-k="brake" aria-label="فرامل"><svg width="44" height="44" viewBox="0 0 48 48"><rect x="10" y="16" width="28" height="22" rx="5" fill="#2a1a10"/><rect x="14" y="21" width="20" height="3" fill="#fff6e6"/><rect x="14" y="28" width="20" height="3" fill="#fff6e6"/></svg></button>
+      <button class="pad gas" data-k="gas" aria-label="بنزين"><svg width="54" height="64" viewBox="0 0 48 56"><rect x="10" y="6" width="28" height="44" rx="7" fill="#fff"/><rect x="15" y="13" width="18" height="3" fill="#ff7a1a"/><rect x="15" y="20" width="18" height="3" fill="#ff7a1a"/><rect x="15" y="27" width="18" height="3" fill="#ff7a1a"/><rect x="15" y="34" width="18" height="3" fill="#ff7a1a"/></svg></button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="air" id="air"></div>
+    <div class="veil" id="pauseV"><div class="card"><h2>استراحة</h2><div class="row"><button class="main" id="resume">كمّل</button><button id="restart">من الأول</button><button id="quit">طلاع</button></div><p class="hint">العملات اللي جمعتها بتضل معك.</p></div></div>
+    <div class="veil" id="endV"><div class="card" id="endCard"></div></div>
+  </section>
+
+</div>
+
+<script src="../planck.min.js"></script>
+<script src="src/data/cars.js"></script>
+<script src="src/data/upgrades.js"></script>
+<script src="src/data/maps.js"></script>
+<script src="src/core/terrain.js"></script>
+<script src="src/core/sim.js"></script>
+<script src="src/render/car.js"></script>
+<script src="src/render/scene.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

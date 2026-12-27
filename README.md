@@ -20,6 +20,10 @@ python3 -m http.server 8000
 - **Extra tracks**: a new track every day, draw your own, and challenge codes that carry a ghost rider.
 - **Garage**: coins buy paint only; it never changes how a bike rides.
 
+## Off-road dunes (draft)
+
+A second game, «وحش الوحل: تطعيس», lives in [`dunes/`](dunes): cartoon 4x4s on Gulf dunes, with an upgrade garage. See [docs/DUNES.md](docs/DUNES.md).
+
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit, engine interface, physics, saving, share codes

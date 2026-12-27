@@ -1,0 +1,11 @@
+{
+  "name": "وحش الوحل: تطعيس",
+  "short_name": "تطعيس",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2a1a10",
+  "theme_color": "#2a1a10"
+}
