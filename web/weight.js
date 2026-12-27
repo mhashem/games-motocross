@@ -14,7 +14,7 @@ const hold = (n, w, m, ox, oy, c, s, zx, zy, ux, uy, turn, im, ii, g, h) => {
   const rvx = n.vx - ux + turn * py, rvy = n.vy - uy - turn * px, a = rvx * c + rvy * s - n.gvx, b = -rvx * s + rvy * c - n.gvy;
   let kx = w.arms, cx = w.armsDamp, ky = w.legs, cy = w.legsDamp, sx = 0, sy = 0; const over = Math.max(0, Math.abs(n.dx) - w.reach), low = Math.max(0, -n.dy - w.down), top = Math.max(0, n.dy - w.high);
   if (over > 0) { sx = -STOP * over * Math.sign(n.dx); kx += STOP; cx += STOP_DAMP; } if (low > 0 || top > 0) { sy = STOP * (low - top); ky += STOP; cy += STOP_DAMP; }
-  const Dx = cx + h * kx, Dy = cy + h * ky, bx = h * (-w.arms * ex + sx - Dx * a + m * g * s), by = h * (-w.legs * ey + sy - Dy * b + m * g * c), inv = 1 / m + im;
+  const Dx = cx + h * kx, Dy = cy + h * ky, bx = h * (-w.arms * ex + sx - Dx * a), by = h * (-w.legs * ey + sy - Dy * b), inv = 1 / m + im;
   const A = 1 + h * Dx * (inv + ii * ly * ly), B = -h * Dx * ii * lx * ly, C = -h * Dy * ii * lx * ly, D = 1 + h * Dy * (inv + ii * lx * lx), det = A * D - B * C, jx = (bx * D - B * by) / det, jy = (A * by - C * bx) / det;
-  n.fx = (jx * c - jy * s) / h; n.fy = (jx * s + jy * c) / h; };
+  n.fx = (jx * c - jy * s) / h; n.fy = (jx * s + jy * c) / h + m * g; };
 return { of, now, aim, hold }; })();

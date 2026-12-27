@@ -7,10 +7,10 @@ public final class Weight {
   /** Share of the whole weight. */ public final double mass; /** Where he is when he sits still, in the bike's own axes, m. */ final double atX, atY;
   /** How far he can move, m: back and forward, up when he stands; in the air, how far he pulls the bike towards him and how low he gets. */ final double back, fwd, up, pull, tuck; /** How fast he moves, 1/s. */ final double quick;
   /** Legs: N/m, N per m/s, m down and up until they are at their end. Arms: the same along the bike. */ final double legs, legsDamp, down, high, arms, armsDamp, reach;
-  /** The help, see Engine: turning force of a lean on the ground, N m for a 450; in the air the turning speed a held lean goes to, and how quickly; how quickly the bike is levelled. */ final double helpBack, helpFwd, helpSpin, helpTurn, helpLevel;
-  Weight(double mass, double atX, double atY, double back, double fwd, double up, double pull, double tuck, double quick, double legs, double legsDamp, double down, double high, double arms, double armsDamp, double reach, double helpBack, double helpFwd, double helpSpin, double helpTurn, double helpLevel) {
+  /** The help, see Engine: turning force of a lean on the ground, N m for a 450; in the air the turning speed a held lean goes to, and how quickly, and how quickly that turning is taken back when he lets go; how quickly the bike is levelled. */ final double helpBack, helpFwd, helpSpin, helpTurn, helpEase, helpLevel;
+  Weight(double mass, double atX, double atY, double back, double fwd, double up, double pull, double tuck, double quick, double legs, double legsDamp, double down, double high, double arms, double armsDamp, double reach, double helpBack, double helpFwd, double helpSpin, double helpTurn, double helpEase, double helpLevel) {
     this.mass = mass; this.atX = atX / U.PPM; this.atY = atY / U.PPM; this.back = back / U.PPM; this.fwd = fwd / U.PPM; this.up = up / U.PPM; this.pull = pull / U.PPM; this.tuck = tuck / U.PPM; this.quick = quick;
-    this.legs = legs; this.legsDamp = legsDamp; this.down = down / 1000; this.high = high / 1000; this.arms = arms; this.armsDamp = armsDamp; this.reach = reach / 1000; this.helpBack = helpBack; this.helpFwd = helpFwd; this.helpSpin = helpSpin; this.helpTurn = helpTurn; this.helpLevel = helpLevel; }
+    this.legs = legs; this.legsDamp = legsDamp; this.down = down / 1000; this.high = high / 1000; this.arms = arms; this.armsDamp = armsDamp; this.reach = reach / 1000; this.helpBack = helpBack; this.helpFwd = helpFwd; this.helpSpin = helpSpin; this.helpTurn = helpTurn; this.helpEase = helpEase; this.helpLevel = helpLevel; }
 
   static final double STOP = 4000, STOP_DAMP = 40;
   /** Where he is and how he moves: x, y, vx, vy in the world, m; goal: where he wants to be, from his seat, in the bike's axes, m, and its speed. */
@@ -26,8 +26,8 @@ public final class Weight {
       double rvx = vx - ux + turn * py, rvy = vy - uy - turn * px, a = rvx * c + rvy * s - gvx, b = -rvx * s + rvy * c - gvy;
       double kx = w.arms, cx = w.armsDamp, ky = w.legs, cy = w.legsDamp, sx = 0, sy = 0, over = Math.max(0, Math.abs(dx) - w.reach), low = Math.max(0, -dy - w.down), top = Math.max(0, dy - w.high);
       if (over > 0) { sx = -STOP * over * Math.signum(dx); kx += STOP; cx += STOP_DAMP; } if (low > 0 || top > 0) { sy = STOP * (low - top); ky += STOP; cy += STOP_DAMP; }
-      double Dx = cx + h * kx, Dy = cy + h * ky, bx = h * (-w.arms * ex + sx - Dx * a + m * g * s), by = h * (-w.legs * ey + sy - Dy * b + m * g * c), inv = 1 / m + im;
+      double Dx = cx + h * kx, Dy = cy + h * ky, bx = h * (-w.arms * ex + sx - Dx * a), by = h * (-w.legs * ey + sy - Dy * b), inv = 1 / m + im;
       double A = 1 + h * Dx * (inv + ii * ly * ly), B = -h * Dx * ii * lx * ly, C = -h * Dy * ii * lx * ly, D = 1 + h * Dy * (inv + ii * lx * lx), det = A * D - B * C, jx = (bx * D - B * by) / det, jy = (A * by - C * bx) / det;
-      fx = (jx * c - jy * s) / h; fy = (jx * s + jy * c) / h; }
+      fx = (jx * c - jy * s) / h; fy = (jx * s + jy * c) / h + m * g; }
   }
 }

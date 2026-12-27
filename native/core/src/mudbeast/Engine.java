@@ -111,7 +111,7 @@ public final class Engine {
     Weight w = p.rider; mr = w.mass * all; double mf = mc - mr; MassData m = new MassData(); m.mass = (float) mf; m.center.set((float) (-mr * w.atX / mf), (float) ((mc * M(p.com) - mr * w.atY) / mf)); m.I = (float) (SPIN * p.mass + (2 * mw - ma - mb) * M(L / 2) * M(L / 2) + mc * M(p.com) * M(p.com) - mr * (w.atX * w.atX + w.atY * w.atY)); c.setMassData(m); turns = SPIN * p.mass; seat();
     roll = M(r) - all * 13.5 / 2 / p.tyre[0] / 2; a = wheel(-L / 2, 0, ma, spin); ja = joint(a); b = wheel(L / 2, 1, mb, spin); jb = joint(b);
   }
-  /** The rider: his mass, where he is, and the forces of the track on him in this step. */ public final Weight.Now man = new Weight.Now(); double mr, manX, manY; private double turns;
+  /** The rider: his mass, where he is, and the forces of the track on him in this step. */ public final Weight.Now man = new Weight.Now(); double mr, manX, manY; private double turns, /** Turning that the help for leaning has given in this jump, Nms. */ lent;
   /** Puts the rider in his seat, moving with the bike. */
   public void seat() { Weight w = bk.ph.rider; Vec2 p = c.getWorldPoint(VM(w.atX, w.atY)), v = c.getLinearVelocityFromWorldPoint(p); man.x = p.x; man.y = p.y; man.vx = v.x; man.vy = v.y; man.gx = man.gy = man.gvx = man.gvy = man.dx = man.dy = man.fx = man.fy = 0; }
   private static void bikeFix(Body q, Shape s, double density, double friction, String tag) { Fixture f = fix(q, s, density, friction, tag); f.setRestitution(.05f); f.getFilterData().groupIndex = -1; f.refilter(); }
@@ -186,7 +186,7 @@ public final class Engine {
 
   // ---- running
   private void chase() { chX = tr.cps.get(cpI) - 560; chW = 1.5; }
-  private void respawn() { chase(); hit = false; flyer = null; fixPieces(); spawn(tr.cps.get(cpI)); air = spin = stuck = down = trapped = 0; farX = tr.cps.get(cpI); }
+  private void respawn() { chase(); hit = false; flyer = null; fixPieces(); spawn(tr.cps.get(cpI)); air = spin = lent = stuck = down = trapped = 0; farX = tr.cps.get(cpI); }
   /** Back to the last flag. */
   public void back() { dead = 0; respawn(); }
   public void goCp(int i) { cpI = Math.min(i, tr.cps.size() - 1); chase(); spawn(tr.cps.get(cpI)); farX = tr.cps.get(cpI); snapCam(); }
@@ -230,11 +230,11 @@ public final class Engine {
     double slide = Math.abs(-a.getAngularVelocity() * roll - sp), om = c.getAngularVelocity();
     if (grounded) {
       if (air > .32 && on) { double im = U.clamp(-lastV / 8, 0, 1.6); if (im > .45) { shake = im * .5; api.thud(im); for (int i = 0; i < 6 * im; i++) add('d', x + (rand() - .5) * L, hAt(x) + 4, (rand() - .5) * 160, 20 + rand() * 40, 16 + rand() * 14, .8); } if (Math.abs(spin) > 5.2 && Math.abs(rel) < 1) { api.star(5); api.say("شقلبة! +5"); } }
-      if (ta && tb || air > .1) spin = 0; air = 0;
-      if (on && ta && !tb && rel > .6) c.applyTorque((float) (ms * help * (-(rel - .6) * 30 - om * 3))); if (on && tb && !ta && rel < -.35) c.applyTorque((float) (ms * U.mix(.35, 1, help) * (-(rel + .35) * 46 - om * 4))); if (on && lean == 0) c.applyTorque((float) (-ms * ph.steady * 2.4 * om)); if (tele != null) tele.mark(Telemetry.BALANCE); if (lean != 0) c.applyTorque((float) (-lean * ms * ph.agile * (lean < 0 ? ph.rider.helpBack : ph.rider.helpFwd))); if (tele != null) tele.mark(Telemetry.LEAN);
-    } else { air += d; spin += om * d; lastV = v.y; if (on && air > .07) { Weight q = ph.rider; if (lean != 0) c.applyTorque((float) (turns * AIR * (-lean * q.helpSpin * ph.agile - om) * q.helpTurn * ph.agile)); else { double e = U.wrap(Math.atan(tr.slope(x + v.x * 14)) * .75 - ang); double r = q.helpLevel * help * help; c.applyTorque((float) (turns * AIR * r * (U.clamp(e * .6 * r, -4.8, 4.8) + (gas ? 1.7 : br ? -2.2 : 0) * help - om))); } } if (tele != null) tele.mark(Telemetry.AIR); }
+      if (ta && tb || air > .1) spin = 0; air = lent = 0;
+      if (on && ta && !tb && rel > .6) c.applyTorque((float) (ms * help * (-(rel - .6) * 30 - om * 3))); if (on && tb && !ta && rel < -.35) c.applyTorque((float) (ms * U.mix(.35, 1, help) * (-(rel + .35) * 46 - om * 4))); if (on && lean == 0) c.applyTorque((float) (-ms * ph.steady * 2.4 * om)); if (tele != null) tele.mark(Telemetry.BALANCE); if (lean != 0) c.applyTorque((float) (-lean * Math.max(0, ms * ph.agile * (lean < 0 ? ph.rider.helpBack : ph.rider.helpFwd) - mr * W.grav * Math.max(0, lean * man.dx)))); /* what his weight does not give yet */ if (tele != null) tele.mark(Telemetry.LEAN);
+    } else { air += d; spin += om * d; lastV = v.y; if (on && air > .07) { Weight q = ph.rider; if (lean != 0) { double t = turns * AIR * (-lean * q.helpSpin * ph.agile - om) * q.helpTurn * ph.agile; c.applyTorque((float) t); lent += t * d; } else { c.applyTorque((float) (-lent * q.helpEase)); lent -= lent * q.helpEase * d; double e = U.wrap(Math.atan(tr.slope(x + v.x * 14)) * .75 - ang); double r = q.helpLevel * help * help; c.applyTorque((float) (turns * AIR * r * (U.clamp(e * .6 * r, -4.8, 4.8) + (gas ? 1.7 : br ? -2.2 : 0) * help - om))); } } if (tele != null) tele.mark(Telemetry.AIR); }
     // in the air nothing outside slows the turning of the bike and its wheels: only what they and the rider do to each other
-    c.setAngularDamping(grounded ? .5f : 0); a.setAngularDamping(grounded ? .15f : 0); b.setAngularDamping(grounded ? .15f : 0);
+    c.setLinearDamping(grounded ? .02f : 0); c.setAngularDamping(grounded ? .5f : 0); a.setAngularDamping(grounded ? .15f : 0); b.setAngularDamping(grounded ? .15f : 0);
     ground(a, ta, slide, d); ground(b, tb, slide, d); if (tele != null) tele.mark(Telemetry.DRAG);
     if (ta && za == null && on && (skid || gas && slide > 1.2) && rand() < .5) { double X = px(a), Y = py(a); add('m', X - r * .7, Y - r * .6, -90 - rand() * 190, 60 + rand() * 190, 1 + rand() * 2.4, 1.1); if (rand() < .5) add('d', X - r, Y - r + 4, -50, 24, 12 + rand() * 12, 1); }
     // loose things that land in water float off and stop blocking the bike
