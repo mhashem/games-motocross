@@ -41,7 +41,7 @@ public final class Engine {
   public final Api api; public final Keys key = new Keys(); public Level lvl; public Track tr; public mudbeast.World W;
   private World world; private Body gnd; private int laid; private ArrayList<Object[]> earth = new ArrayList<Object[]>(); ArrayList<Loose> bodies = new ArrayList<Loose>();
   public Body c, a, b; WheelJoint ja, jb; Bikes.Bike bk; double L, r, vmax;
-  double T, acc, clock, camX, camY, camZ = 1, spin, dirt, shake, leanV, bob, bobV, lastVy, push, rough, stand, chX = -1e9, chW, sqA, sqB; public double air, dead; int sk;
+  double T, acc, clock, camX, camY, camZ = 1, spin, dirt, shake, lastVy, rough, stand, chX = -1e9, chW, sqA, sqB; public double air, dead; int sk;
   public int cpI; private double stuck, farX, wetT, lastV, down; private boolean done, told, hit;
   ArrayList<Bit> parts = new ArrayList<Bit>(); ArrayList<Drop> drops = new ArrayList<Drop>(); ArrayList<double[]> ruts = new ArrayList<double[]>(); Flyer flyer;
   /** Random numbers for tests; the look and the fun parts are free to vary. */
@@ -107,9 +107,13 @@ public final class Engine {
     hang[0] = M(p.stand) - p.rear.rest(mc * 13.5 / 2); hang[1] = M(p.stand) - p.front.rest(mc * 13.5 / 2); double y = Math.max(hAt(x), Math.max(hAt(x + L), hAt(x + L / 2))) + r + 4 - Math.min(hang[0], hang[1]) * U.PPM;
     c = body(BodyType.DYNAMIC, x + L / 2, y, ang, .5, .02); c.setBullet(true); bikeFix(c, poly(-L * .38, 9 + p.belly, L * .22, 6 + p.belly, L * .4, 40, -L * .5, 34), 1.6, p.scrape, "body"); bikeFix(c, ball(-3, 80, 11), .001, .4, "head");
     // what a lighter wheel does not weigh sits in the frame above it, so the bike turns as heavily as before
-    MassData m = new MassData(); m.mass = (float) mc; m.center.set(0, M(p.com)); m.I = (float) (SPIN * p.mass + (2 * mw - ma - mb) * M(L / 2) * M(L / 2) + mc * M(p.com) * M(p.com)); c.setMassData(m);
+    // `com` and SPIN are those of the bike with its rider in his seat. What he weighs is taken out of it: the frame has the rest, so everything together stands and turns as heavily as before
+    Weight w = p.rider; mr = w.mass * all; double mf = mc - mr; MassData m = new MassData(); m.mass = (float) mf; m.center.set((float) (-mr * w.atX / mf), (float) ((mc * M(p.com) - mr * w.atY) / mf)); m.I = (float) (SPIN * p.mass + (2 * mw - ma - mb) * M(L / 2) * M(L / 2) + mc * M(p.com) * M(p.com) - mr * (w.atX * w.atX + w.atY * w.atY)); c.setMassData(m); turns = SPIN * p.mass; seat();
     roll = M(r) - all * 13.5 / 2 / p.tyre[0] / 2; a = wheel(-L / 2, 0, ma, spin); ja = joint(a); b = wheel(L / 2, 1, mb, spin); jb = joint(b);
   }
+  /** The rider: his mass, where he is, and the forces of the track on him in this step. */ public final Weight.Now man = new Weight.Now(); double mr, manX, manY; private double turns;
+  /** Puts the rider in his seat, moving with the bike. */
+  public void seat() { Weight w = bk.ph.rider; Vec2 p = c.getWorldPoint(VM(w.atX, w.atY)), v = c.getLinearVelocityFromWorldPoint(p); man.x = p.x; man.y = p.y; man.vx = v.x; man.vy = v.y; man.gx = man.gy = man.gvx = man.gvy = man.dx = man.dy = man.fx = man.fy = 0; }
   private static void bikeFix(Body q, Shape s, double density, double friction, String tag) { Fixture f = fix(q, s, density, friction, tag); f.setRestitution(.05f); f.getFilterData().groupIndex = -1; f.refilter(); }
   /** Where each wheel hangs when its suspension is all the way out, above the middle of the bike, m. */ final double[] hang = new double[2];
   private Body wheel(double X, int n, double mass, double spin) {
@@ -134,11 +138,25 @@ public final class Engine {
     double[] q = now[n]; q[0] = spring; q[1] = stops; q[2] = damper; q[3] = rubber;
   }
 
+  /**
+   * The rider's own movement, and the push of his legs and arms: as much on the bike as on him. A bike that the library has put to sleep has a rider who sits still.
+   * On the ground he goes where the button says. In the air he does what turns the bike that way: he pulls it up to him or pushes it down, and makes himself small. Nothing comes from nowhere: what the bike turns one way, he turns the other.
+   */
+  private void hold(double d, int lean, boolean gas) {
+    moved = c.isAwake() || lean != 0; if (!moved) { man.fx = man.fy = 0; return; } Weight w = bk.ph.rider; boolean fly = air > .1 && lean != 0;
+    man.aim(w, fly ? -lean * w.pull : lean < 0 ? -w.back : lean > 0 ? w.fwd : gas ? w.fwd * .25 : 0, fly ? -w.tuck : stand * w.up, d);
+    Vec2 o = c.getPosition(), z = c.getWorldCenter(), u = c.getLinearVelocity(), r = c.getWorldVector(VM(1, 0)); man.hold(w, mr, o.x, o.y, r.x, r.y, z.x, z.y, u.x, u.y, c.getAngularVelocity(), c.m_invMass, c.m_invI, W.grav, d);
+    c.applyForce(VM(-man.fx, -man.fy), VM(man.x, man.y));
+  }
+  /** After the library's step he moves on as well. */
+  private void go(double d) { man.vx += (man.fx + manX) / mr * d; man.vy += ((man.fy + manY) / mr - W.grav) * d; man.x += man.vx * d; man.y += man.vy * d; }
+  private boolean moved;
+
   /** Friction of a tyre on what it stands on: the ground's own, times what this bike's tyres make of it. */
   private double grip(Phys p, boolean wood, Track.Zone z) { if (wood) return Phys.WOOD * p.hard; switch (z == null ? W.ground : z.t) { case "mud": return Phys.MUD * p.mud; case "sand": return Phys.SAND * p.sand; case "scree": return Phys.SCREE * p.sand; case "rock": return Phys.ROCK * p.rock; case "ice": return Phys.ICE * p.snow; case "water": return Phys.BED * p.grass; case "snow": return Phys.SNOW * p.snow; case "grass": return Phys.GRASS * p.grass; default: return Phys.HARD * p.hard; } }
 
   // ---- the engine
-  private static final double BODY = 3.2, SPIN = 1.55, /** What the clutch lets through at the start. */ CLUTCH = 24;
+  private static final double BODY = 3.2, SPIN = 1.55, AIR = 1.1, /** What the clutch lets through at the start. */ CLUTCH = 24;
   /** The engine at work: rpm and gear, for the pull and for the sound. */ public Motor motor; private double pops, best, all, trapped;
   /** The engine's pull at a share x of its top rpm. */
   static double pull(double[] p, double x) { double i = U.clamp(x, 0, 1) * 5; int j = Math.min(4, (int) i); return U.mix(p[j], p[j + 1], i - j); }
@@ -198,7 +216,7 @@ public final class Engine {
 
   /** One physics step of d seconds (1/120). */
   public void step(double d, boolean run) {
-    boolean on = run && dead <= 0, gas = on && key.gas, br = on && key.brake, skid = gas && br && Math.abs(c.getLinearVelocity().x) < 5; int lean = on ? (key.fwd ? 1 : 0) - (key.back ? 1 : 0) : 0; double help = lvl.help; leanV += (lean - leanV) * Math.min(1, d * 10);
+    boolean on = run && dead <= 0, gas = on && key.gas, br = on && key.brake, skid = gas && br && Math.abs(c.getLinearVelocity().x) < 5; int lean = on ? (key.fwd ? 1 : 0) - (key.back ? 1 : 0) : 0; double help = lvl.help;
     boolean ta = touching(a), tb = touching(b), grounded = ta || tb; Vec2 v = new Vec2(c.getLinearVelocity()), dir = c.getWorldVector(VM(1, 0)); double ang = c.getAngle(), sp = v.x * dir.x + v.y * dir.y, wmax = vmax / roll;
     double x = px(c), sl = Math.atan(tr.slope(x)), rel = U.wrap(ang - sl); Track.Zone za = tr.zoneAt(px(a));
     double tq = 0, w = 0, bt = 0; Phys ph = bk.ph; double ms = ph.mass; if (on) { dirt = Math.max(0, dirt - d * .012); if (dirt > .6 && !told) { told = true; api.say("الوحل تقّلك! المي بتنضّفك"); } }
@@ -213,20 +231,22 @@ public final class Engine {
     if (grounded) {
       if (air > .32 && on) { double im = U.clamp(-lastV / 8, 0, 1.6); if (im > .45) { shake = im * .5; api.thud(im); for (int i = 0; i < 6 * im; i++) add('d', x + (rand() - .5) * L, hAt(x) + 4, (rand() - .5) * 160, 20 + rand() * 40, 16 + rand() * 14, .8); } if (Math.abs(spin) > 5.2 && Math.abs(rel) < 1) { api.star(5); api.say("شقلبة! +5"); } }
       if (ta && tb || air > .1) spin = 0; air = 0;
-      if (on && ta && !tb && rel > .6) c.applyTorque((float) (ms * help * (-(rel - .6) * 30 - om * 3))); if (on && tb && !ta && rel < -.35) c.applyTorque((float) (ms * U.mix(.35, 1, help) * (-(rel + .35) * 46 - om * 4))); if (on && lean == 0) c.applyTorque((float) (-ms * ph.steady * 2.4 * om)); if (tele != null) tele.mark(Telemetry.BALANCE); if (lean != 0) c.applyTorque((float) (-lean * ms * ph.agile * (lean < 0 ? 21 : 24))); if (tele != null) tele.mark(Telemetry.LEAN);
-    } else { air += d; spin += om * d; lastV = v.y; if (on && air > .07) { double tgt = Math.atan(tr.slope(x + v.x * 14)) * .75, e = U.wrap(tgt - ang), want = lean != 0 ? -lean * 8.4 * ph.agile : U.clamp(e * 5 + (gas ? 1.7 : br ? -2.2 : 0), -4.8, 4.8); c.setAngularVelocity((float) U.mix(om, want, Math.min(1, lean != 0 ? d * 6 * ph.agile : d * 8 * U.mix(.22, 1, help)))); } if (tele != null) tele.mark(Telemetry.AIR); }
+      if (on && ta && !tb && rel > .6) c.applyTorque((float) (ms * help * (-(rel - .6) * 30 - om * 3))); if (on && tb && !ta && rel < -.35) c.applyTorque((float) (ms * U.mix(.35, 1, help) * (-(rel + .35) * 46 - om * 4))); if (on && lean == 0) c.applyTorque((float) (-ms * ph.steady * 2.4 * om)); if (tele != null) tele.mark(Telemetry.BALANCE); if (lean != 0) c.applyTorque((float) (-lean * ms * ph.agile * (lean < 0 ? ph.rider.helpBack : ph.rider.helpFwd))); if (tele != null) tele.mark(Telemetry.LEAN);
+    } else { air += d; spin += om * d; lastV = v.y; if (on && air > .07) { Weight q = ph.rider; if (lean != 0) c.applyTorque((float) (turns * AIR * (-lean * q.helpSpin * ph.agile - om) * q.helpTurn * ph.agile)); else { double e = U.wrap(Math.atan(tr.slope(x + v.x * 14)) * .75 - ang); double r = q.helpLevel * help * help; c.applyTorque((float) (turns * AIR * r * (U.clamp(e * .6 * r, -4.8, 4.8) + (gas ? 1.7 : br ? -2.2 : 0) * help - om))); } } if (tele != null) tele.mark(Telemetry.AIR); }
+    // in the air nothing outside slows the turning of the bike and its wheels: only what they and the rider do to each other
+    c.setAngularDamping(grounded ? .5f : 0); a.setAngularDamping(grounded ? .15f : 0); b.setAngularDamping(grounded ? .15f : 0);
     ground(a, ta, slide, d); ground(b, tb, slide, d); if (tele != null) tele.mark(Telemetry.DRAG);
     if (ta && za == null && on && (skid || gas && slide > 1.2) && rand() < .5) { double X = px(a), Y = py(a); add('m', X - r * .7, Y - r * .6, -90 - rand() * 190, 60 + rand() * 190, 1 + rand() * 2.4, 1.1); if (rand() < .5) add('d', X - r, Y - r + 4, -50, 24, 12 + rand() * 12, 1); }
     // loose things that land in water float off and stop blocking the bike
     for (int i = 0; i < bodies.size(); i++) { Loose q = bodies.get(i); double Y = py(q.b); Track.Pool pool = tr.poolAt(px(q.b)); if (pool == null || Y > pool.l + 16) continue; if (!q.o.wet) { q.o.wet = true; q.b.getFixtureList().getFilterData().groupIndex = -1; q.b.getFixtureList().refilter(); } double m = q.b.getMass(); Vec2 u = q.b.getLinearVelocity(); push(q.b, -u.x * m * 1.6, m * (W.grav * U.clamp((pool.l + 12 - Y) / 14, 0, 2.2) - u.y * 3)); q.b.applyTorque((float) (-q.b.getAngularVelocity() * m * .12)); }
     if (run) for (int i = 0; i < tr.obs.size(); i++) { Ob o = tr.obs.get(i); if (o.k.equals("plank")) { if (o.on && o.t == 0) o.t = 1e-6; if (o.t > 0) { double was = o.t; o.t += d; if (was < .42 && o.t >= .42) { o.body.setType(BodyType.DYNAMIC); o.body.setAngularVelocity(o.i % 2 == 1 ? 1.5f : -1.5f); } } } else if (o.k.equals("lift")) { o.ph += d; double k = shuttle(o.ph, 1.4 + (o.x1 - o.x0) / 92); Vec2 q = o.body.getPosition(); o.body.setLinearVelocity(VM((U.mix(o.x0, o.x1, k) / U.PPM - q.x) / d, (o.y / U.PPM - q.y) / d)); } }
     special(d, on, x, py(c), v, sp, dir, grounded); if (tele != null) tele.mark(Telemetry.PARTS);
-    suspend(0, d); suspend(1, d); if (c.isAwake()) { a.m_tyre.start(); b.m_tyre.start(); }
+    suspend(0, d); suspend(1, d); hold(d, lean, gas); if (tele != null) tele.mark(Telemetry.LIMBS); if (c.isAwake()) { a.m_tyre.start(); b.m_tyre.start(); }
     if (tele != null) tele.go();
-    world.step((float) d, 8, 4); if (tele != null) tele.write();
-    // the drawn tyres flatten as the real ones do; the rider's body lags behind the bike
-    double quick = Math.min(1, d * 60); sqA += (a.m_tyre.depth * U.PPM / r - sqA) * quick; sqB += (b.m_tyre.depth * U.PPM / r - sqB) * quick; double vy = c.getLinearVelocity().y; bobV += -(vy - lastVy) * .42 - (bob * 150 + bobV * 13) * d; bob = U.clamp(bob + bobV * d, -1.5, 1.2); rough += (Math.abs(vy - lastVy) / d - rough) * d * 2.5; lastVy = vy; // how rough the ground feels, m/s²
-    stand += ((air > .12 ? .8 : U.clamp((rough - 14) / 16, 0, 1)) - stand) * Math.min(1, d * 7); push += ((gas ? .25 : 0) - (ta && !tb && rel > .25 ? .8 : 0) - push) * Math.min(1, d * 7);
+    world.step((float) d, 8, 4); if (moved) go(d); if (tele != null) tele.write(); manX = manY = 0;
+    // the drawn tyres flatten as the real ones do; on rough ground and in the air the rider stands up
+    double quick = Math.min(1, d * 60); sqA += (a.m_tyre.depth * U.PPM / r - sqA) * quick; sqB += (b.m_tyre.depth * U.PPM / r - sqB) * quick; double vy = c.getLinearVelocity().y; rough += (Math.abs(vy - lastVy) / d - rough) * d * 2.5; lastVy = vy; // how rough the ground feels, m/s²
+    stand += ((air > .12 ? .8 : U.clamp((rough - 14) / 16, 0, 1)) - stand) * Math.min(1, d * 7);
     if (!run) return;
     double nx = px(c), ny = py(c); Track.Pool pool = tr.poolAt(nx); boolean fell = false; for (int i = 0; i < tr.pits.size(); i++) { Track.Pit p = tr.pits.get(i); if (nx > p.a && nx < p.b && ny < p.y - 60) fell = true; }
     if (on && (hit || fell || pool != null && pool.deep && ny < pool.l + 4)) { boolean wet = pool != null && pool.deep && !hit; dead = .62; api.say(wet ? "بلوووب! كمان مرة" : "أوبس! كمان مرة"); if (wet) api.splash(1); else api.crash(); api.fall(false); Vec2 hd = c.getWorldPoint(V(-6, 56)); flyer = new Flyer(); flyer.x = hd.x * U.PPM; flyer.y = hd.y * U.PPM; flyer.vx = v.x * 32; flyer.vy = Math.max(120, v.y * 20 + 190); flyer.a = -ang; flyer.w = 5; }
@@ -260,7 +280,7 @@ public final class Engine {
   /** 0 at one end, 1 at the other, resting at both. */
   static double shuttle(double t, double half) { double u = t % (half * 2); return u < half ? U.ease(U.clamp((u - .9) / (half - .9), 0, 1)) : 1 - U.ease(U.clamp((u - half - .9) / (half - .9), 0, 1)); }
   public boolean blowing(Ob o) { return !o.pulse || clock % 3.9 < 2.6; }
-  private void all(double x, double y) { c.setLinearVelocity(VM(x, y)); a.setLinearVelocity(VM(x, y)); b.setLinearVelocity(VM(x, y)); }
+  private void all(double x, double y) { man.vx = x; man.vy = y;  c.setLinearVelocity(VM(x, y)); a.setLinearVelocity(VM(x, y)); b.setLinearVelocity(VM(x, y)); }
   private static void nudge(Body q, double x, double y) { Vec2 v = q.getLinearVelocity(); q.setLinearVelocity(VM(v.x + x, v.y + y)); }
   private void rise(Body q, double f) { push(q, 0, q.getMass() * (f - q.getLinearVelocity().y * 2.6)); }
   private void special(double d, boolean on, double x, double y, Vec2 v, double sp, Vec2 dir, boolean grounded) {
@@ -268,10 +288,10 @@ public final class Engine {
       switch (o.k) {
         case "hammer": o.t += d; o.body.setAngularVelocity((float) ((swing(o, 0) - o.body.getAngle()) / d)); break;
         case "elev": { o.t += d; double k = shuttle(o.t, 1.5 + (o.y1 - o.y0) / 95); o.body.setLinearVelocity(VM(0, ((o.y0 + (o.y1 - o.y0) * k) / U.PPM - o.body.getPosition().y) / d)); break; }
-        case "boost": if (on && grounded && x > o.x - 30 && x < o.x + o.w + 30 && v.x > -1) { double dv = Math.min(46 * d, 14.6 - sp); if (dv > 0) { nudge(c, dir.x * dv, dir.y * dv); nudge(a, dir.x * dv, dir.y * dv); nudge(b, dir.x * dv, dir.y * dv); } if (clock - o.at >= .6) api.boost(false); o.at = clock; } break;
-        case "spring": if (on && grounded && Math.abs(x - o.x - o.w / 2) < 22 && clock - o.at >= .7 && y < o.y + 60) { o.at = clock; all(4.3, Math.sqrt(2 * W.grav * (o.h + 78) / U.PPM)); c.setAngularVelocity(0); api.boost(true); } break;
-        case "fan": if (on && x > o.a - 10 && x < o.b + 10 && y < o.y + 250 && blowing(o)) { double f = W.grav * U.clamp(1 + (o.y + 92 - y) / 80, 0, 2.3); rise(c, f); rise(a, f); rise(b, f); } break;
-        case "wind": if (on && x > o.a && x < o.b) push(c, -o.f * (grounded ? 1 : 1.35) * U.clamp(Math.min(x - o.a, o.b - x) / 80, 0, 1), 0); break;
+        case "boost": if (on && grounded && x > o.x - 30 && x < o.x + o.w + 30 && v.x > -1) { double dv = Math.min(46 * d, 14.6 - sp); if (dv > 0) { nudge(c, dir.x * dv, dir.y * dv); nudge(a, dir.x * dv, dir.y * dv); nudge(b, dir.x * dv, dir.y * dv); man.vx += dir.x * dv; man.vy += dir.y * dv; } if (clock - o.at >= .6) api.boost(false); o.at = clock; } break;
+        case "spring": if (on && grounded && Math.abs(x - o.x - o.w / 2) < 22 && clock - o.at >= .7 && y < o.y + 60) { o.at = clock; all(4.3 * Math.sqrt(W.grav / 13.5), Math.sqrt(2 * W.grav * (o.h + 78) / U.PPM)); c.setAngularVelocity(0); api.boost(true); } break;
+        case "fan": if (on && x > o.a - 10 && x < o.b + 10 && y < o.y + 250 && blowing(o)) { double f = W.grav * U.clamp(1 + (o.y + 92 - y) / 80, 0, 2.3); rise(c, f); rise(a, f); rise(b, f); manY += mr * (f - man.vy * 2.6); } break;
+        case "wind": if (on && x > o.a && x < o.b) { double f = -o.f * (grounded ? 1 : 1.35) * U.clamp(Math.min(x - o.a, o.b - x) / 80, 0, 1), own = mr / (mr + c.getMass()); push(c, f * (1 - own), 0); manX += f * own; } break;
         default: } }
   }
 

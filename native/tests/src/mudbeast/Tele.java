@@ -38,7 +38,7 @@ final class Tele {
     // the wheels keep their place in the bike: hanging free, as they were just built
     Vec2 p0 = new Vec2(e.c.getLocalPoint(e.a.getPosition())), p1 = new Vec2(e.c.getLocalPoint(e.b.getPosition())); double low = (p0.y + p1.y) / 2; e.c.setTransform(new Vec2((float) (x / 50 + Math.sin(a) * low), (float) (y / 50 - Math.cos(a) * low)), (float) a);
     e.a.setTransform(new Vec2(e.c.getWorldPoint(p0)), (float) a); e.b.setTransform(new Vec2(e.c.getWorldPoint(p1)), (float) a); Vec2 c = new Vec2(e.c.getWorldCenter());
-    for (Body q : b) { Vec2 p = q.getWorldCenter(); q.setLinearVelocity(Engine.VM(s[3] - s[5] * (p.y - c.y), s[4] + s[5] * (p.x - c.x))); q.setAngularVelocity((float) (q == e.c ? s[5] : -s[3] / (e.r / 50))); }
+    for (Body q : b) { Vec2 p = q.getWorldCenter(); q.setLinearVelocity(Engine.VM(s[3] - s[5] * (p.y - c.y), s[4] + s[5] * (p.x - c.x))); q.setAngularVelocity((float) (q == e.c ? s[5] : -s[3] / (e.r / 50))); } e.seat();
   }
   /** on: false leaves the recorder off, to prove that it changes nothing; path then holds the bike's places, else null. */
   static Bot run(Scenario s, int k, boolean on, List<float[]> path, StringBuilder meta) {

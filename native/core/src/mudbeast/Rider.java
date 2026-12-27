@@ -4,8 +4,8 @@ package mudbeast;
 final class Rider {
   static final double FLY_X = -6, FLY_Y = -56; private static final double K = .2, UP = 17, LOW = 17, THIGH = 23.6, SHIN = 23.8, BACK = 26;
 
-  /** Where a bike holds its rider: seated hip, peg, grip, and how far one can stand up (0..1). */
-  static final class Seat { final double hx, hy, fx, fy, gx, gy, stand; Seat(double... p) { hx = p[0]; hy = p[1]; fx = p[2]; fy = p[3]; gx = p[4]; gy = p[5]; stand = p[6]; } }
+  /** Where a bike holds its rider: seated hip, peg, grip. */
+  static final class Seat { final double hx, hy, fx, fy, gx, gy; /** Place of his weight when he sits. */ double[] rest; Seat(double... p) { hx = p[0]; hy = p[1]; fx = p[2]; fy = p[3]; gx = p[4]; gy = p[5]; } }
 
   // ---- making the pictures
   static final class Look {
@@ -44,19 +44,27 @@ final class Rider {
     /** The joint between a and b. A bent limb also turns towards us, so it looks shorter instead of folding flat. */
     private static void bend(double[] o, double[] a, double[] b, double l1, double l2, int side) { double dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(1, Math.hypot(dx, dy)), k = U.clamp(d / (.86 * (l1 + l2)), .62, 1), p = l1 * k, q = l2 * k, x = U.clamp((d * d + p * p - q * q) / (2 * d), -p, p), h = Math.sqrt(Math.max(0, p * p - x * x)) * side; set(o, a[0] + (dx * x - dy * h) / d, a[1] + (dy * x + dx * h) / d); }
 
-    /** lean -1 (back) .. 1 (forward); up 0 (sitting) .. 1 (standing); bob: the body lagging behind the bike; look: turn of the head. */
-    void ride(Seat s, double lean, double up, double bob, double look) {
-      double l = U.clamp(lean, -1.1, 1.1), u = U.clamp(up, 0, 1) * s.stand, b = U.clamp(bob, -.4, 1.2), f = .03 - l * .05, c = Math.cos(f), q = Math.sin(f); set(ank, s.fx - 3 * c + 6 * q, s.fy - 3 * q - 6 * c); set(hand, s.gx, s.gy);
-      set(hip, s.hx + l * (l < 0 ? 9 : 5), s.hy - u * 6 - b * 2.6); reach(hip, ank, THIGH + SHIN); double t = .42 + l * (l < 0 ? .1 : .36) + u * .32 - b * .05; set(sh, hip[0] + Math.sin(t) * BACK, hip[1] - Math.cos(t) * BACK);
+    private double mx, my; private void add(double m, double[] a, double[] b) { mx += m * (a[0] + b[0]) / 2; my += m * (a[1] + b[1]) / 2; }
+    /** Where the weight of the part of him that moves lies: chest, head, arms, thighs, by their usual shares of a body. */
+    private void mass() { mx = my = 0; add(.52, hip, sh); add(.12, head, head); add(.05, sh, el); add(.04, el, hand); add(.05, sh2, el2); add(.04, el2, hand2); add(.09, hip, kn); add(.09, hip2, kn2); }
+    /** x, y: the hip from its seated place. dx, dy: as in ride(), for the bend of the back: he bends it to go back, forward, down or up. */
+    private void pose(Seat s, double x, double y, double dx, double dy, double look) {
+      double l = U.clamp(dx / 14, -1.1, 1.1), f = .03 - l * .05, c = Math.cos(f), q = Math.sin(f); set(ank, s.fx - 3 * c + 6 * q, s.fy - 3 * q - 6 * c); set(hand, s.gx, s.gy);
+      set(hip, s.hx + x, s.hy - y); reach(hip, ank, THIGH + SHIN); double t = .42 + Math.max(l * .3, -l * .22) + Math.max(dy * .03, -dy * .035); set(sh, hip[0] + Math.sin(t) * BACK, hip[1] - Math.cos(t) * BACK);
       reach(sh, hand, UP + LOW); double n = t * .5 + .08; set(sh2, sh[0] + 4, sh[1]); set(hip2, hip[0] + 2, hip[1]); set(hand2, hand[0] + 4.5, hand[1] - 1); set(ank2, ank[0] + 4, ank[1]);
       set(head, sh[0] + Math.sin(n) * 12 + 1, sh[1] - Math.cos(n) * 12); turn = t * .15 + l * .1 - .06 + look; ft = ft2 = f;
       bend(el, sh, hand, UP, LOW, 1); bend(kn, hip, ank, THIGH, SHIN, -1); bend(el2, sh2, hand2, UP, LOW, 1); bend(kn2, hip2, ank2, THIGH, SHIN, -1);
+    }
+    /** dx, dy: how far the weight of the simulated rider is from its seat, along and up the bike; look: turn of the head. The hip is put where the drawn weight has moved as far, as nearly as arms and legs allow. */
+    void ride(Seat s, double dx, double dy, double look) {
+      if (s.rest == null) { pose(s, 0, 0, 0, 0, 0); mass(); s.rest = new double[] {mx, my}; } double x = dx, y = dy;
+      for (int i = 0; ; i++) { pose(s, x, y, dx, dy, look); if (i == 3 || dx == 0 && dy == 0) return; mass(); x = U.clamp(x + (dx - mx + s.rest[0]) * 1.1, -20, 20); y = U.clamp(y + (dy + my - s.rest[1]) * 1.1, -20, 20); }
     }
 
     private Joints from;
     /** Thrown off: arms and legs swing loose around the chest. t: seconds since the fall began. */
     void loose(Seat s, double t) {
-      if (from == null) from = new Joints(); Joints J = from; J.ride(s, 0, 0, 0, 0); double p = t * 7, back = .1 + .25 * Math.sin(p);
+      if (from == null) from = new Joints(); Joints J = from; J.ride(s, 0, 0, 0); double p = t * 7, back = .1 + .25 * Math.sin(p);
       set(hip, FLY_X - Math.sin(back) * 12, FLY_Y + Math.cos(back) * 12); go(sh, hip, BACK, Math.PI - back); go(head, sh, 12, Math.PI - back - w(.1, .3, p + 1)); turn = back + w(-.1, .35, p + 1);
       set(sh2, sh[0] + 3, sh[1]); set(hip2, hip[0] + 2, hip[1]); go(el, sh, UP, w(1.9, .5, p)); go(hand, el, LOW, w(2.5, .7, p + 1.2)); go(el2, sh2, UP, w(-1.3, .5, p + 2)); go(hand2, el2, LOW, w(-.7, .7, p + 3));
       go(kn, hip, THIGH, w(1.05, .35, p + 2)); go(ank, kn, SHIN, w(-.1, .4, p + 3)); go(kn2, hip2, THIGH, w(.1, .4, p)); go(ank2, kn2, SHIN, w(-.95, .4, p + 1)); ft = w(-.2, .3, p + 3); ft2 = w(.8, .3, p + 1);
