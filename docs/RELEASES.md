@@ -16,6 +16,8 @@ A later fix pushed to the same release branch goes out the same way.
 
 ## Packages
 
-`mud-beast-android`, `mud-beast-mac` and `mud-beast-web`, on GitHub Packages (ghcr.io). Each keeps only its newest build, from `main` or a release branch; the files of a release stay on its release page. To fetch one: `oras pull ghcr.io/mhashem/mud-beast-android:latest`. On a phone, take the APK from the release page instead: a browser cannot open a package directly.
+`mud-beast-android`, `mud-beast-mac-apple`, `mud-beast-mac-intel` and `mud-beast-web`, on GitHub Packages (ghcr.io). Each keeps only its newest build, from `main` or a release branch; the files of a release stay on its release page. To fetch one: `oras pull ghcr.io/mhashem/mud-beast-android:latest`. On a phone, take the APK from the release page instead: a browser cannot open a package directly.
 
 The version in the apps comes from the branch: `release/1.2.3` gives 1.2.3, and 10203 as Android's own number, which must grow for an update to install.
+
+GitHub does not always have a free Mac with an M chip, and then cancels that job. The other apps are published anyway; choose "Re-run failed jobs" on the run page to add the missing Mac app to the packages and the release.

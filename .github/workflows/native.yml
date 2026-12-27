@@ -135,7 +135,7 @@ jobs:
         env: { TOKEN: '${{ github.token }}', PHONE: '${{ needs.phone.result }}' }
   publish:
     name: GitHub Packages and Release
-    if: github.event_name == 'push'
+    if: ${{ always() && github.event_name == 'push' && needs.ride.result == 'success' && needs.web.result == 'success' && needs.android.result == 'success' && needs.phone.result == 'success' && needs.linux.result == 'success' && needs.mac.result != 'failure' }}
     needs: [ride, web, android, phone, mac, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -157,6 +157,10 @@ jobs:
       - uses: actions/delete-package-versions@v5
         with: { package-name: mud-beast-android, package-type: container, min-versions-to-keep: 1 }
       - uses: actions/delete-package-versions@v5
-        with: { package-name: mud-beast-mac, package-type: container, min-versions-to-keep: 1 }
+        if: hashFiles('native/all/mac-apple/mud-beast-mac.zip') != ''
+        with: { package-name: mud-beast-mac-apple, package-type: container, min-versions-to-keep: 1 }
+      - uses: actions/delete-package-versions@v5
+        if: hashFiles('native/all/mac-intel/mud-beast-mac.zip') != ''
+        with: { package-name: mud-beast-mac-intel, package-type: container, min-versions-to-keep: 1 }
       - uses: actions/delete-package-versions@v5
         with: { package-name: mud-beast-web, package-type: container, min-versions-to-keep: 1 }
