@@ -71,13 +71,13 @@ Explained, with all the words, in [SUSPENSION.md](SUSPENSION.md). Front / rear; 
 | شرار | 250 / 250 [1] | 265 / 265 | 265 / 255 | 24 / 22 | 15 / 14 | 3 / 2.6 | 8% / 10% | 2.8 to 2.4 |
 
 - **Travel:** the order is the real one (c), the differences are smaller (j). With a real 100 mm the scooter would bottom out on every jump of the game.
-- **Spring and preload:** chosen so that the bike stands at 26 to 35% of its travel (c), as real ones are set up (j: a common rule of thumb, no source collected).
+- **Spring and preload:** chosen so that the bike stands at 27 to 35% of its travel (c), as real ones are set up (j: a common rule of thumb, no source collected).
 - **Compression, rebound, hold, rubber:** judgement (j), found by measuring landings from 0.3 to 4 m, waves and climbs on every bike, and then the 100 levels. The heavy bikes need more of everything.
 - **Moves with the wheel:** share of the bike with its rider, front / rear (j). Highest at the rear of the scooter, whose engine swings with the wheel. Before, each wheel was 11.7% on every bike.
 - **Lever:** judgement (j), typical of a rear linkage: 2.9 mm of the wheel for 1 mm of the shock at the start, less at the end. The scooter has nearly none.
 - **Tyre:** 4000 to 5200 N/m, about 20 times the spring (j); a standing 450 squashes it by 7 mm. The rim is reached at 50 mm, on the low road tyres of the supermoto at 40.
 
-Three older numbers moved with it. `brake` went up by 5 to 10% on all bikes but the scooter, so that braking straight out of full gas is as short as before while the nose dives. ديب got 1.1% more top speed (645 to 652), or it would no longer be sure of the last mountain trail, and a lower centre of mass (17 to 15.5 px), so that it still is the 450 whose front wheel stays down best. No bike got more power.
+Four older numbers moved with it. `brake` went up by 5 to 10% on all bikes but the scooter, so that braking straight out of full gas is as short as before while the nose dives. ديب got 1.1% more top speed (645 to 652), or it would no longer be sure of the last mountain trail, and a lower centre of mass (17 to 15.5 px), so that it still is the 450 whose front wheel stays down best. The mud grip of شرار went down from 0.72 to 0.69: with its wheels on the ground more of the time it got up mountain trail 7 once in five tries, and it should not. No bike got more power.
 
 The mass is the same for everything that turns the bike, so a heavy bike is not harder to balance; `agile` alone says how fast it leans. That is on purpose: controls stay friendly.
 
@@ -98,7 +98,7 @@ Every bike on the same made-up roads in the desert, with half of the balance hel
 | ديب | 0.49 | 0.52 | 9.73 | 13.0 | 3.6 | 55 | 50 | 32 | 40 | 3.90 | 4.05 | 3.46 | 3.04 | 0.44 | 9.6 |
 | رعد | 0.45 | 0.61 | 9.72 | 12.9 | 3.7 | 55 | 53 | 32 | 41 | 3.90 | 4.04 | 3.47 | 3.15 | 0.38 | 10.5 |
 | قرش | 0.45 | 0.45 | 9.92 | 12.7 | 3.5 | 55 | 53 | 32 | 41 | 4.02 | 4.09 | 3.53 | 2.98 | 0.45 | 10.1 |
-| شرار | 0.38 | 0.51 | 9.04 | 13.9 | 2.9 | 58 | 47 | 19 | 25 | 3.81 | 7.32 | 4.46 | 3.27 | 0.47 | 10.2 |
+| شرار | 0.38 | 0.51 | 9.04 | 13.9 | 2.9 | 58 | 47 | 19 | 25 | 3.81 | 7.62 | 4.46 | 3.27 | 0.47 | 10.2 |
 
 - `start`: seconds to 6 m/s. `corner`: braked to 3.5 m/s, then seconds to 9 m/s. `straight`: seconds for 120 m. `top`: m/s at its end. `brake`: metres from 10 m/s.
 - `hard`, `rock`, `mud`, `sand`: steepest climb in degrees, arriving at 3 m/s; the hill is 14 m long along the ground.
@@ -107,7 +107,7 @@ Every bike on the same made-up roads in the desert, with half of the balance hel
 
 The Java game must agree with this table: within 1 degree for climbs and `lift`, 10% for `corner`, `brake` and `stones` (a bounce more or less), 4% for the rest. The physics libraries round differently, so they cannot be equal.
 
-Before issue #21 climbs in mud and sand ended one degree earlier on most bikes and `lift` was 2 to 3 degrees higher: the wheels now stay on the ground. Times did not change by more than 4%, except out of corners and over stones.
+Before issue #21 climbs in mud and sand ended one degree earlier on most bikes and `lift` was 2 to 3 degrees higher: the wheels now stay on the ground. قرش is 9% faster out of corners and over stones. Braking is up to 10% shorter (سهم) and up to 6% longer (جمر); the other times moved by less than 6%.
 
 Read it with care: on hard ground the supermoto's sticky tyres also climb steepest. On everything loose the 450s do.
 

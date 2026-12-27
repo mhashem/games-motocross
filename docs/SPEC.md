@@ -94,20 +94,20 @@ Seconds of the test rider in the Java game, average of five rides, falls include
 
 | # | Trail | Up | سهم | غزال | ليل | جمر | ديب | رعد | قرش | شرار | What stops the others |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | درب الزعتر | 91 m | 41 | 41 | 45 | 41 | 42 | 41 | 41 | 41 | — |
-| 2 | طلعة الأرز | 113 m | 57 | 58 | 62 | 57 | 55 | 56 | 54 | 55 | — |
-| 3 | ضهر الجمل | 125 m | 52 | 58 | 67 | 52 | 52 | 53 | 58 | 59 | — |
-| 4 | الزحليطة | 117 m | 65 | 79 | 97 | 65 | 63 | 66 | 62 | – | Wet mud, 21 degrees |
-| 5 | درج الجن | 173 m | 68 | 75 | – | 67 | 67 | 68 | 68 | 85 | A split across a slab, 224 px at 35 degrees |
-| 6 | خرم الإبرة | 185 m | 84 | 96 | – | 78 | 76 | 78 | 81 | – | Sand, 29 degrees; a split across a slab |
-| 7 | حفّة الغيم | 188 m | 94 | 107 | – | 86 | 80 | 103 | 82 | – | Mud, 22 degrees; a split across a climb |
-| 8 | رمل السما | 180 m | 96 | – | – | 85 | 86 | 88 | 83 | – | Sand, 33 degrees |
-| 9 | البحص الهربان | 205 m | 97 | – | – | 86 | 88 | 91 | 88 | – | Loose stones, 39 degrees |
-| 10 | شير النسر | 227 m | – | – | – | 133 | 144 | 157 | 134 | – | A split across loose stones, 336 px |
-| 11 | نَفَس واحد | 248 m | – | – | – | 75 | 80 | 89 | – | 82 | A long hard climb with a split of 434 and one of 462 px |
-| 12 | سقف الدني | 260 m | – | – | – | 172 | 213 | 192 | – | – | Mud and loose stones; a split of 462 px after a long climb |
+| 1 | درب الزعتر | 91 m | 39 | 40 | 44 | 39 | 40 | 40 | 42 | 40 | — |
+| 2 | طلعة الأرز | 113 m | 54 | 56 | 59 | 52 | 53 | 54 | 52 | 54 | — |
+| 3 | ضهر الجمل | 125 m | 49 | 50 | 56 | 48 | 49 | 50 | 48 | 52 | — |
+| 4 | الزحليطة | 117 m | 64 | 76 | 87 | 61 | 60 | 67 | 60 | – | Wet mud, 21 degrees |
+| 5 | درج الجن | 173 m | 62 | 69 | – | 62 | 60 | 66 | 62 | 68 | A split across a slab, 224 px at 35 degrees |
+| 6 | خرم الإبرة | 185 m | 77 | 88 | – | 73 | 74 | 80 | 73 | – | Sand, 29 degrees; a split across a slab |
+| 7 | حفّة الغيم | 188 m | 93 | 117 | – | 75 | 73 | 99 | 78 | – | Mud, 22 degrees; a split across a climb |
+| 8 | رمل السما | 180 m | 87 | – | – | 79 | 79 | 85 | 77 | – | Sand, 33 degrees |
+| 9 | البحص الهربان | 205 m | 84 | – | – | 80 | 80 | 82 | 76 | – | Loose stones, 39 degrees |
+| 10 | شير النسر | 227 m | – | – | – | 144 | 152 | 163 | 135 | – | A split across loose stones, 336 px |
+| 11 | نَفَس واحد | 248 m | – | – | – | 112 | 75 | 99 | – | 81 | A long hard climb with a split of 434 and one of 462 px |
+| 12 | سقف الدني | 260 m | – | – | – | 175 | 184 | 194 | – | – | Mud and loose stones; a split of 462 px after a long climb |
 
-The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. The table also stayed the same with 1.5% more or less grip, and with 2% more or less power, on all bikes (tried once by hand, not in CI).
+The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. With the suspension of issue #21 the same bikes get up the same trails. The margins, tried once by hand on four rides each and not in CI: with 1.5% less grip nothing changes; with 1.5% more, شرار gets up trail 4 now and then; with 2% less power, غزال got up trail 9 once.
 
 ## Coins, falls and rescue
 
