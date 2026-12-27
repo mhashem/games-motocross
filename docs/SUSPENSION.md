@@ -73,7 +73,7 @@ Browser, the same buttons on the same roads. Ranges go over the eight bikes. Eve
 | Landing on nose or tail: second wheel up again | 0.37 to 0.49 s | 0.01 to 0.09 s |
 | Low waves at 7 m/s: bike goes up and down by | 67 to 121 mm (the waves: 60) | 63 to 74 mm |
 | Row of bumps, 320 mm high: highest point of the bike | 1 | 0.5 to 0.9 of that |
-| Ten minutes of endless road: worst moment past the end | 197 to 312 mm | 7 to 37 mm |
+| Ten minutes of endless road: worst moment past the end | 197 to 312 mm | 7 to 58 mm |
 | Hardest push of the ground after 1 m / 2 m, against v0 | 1 | 0.86 to 0.94 / 0.59 to 0.87 |
 | Same ride at 60, 120 and 240 steps: standing height apart | up to 2.5 mm | under 0.02 mm |
 
