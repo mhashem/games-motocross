@@ -67,10 +67,23 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node tests/ride.mjs ${{ matrix.args }}
+  telemetry:
+    name: Telemetry
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: The physics is the current baseline, and agrees with Java
+        run: node tools/telemetry.mjs check --game web
   netlify:
     name: Send the release to Netlify
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
-    needs: [check, ui, ride]
+    needs: [check, ui, ride, telemetry]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency: { group: netlify, cancel-in-progress: false }

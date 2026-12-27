@@ -13,6 +13,7 @@ public final class Game implements Engine.Api {
   private static final Object[][] NEWS = {{"sand", "رمل! خلّي سرعتك"}, {"spring", "نابض! بينطّك لفوق"}, {"boost", "دعسة سرعة!"}, {"leap", "دعسة وقفزة طويلة"}, {"wind", "هوا بوجهك! ضل عالبنزين"}, {"drum", "بكرات بتلف لورا"}, {"lift", "استنّى المصعد"}, {"hammer", "شاكوش! امرق لما يبعد"}, {"fan", "مراوح بتحملك"}, {"ice", "جليد! خفّف بنزين"}, {"tunnel", "سقف واطي! ما تنط"}, {"elevator", "مصعد لفوق"}};
 
   private final Host host; public final Synth synth = new Synth(); public final Save sv; public final Engine e = new Engine(this); private final Ui ui = new Ui();
+  /** For tuning: draws what the physics does over the ride. Only the desktop game can turn it on, with --telemetry. */ public static boolean telemetry;
   private Bikes bikes; private View view; private G g; private double W, H, sl, st, sr, sb, dpr = 1; private boolean wide;
   private int bike; public String seen = "home"; private Run cur; public boolean run; private boolean over, dirtyArt = true; private double time, slow, wait, msgT, clock, sinceStart; public int falls; private int got, lives, camp; private double far, endT; private String msg = ""; private boolean wasDead;
   private final ArrayList<double[]> rec = new ArrayList<double[]>(); private double recT; private G.Img shot; private final ArrayList<String> lastP = new ArrayList<String>(); private int sheet = -1, /** The mountain trail whose card is open. */ climb = -1; private Runnable later; private boolean[] tips;
@@ -141,7 +142,7 @@ public final class Game implements Engine.Api {
     boolean over3d = seen.equals("home") || seen.equals("game") || seen.equals("stop") || seen.equals("end");
     if (over3d) { if (!seen.equals("stop") && !seen.equals("end")) e.update(dt, run); // a paused or finished ride stands still
       if (run && endT > 0) { endT -= real; if (shot == null && endT < .5) snap(); if (endT <= 0) { endT = 0; gameOver(); } } if (snapNow) { snapNow = false; snap(); }
-      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, U.clamp(Math.min(w / 800, h / 520), .62, 1.25), dpr); }
+      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, U.clamp(Math.min(w / 800, h / 520), .62, 1.25), dpr); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
     else { g.ink(Ui.SAND); g.rect(0, 0, w, h); }
     synth.motor(e.motor, e.pop(), run);
     ui.blocked = sheet >= 0 || climb >= 0; boolean tab = seen.equals("trails"); for (String t : TAB) tab |= t.equals(seen);

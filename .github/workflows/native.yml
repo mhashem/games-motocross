@@ -2,7 +2,7 @@ name: Native
 on:
   push:
     branches: [main, 'release/**', '!release/netlify']
-    paths: ['native/**', 'tools/**', 'web/**', '.github/workflows/native.yml']
+    paths: ['native/**', 'tools/**', 'web/**', 'telemetry/**', '.github/workflows/native.yml']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        args: ['tracks', 'levels 1/2 5', 'levels 2/2 5', 'mountain', 'endless', 'extra', 'trails 1/2 5', 'trails 2/2 5', 'fair 1/2', 'fair 2/2', 'bench', 'play', 'sound']
+        args: ['tracks', 'levels 1/2 5', 'levels 2/2 5', 'mountain', 'endless', 'extra', 'trails 1/2 5', 'trails 2/2 5', 'fair 1/2', 'fair 2/2', 'bench', 'play', 'sound', 'telemetry']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -31,6 +31,10 @@ jobs:
         run: node tools/export-data.mjs --check
         working-directory: .
       - run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="${{ matrix.args }}"
+      - name: The physics is the current baseline, and agrees with the browser
+        if: matrix.args == 'telemetry'
+        run: node tools/telemetry.mjs check --game java --raw native/out/telemetry
+        working-directory: .
   android:
     name: Android app
     runs-on: ubuntu-latest

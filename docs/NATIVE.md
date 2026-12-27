@@ -29,6 +29,8 @@ After changing a track rule in `web/engine.js`, make the same change in `Track.j
 
 `Engine.java` has the same step as `web/engine.js`: change both. Then `node tests/ride.mjs bench --write` writes the browser's bench to `tests/data/bench.txt`, and `Check bench` compares Java with it and checks who is better at what. See [BIKES.md](BIKES.md).
 
+Both games can record every step of the physics, and must ride the same rides alike: see [TELEMETRY.md](TELEMETRY.md). `Telemetry.java` does the same sums as `web/telemetry.js`: change both.
+
 ## Engine sound
 
 `Motor.java` is the same code as `web/sound.js`, explained in [ARCHITECTURE.md](ARCHITECTURE.md). `node tools/sounds.mjs` writes `tests/data/sounds.txt` from the browser's version, and `Check sound` compares Java with it. Loops are made on a thread of their own, so neither drawing nor the loudspeaker waits; `Synth` mixes them with the other sounds.

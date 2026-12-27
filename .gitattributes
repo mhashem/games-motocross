@@ -1,0 +1,2 @@
+# baselines are compared by checksum: never change their line ends
+telemetry/v[0-9]*/** -text
