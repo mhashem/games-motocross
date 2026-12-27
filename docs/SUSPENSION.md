@@ -77,7 +77,7 @@ Browser, the same buttons on the same roads. Ranges go over the eight bikes. Eve
 | Hardest push of the ground after 1 m / 2 m, against v0 | 1 | 0.86 to 0.94 / 0.59 to 0.87 |
 | Same ride at 60, 120 and 240 steps: standing height apart | up to 2.5 mm | under 0.02 mm |
 
-For the player: the test rider rode all 100 levels three times on every bike, with the same seeds, in Java. It fell 2766 times instead of 3154 (12% less) and was 0 to 13% faster, depending on the bike. Not everywhere: the last world, on the Moon, had 898 falls instead of 845, and the scooter gained most (261 falls instead of 426) while the red 450 lost a little (357 instead of 324).
+For the player: the test rider rode all 100 levels three times on every bike, with the same seeds, in Java. It fell 2768 times instead of 3154 (12% less) and was 0 to 13% faster, depending on the bike. Not everywhere: the last world, on the Moon, had 898 falls instead of 845, and the scooter gained most (261 falls instead of 426) while the red 450 lost a little (357 instead of 324).
 
 What did not get better, or got worse:
 
