@@ -39,23 +39,35 @@ public final class Game implements Engine.Api {
   /** A new drawing surface: at the start, and again if the phone took the graphics away. */
   public void surface(G g) { this.g = ui.g = g; View.lost(); bikes = new Bikes(g); for (int i = 0; i < 3; i++) if (paint(i) > 0) bikes.repaint(i, paint(i)); view = new View(g, bikes, e); shot = null; if (e.lvl != null) { view.reset(); } else dirtyArt = true; }
   private int paint(int k) { return (int) U.clamp(sv.get("paint." + k), 0, Bikes.PAINT.length - 1); }
-  private final int[] who = {-1, -1, -1, -1}; private int menuFinger = -1;
-  /** phase: 0 down, 1 move, 2 up. Places are in screen units. */
+  /** Which control each finger holds: finger id, control. */
+  private final java.util.LinkedHashMap<Integer, Integer> fingers = new java.util.LinkedHashMap<Integer, Integer>(); private int menuFinger = -1;
+  /** The control at a place, or the nearest one within reach; -1 if none. */
+  private int padAt(double x, double y, double reach) { int best = -1; double d = reach; for (int i = 0; i < 4; i++) { double[] p = pad(i); double q = Math.hypot(Math.max(Math.max(p[0] - x, 0), x - p[0] - p[2]), Math.max(Math.max(p[1] - y, 0), y - p[1] - p[3])); if (q < d) { d = q; best = i; } } return best; }
+  /** phase: 0 down, 1 move, 2 up. Places are in screen units. A finger may slide from one control to the next. */
   public void touch(int id, int phase, double x, double y) {
-    if (seen.equals("game") && run) { for (int i = 0; i < 4; i++) { double[] p = pad(i); boolean in = phase != 2 && x > p[0] - 10 && x < p[0] + p[2] + 10 && y > p[1] - 10 && y < p[1] + p[3] + 10; if (phase == 0 && in) { who[i] = id; pressPad(i); return; } if (phase == 2 && who[i] == id) { who[i] = -1; keys(); return; } } if (padOf(id)) return; }
-    if (phase == 0) { if (menuFinger >= 0) return; menuFinger = id; ui.down(x, y); } else if (id == menuFinger) { if (phase == 1) ui.drag(x, y); else { ui.up(); menuFinger = -1; } }
+    if (seen.equals("game") && run) {
+      if (phase == 0) { int i = padAt(x, y, 30); if (i >= 0) { fingers.put(id, i); pressPad(i); return; } }
+      else if (fingers.containsKey(id)) { if (phase == 2) fingers.remove(id); else { int i = padAt(x, y, 1); if (i >= 0) fingers.put(id, i); } keys(); return; }
+    } else fingers.remove(id);
+    if (phase == 0) { if (menuFinger >= 0 && menuFinger != id) return; menuFinger = id; ui.down(x, y); } else if (id == menuFinger) { if (phase == 1) ui.drag(x, y); else { ui.up(); menuFinger = -1; } }
   }
-  private boolean padOf(int id) { for (int w : who) if (w == id) return true; return false; }
+  /** The phone took the touch away (a call, a swipe from the edge): nothing was tapped. */
+  public void cancel(int id) { fingers.remove(id); if (id == menuFinger) { menuFinger = -1; ui.held = false; } keys(); }
   private void pressPad(int i) { if (i == 0 && wasDead && slow <= 0 && endT <= 0 && e.dead > 0) e.back(); if (tips != null) { tips[i] = false; if (i == 0) { sv.set("tip", 1); store(); } } keys(); }
   private final boolean[] typed = new boolean[4];
   /** A keyboard, for computers: 0 gas, 1 brake, 2 lean back, 3 lean forward. */
   public void key(int i, boolean down) { typed[i] = down && run; if (typed[i]) pressPad(i); else keys(); }
-  private void keys() { e.key.gas = who[0] >= 0 || typed[0]; e.key.brake = who[1] >= 0 || typed[1]; e.key.back = who[2] >= 0 || typed[2]; e.key.fwd = who[3] >= 0 || typed[3]; }
-  private void letGo() { for (int i = 0; i < 4; i++) { who[i] = -1; typed[i] = false; } e.key.clear(); }
+  private boolean holds(int i) { return typed[i] || run && fingers.containsValue(i); }
+  private void keys() { e.key.gas = holds(0); e.key.brake = holds(1); e.key.back = holds(2); e.key.fwd = holds(3); }
+  private void letGo() { fingers.clear(); for (int i = 0; i < 4; i++) typed[i] = false; e.key.clear(); }
   /** The phone's back button. */
-  public void back() { if (sheet >= 0) sheet = -1; else if (run) pause(); else if (seen.equals("stop")) resume(); else if (seen.equals("end")) leave(); else if (seen.equals("draw") || seen.equals("code")) show("mine"); else if (!seen.equals("home")) show("home"); else { store(); host.quit(); } }
+  public void back() { if (loading > 0 || later != null) return; // the ride is just starting, or the result is about to show
+    if (sheet >= 0) sheet = -1; else if (run) pause(); else if (seen.equals("stop")) resume(); else if (seen.equals("end")) leave(); else if (seen.equals("draw") || seen.equals("code")) show("mine"); else if (!seen.equals("home")) show("home"); else { store(); host.quit(); } }
   /** The game went to the background. */
-  public void hidden() { letGo(); if (run) pause(); store(); }
+  public void hidden() { letGo(); away = true; if (run) pause(); store(); }
+  private boolean away;
+  /** Back in front. */
+  public void shown() { away = false; }
 
   private void show(String s) { seen = s; sheet = -1; if (!s.equals("game")) { run = false; letGo(); msg = ""; } if (s.equals("levels")) goTo = sv.next(); }
 
@@ -67,7 +79,7 @@ public final class Game implements Engine.Api {
   public void mountain() { if (sv.get("mt.part") >= Pieces.PARTS) for (String k : new String[] {"mt.part", "mt.camp", "mt.falls", "mt.time"}) sv.set(k, 0); Run r = new Run('m', Pieces.mountain(sv.get("mt.part"))); r.i = sv.get("mt.part"); play(r); }
   private void daily() { int d = host.today(); Run r = new Run('d', Pieces.daily(d)); r.i = d; if (sv.get("day.date") == d) r.gh = ghost(sv.str("day.ghost")); play(r); }
   private int loading;
-  private void play(Run r) { cur = r; loading = 2; show("game"); }
+  private void play(Run r) { later = null; cur = r; loading = 2; show("game"); }
   private void begin() {
     Run r = cur; if (dirtyArt) dirtyArt = false; e.build(r.l); view.reset(); time = far = endT = recT = slow = 0; falls = got = camp = 0; lives = 3; over = wasDead = false; rec.clear(); if (shot != null) { shot.free(); shot = null; } if (r.kind == 'm') { camp = sv.get("mt.camp"); e.goCp(camp); } run = true; sinceStart = 0; tips = null; letGo();
     String n = r.kind == 'l' ? news(r.i) : ""; say(r.friend ? "اسبق " + trim(r.gh.t) + " ثانية!" : r.kind == 'e' ? "لوين بتوصل؟" : r.kind == 'm' ? "مخيم " + (r.i * Pieces.CAMPS + camp) : n.isEmpty() ? r.l.n : n); if (!n.isEmpty()) msgT = 2.4; if (r.kind == 'l' && sv.get("tip") == 0) tips = new boolean[] {true, true, true, true};
@@ -115,12 +127,13 @@ public final class Game implements Engine.Api {
   /** w x h screen units; insets keep clear of notches; dpr is dots per unit. */
   public void frame(G g, double w, double h, double left, double top, double right, double bottom, double dt, double dpr) {
     this.g = ui.g = g; W = w; H = h; sl = left; st = top; sr = right; sb = bottom; this.dpr = dpr; wide = h < 480 && w > h; dt = Math.min(.05, dt); double real = dt; clock += dt;
-    if (loading > 0) { splash(); if (--loading == 0) begin(); ui.endFrame(); return; }
+    if (loading > 0) { splash(); if (--loading == 0) { begin(); if (away) pause(); } ui.endFrame(); return; }
     if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); }
     if (run) dt = ride(dt, real); if (msgT > 0 && (msgT -= real) <= 0) msg = "";
     if (later != null && (wait -= real) <= 0) { Runnable r = later; later = null; r.run(); }
     boolean over3d = seen.equals("home") || seen.equals("game") || seen.equals("stop") || seen.equals("end");
-    if (over3d) { e.update(dt, run); if (run && endT > 0) { endT -= real; if (shot == null && endT < .5) snap(); if (endT <= 0) { endT = 0; gameOver(); } } if (snapNow) { snapNow = false; snap(); }
+    if (over3d) { if (!seen.equals("stop") && !seen.equals("end")) e.update(dt, run); // a paused or finished ride stands still
+      if (run && endT > 0) { endT -= real; if (shot == null && endT < .5) snap(); if (endT <= 0) { endT = 0; gameOver(); } } if (snapNow) { snapNow = false; snap(); }
       view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, U.clamp(Math.min(w / 800, h / 520), .62, 1.25), dpr); }
     else { g.ink(Ui.SAND); g.rect(0, 0, w, h); }
     synth.motor(bike, dt, e.wheel(), e.key.gas, e.air < .1, e.skidding(), run);
@@ -140,7 +153,7 @@ public final class Game implements Engine.Api {
 
   // ---- riding
   /** Place and size of a control: gas, brake, back, forward. */
-  private double[] pad(int i) { double s = W < 350 ? 62 : W < 420 ? 74 : 86, b = W < 350 ? 84 : W < 420 ? 94 : 112, m = W < 420 ? 10 : 16, y = H - sb - 26, gap = W < 420 ? 10 : 16; if (i == 0) return new double[] {W - sr - m - b, y - b, b, b}; if (i == 1) return new double[] {W - sr - m - b - gap - s, y - s, s, s}; return new double[] {sl + m + (i - 2) * (s + gap), y - s, s, s}; }
+  double[] pad(int i) { double s = W < 350 ? 62 : W < 420 ? 74 : 86, b = W < 350 ? 84 : W < 420 ? 94 : 112, m = W < 420 ? 10 : 16, y = H - sb - 26, gap = W < 420 ? 10 : 16; if (i == 0) return new double[] {W - sr - m - b, y - b, b, b}; if (i == 1) return new double[] {W - sr - m - b - gap - s, y - s, s, s}; return new double[] {sl + m + (i - 2) * (s + gap), y - s, s, s}; }
   private void hud(double real) {
     double y = st + 10, x0 = sl + 12, x1 = W - sr - 12; if (ui.icon("pause", x0 + 23, y + 23, 23, Ui.SAND)) { pause(); return; } if (ui.icon(synth.mute ? "mute" : "sound", x1 - 23, y + 23, 23, Ui.SAND)) { synth.mute = !synth.mute; store(); }
     double a = x0 + 56, b = x1 - 56; if (b - a > 460) { double m = (a + b) / 2; a = m - 230; b = m + 230; } ui.box(a, y, b - a, 46, 23, Ui.SAND, Ui.LIP, 3); double my = y + 23; char k = cur.kind; String t = k == 'e' ? (int) far + " م" : k == 'm' ? "مخيم " + (cur.i * Pieces.CAMPS + camp) : trim(time); ui.text(t, a + 16, my, 18, G.BODY, -1, Ui.INK); double p = a + 28 + Math.max(k == 'm' ? 70 : 42, g.measure(t, 18, G.BODY)), q = b - 16;
