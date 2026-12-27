@@ -135,7 +135,7 @@ jobs:
         env: { TOKEN: '${{ github.token }}', PHONE: '${{ needs.phone.result }}' }
   publish:
     name: GitHub Packages and Release
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.ride.result == 'success' && needs.web.result == 'success' && needs.android.result == 'success' && needs.phone.result == 'success' && needs.linux.result == 'success' && needs.mac.result != 'failure' }}
+    if: ${{ always() && github.event_name == 'push' && needs.ride.result == 'success' && needs.web.result == 'success' && needs.android.result == 'success' && needs.phone.result == 'success' && needs.linux.result == 'success' && needs.mac.result != 'failure' }}
     needs: [ride, web, android, phone, mac, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 45
