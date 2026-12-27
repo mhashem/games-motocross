@@ -42,17 +42,18 @@ const loop = (m, k, on) => {
 
 // What the engine is doing. go() is called once a frame with the speed over the road and of the driven wheel (0..1 of the bike's top speed). The game's wheel jumps between
 // standing and full spin many times a second, so the road picks the gear and a spinning wheel only lifts the rpm a little; afterwards read rpm, load (0..1) and vol.
-const motor = m => { const top = m.top, r = noise(777), last = m.gears.length - 1; let wait = 0, cut = 0, limit = 0, popT = 0, had = false, drift = 0, road = 0;
-  const o = { rpm: m.idle, load: 0, vol: m.vol[1] * .7, gear: 0, pop: 0, go: (dt, v, w, gas, ground, skid) => { o.pop = 0; let left = Math.min(dt, .1); while (left > 1e-9) { const d = Math.min(left, 1 / 120); left -= d; one(d, v, w, gas, ground, skid); } } };
+// The physics (engine.js) runs it and takes the bike's pull from the same rpm, so what you hear is what you feel. gears: the bike's own, from physics.js.
+const motor = (m, gears = m.gears) => { const top = m.top, r = noise(777), last = gears.length - 1; let wait = 0, cut = 0, limit = 0, popT = 0, had = false, drift = 0, road = 0;
+  const o = { rpm: m.idle, load: 0, vol: m.vol[1] * .7, gear: 0, pop: 0, shift: false, go: (dt, v, w, gas, ground, skid) => { o.pop = 0; let left = Math.min(dt, .1); while (left > 1e-9) { const d = Math.min(left, 1 / 120); left -= d; one(d, v, w, gas, ground, skid); } } };
   const one = (d, now, wheel, gas, ground, skid) => { const free = !ground || skid; wait -= d; cut -= d; limit -= d; popT -= d; let want, tau; road += (Math.min(1.05, now) - road) * Math.min(1, d / .06); const w = road + (gas ? .12 * Math.max(0, Math.min(1.05, wheel) - road) : 0);
     if (free) { want = gas ? top * 1.25 : m.idle; tau = gas ? m.rise * 1.6 : .32; }
     else if (last < 0) { want = gas ? top * (m.slip + .34 * Math.min(1, w * 2.2) + .1 * w) : Math.max(m.idle, top * .66 * w); tau = gas ? m.rise : .3; }
-    else { if (gas && wait <= 0 && o.gear < last && road > .93 * m.gears[o.gear]) { o.gear++; cut = .085; wait = .3; } while (o.gear > 0 && road < .6 * m.gears[o.gear - 1]) o.gear--;
-      want = top * Math.min(1, w / m.gears[o.gear]); if (gas && o.gear === 0) want = Math.max(want, top * m.slip); want = Math.max(want, m.idle); tau = cut > 0 ? .035 : want > o.rpm ? .07 : .1; }
+    else { if (gas && wait <= 0 && o.gear < last && road > .93 * gears[o.gear]) { o.gear++; cut = .085; wait = .3; } while (o.gear > 0 && road < .42 * gears[o.gear - 1]) o.gear--;
+      want = top * Math.min(1, w / gears[o.gear]); if (gas && o.gear === 0) want = Math.max(want, top * m.slip); want = Math.max(want, m.idle); tau = cut > 0 ? .035 : want > o.rpm ? .07 : .1; }
     if (o.rpm > top) { limit = .05; o.rpm = top; } if (limit > 0) { want = m.idle; tau = .55; }
     drift += (r() * .012 - drift) * d * 6; o.rpm += (want * (1 + drift) - o.rpm) * Math.min(1, d / tau); if (o.rpm < m.idle * .97) o.rpm = m.idle * .97;
     if (had && !gas && o.rpm > top * .55) popT = 1.2; had = gas; if (gas) popT = 0; if (popT > 0 && o.rpm > top * .35 && (r() + 1) / 2 < d * m.pops) { o.pop = .5 + .25 * (r() + 1); popT -= .05; }
-    const pull = gas && cut <= 0 && limit <= 0, v = o.rpm / top; o.load += ((pull ? 1 : 0) - o.load) * Math.min(1, d / (gas ? .012 : .04)); o.vol = (m.vol[1] + (m.vol[0] - m.vol[1]) * o.load) * (.66 + .34 * v); };
+    o.shift = cut > 0; const pull = gas && cut <= 0 && limit <= 0, v = o.rpm / top; o.load += ((pull ? 1 : 0) - o.load) * Math.min(1, d / (gas ? .012 : .04)); o.vol = (m.vol[1] + (m.vol[0] - m.vol[1]) * o.load) * (.66 + .34 * v); };
   return o; };
 // where an rpm lies between the loops: 2.3 is loop 2 with 30% of loop 3
 const place = (m, rpm) => Math.max(0, Math.min(LAYERS - 1, Math.log(rpm / m.idle) / Math.log(step(m))));
