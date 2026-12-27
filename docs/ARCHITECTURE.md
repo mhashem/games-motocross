@@ -6,7 +6,8 @@ A static page with no build step, server, account or runtime dependency apart fr
 
 ```
 planck.min.js  physics library        -> planck
-bikes.js       bikes, rider, paint    -> BIKES
+rider.js       rider: parts, poses    -> RIDER
+bikes.js       bikes, paint           -> BIKES
 levels.js      tracks as data         -> LEVELS, WORLDS, PIECES, MOUNTAIN
 parts.js       moving track parts     -> makeParts(helpers)
 engine.js      game core              -> makeEngine(api)
@@ -41,7 +42,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 | --- | --- |
 | `key` | Pressed controls: `gas`, `brake`, `back`, `fwd` |
 | `bikes`, `worlds`, `bi()` | Bike data, world palettes, chosen bike |
-| `paint()`, `rider()` | Draw the bike and the rider |
+| `paint()`, `rider()` | Draw the bike with its rider; draw the rider thrown off it |
 | `more(metres)` | Next track pieces for the endless road |
 | `night()` | Darkness, 0..1 |
 | `mark()` | Position of the best-distance flag |
@@ -74,7 +75,11 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 
 ## Drawing
 
-Everything is painted in code; there are no image files. Textures and trees are made once per world. The ground is painted into 420-pixel slices, with the last 14 kept. Night is a dark sheet at one third resolution with the headlight cut out of it.
+Everything is painted in code; there are no image files. Textures and trees are made once per world. The ground is painted into 420-pixel slices, with the last 14 kept.
+
+The rider is seven jointed parts (helmet, torso, upper arm, forearm, thigh, shin, foot), written as data in `rider.js` and drawn once per bike and paint into small pictures; arms and legs have a second, darker picture for the far side. A pose puts the hip and shoulders in place, then finds elbows and knees so that hands stay on the grips and boots on the pegs. Each bike in `bikes.js` gives its own `pose` (seated hip, peg, grip, how far one can stand) and `suit` (seven colours). The engine supplies `lean`, `up` (standing on rough ground and in the air), `bob` and `look` (the head stays level). None of this touches the physics.
+
+Night is a dark sheet at one third resolution with the headlight cut out of it.
 
 ## Engine sound
 

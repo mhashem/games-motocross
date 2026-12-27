@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 globalThis.window = globalThis;
 const load = f => (0, eval)(readFileSync(new URL('../web/' + f, import.meta.url), 'utf8'));
-load('levels.js');
+load('levels.js'); load('rider.js');
 const { LEVELS, WORLDS, TOUR, GATES, PIECES, MOUNTAIN } = window;
 const parse = p => p.split('|').map(q => { const [k, ...v] = q.trim().split(' '); return { k, v: v.map(n => isNaN(n) ? n : +n) }; });
 // piece: smallest and largest allowed numbers, from what the bikes can do
@@ -53,6 +53,14 @@ test('the mountain is the one players already know', () => {
 test('the endless road uses only known pieces at every difficulty', () => {
   let q = 5; const R = () => (q = (q * 16807) % 2147483647) / 2147483647, last = [];
   for (let n = 0; n < 4000; n++) for (const { k } of parse(PIECES(n / 4000 * 1.35, R, last, 1))) assert.ok(LIMITS[k], k);
+});
+
+test('the rider is drawn from known steps, and holds on in every pose', () => {
+  const { PARTS, ORDER, ride } = window.RIDER, colour = c => /^(#[0-9a-f]{3,6}|rgba\([\d,.]+\))$/.test(c) || (ORDER.includes(c[0]) && /^.([+-]\d+)?$/.test(c));
+  for (const id in PARTS) { let open = 0; for (const op of PARTS[id].ops) { const [k, d, paint, ...more] = op.split('|'), at = `${id}: ${op.slice(0, 40)}`; assert.equal(more.length, { f: 0, l: 1, c: 0, e: 0, p: 2 }[k], at); if (k === 'c') open++; if (k === 'e') open--; assert.ok(open === 0 || (open === 1 && k !== 'p'), at + ': one cut-out at a time'); if (k !== 'c' && k !== 'e') { const q = paint.split(' '); assert.ok(q.length === 1 || q.length > 5, at); (q.length > 1 ? q.slice(4) : q).forEach(c => assert.ok(colour(c), `${at}: ${c}`)); assert.match(d, /^M/, at); } } assert.equal(open, 0, id); }
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (const P of [{ hip: [-19, -51.5], foot: [0, -7], hand: [14, -65], stand: 1 }, { hip: [-18, -46], foot: [17, -18.5], hand: [10, -61], stand: .5 }]) for (let lean = -1.2; lean <= 1.3; lean += .3) for (const up of [0, .5, 1]) for (const bob of [-1.5, 0, 1.2]) { const J = ride(P, lean, up, bob), at = `lean ${lean.toFixed(1)}, up ${up}, bob ${bob}`;
+    assert.deepEqual(J.hand, P.hand, at); assert.ok(far(J.ank, P.foot) < 7, at + ': boot off the peg'); for (const [a, b, l] of [[J.hip, J.kn, 23.6], [J.kn, J.ank, 23.8], [J.sh, J.el, 17], [J.el, J.hand, 17]]) assert.ok(far(a, b) > l * .55 && far(a, b) < l * 1.08, `${at}: a limb is ${far(a, b).toFixed(1)} instead of ${l}`); }
 });
 
 test('every bike has an engine sound, and the Java copy is compared with the current one', async () => {

@@ -7,18 +7,18 @@ public final class Bikes {
 
   public static final class Bike {
     public final String n; public final double L, r, acc, max, grip; public final Motor.Kind sound; final double[] piv, sh0, sh1; final double coilW; final int coilC;
-    G.Img body, arm, leg, tyre; int[] pal, suit; final int[] basePal, baseSuit; final double[] hip, foot, hand;
-    Bike(String n, Motor.Kind sound, double L, double r, double acc, double max, double grip, double[] piv, double[] sh0, double[] sh1, double coilW, String coilC, int[] pal, int[] suit, double[] pose) {
-      this.n = n; this.sound = sound; this.L = L; this.r = r; this.acc = acc; this.max = max; this.grip = grip; this.piv = piv; this.sh0 = sh0; this.sh1 = sh1; this.coilW = coilW; this.coilC = U.c(coilC); this.pal = basePal = pal; this.suit = baseSuit = suit;
-      hip = new double[] {pose[0], pose[1]}; foot = new double[] {pose[2], pose[3]}; hand = new double[] {pose[4], pose[5]}; }
+    G.Img body, arm, leg, tyre; int[] pal; final int[] basePal, suit; final Rider.Seat seat; Rider.Look rider;
+    Bike(String n, Motor.Kind sound, double L, double r, double acc, double max, double grip, double[] piv, double[] sh0, double[] sh1, double coilW, String coilC, int[] pal, int[] suit, double... pose) {
+      this.n = n; this.sound = sound; this.L = L; this.r = r; this.acc = acc; this.max = max; this.grip = grip; this.piv = piv; this.sh0 = sh0; this.sh1 = sh1; this.coilW = coilW; this.coilC = U.c(coilC); this.pal = basePal = pal; this.suit = suit; seat = new Rider.Seat(pose); }
   }
   public static final class Paint { public final String n; public final int price; public final int[] c; Paint(String n, int price, String... c) { this.n = n; this.price = price; this.c = c.length == 0 ? null : U.cs(c); } }
   public static final Paint[] PAINT = {new Paint("أصلي", 0), new Paint("ناري", 150, "#7d0f14", "#e2322b", "#ffa08c"), new Paint("بحري", 150, "#0c2f86", "#2467ea", "#9cc8ff"), new Paint("ليموني", 250, "#4f7a08", "#9bd41c", "#e6ff9a"), new Paint("بنفسجي", 350, "#3d1580", "#8a3fe0", "#dab6ff"), new Paint("ليلي", 500, "#08090c", "#2d323e", "#8f98aa"), new Paint("دهبي", 800, "#7d4d00", "#e9a913", "#fff0a6")};
 
+  // the last numbers: the rider's hip when seated, peg, grip, how far one can stand. Suit: main, dark, accent, shell, trousers, boots, goggle lens
   public final Bike[] all = {
-    new Bike("سهم", Motor.MOTO450, 80, 18.8, 640, 640, 1, new double[] {-16, -46}, new double[] {-62, -58}, new double[] {-32, -146}, 13, "#ffd21f", U.cs("#0b6f72", "#12b3ad", "#7ff3e4"), U.cs("#12b3ad", "#0a5b5d", "#ffd21f", "#f4f6fa"), new double[] {-15, -46, -1, -7, 14, -65}),
-    new Bike("غزال", Motor.SCRAMBLER, 80, 17.6, 600, 620, .97, new double[] {-48, -42}, new double[] {-170, -14}, new double[] {-128, -188}, 11, "#e9edf3", U.cs("#0d2f22", "#1f6a49", "#8fd9b0"), U.cs("#8a5a34", "#4d2f19", "#f3ecd8", "#f3ecd8"), new double[] {-17, -46, -1, -8, 10, -62}),
-    new Bike("ليل", Motor.SCOOTER, 86, 15.6, 540, 680, .94, new double[] {6, -38}, new double[] {-196, -30}, new double[] {-168, -126}, 11, "#ffd21f", U.cs("#6d3414", "#c9702d", "#ffc48c"), U.cs("#30343e", "#14161b", "#c9702d", "#e9edf3"), new double[] {-14, -42, 15, -19, 10, -61})};
+    new Bike("سهم", Motor.MOTO450, 80, 18.8, 640, 640, 1, new double[] {-16, -46}, new double[] {-62, -58}, new double[] {-32, -146}, 13, "#ffd21f", U.cs("#0b6f72", "#12b3ad", "#7ff3e4"), U.cs("#12b3ad", "#0a5b5d", "#ffd21f", "#f4f6fa", "#2b3140", "#eef1f6", "#ff8a2a"), -19, -51.5, 0, -7, 14, -65, 1),
+    new Bike("غزال", Motor.SCRAMBLER, 80, 17.6, 600, 620, .97, new double[] {-48, -42}, new double[] {-170, -14}, new double[] {-128, -188}, 11, "#e9edf3", U.cs("#0d2f22", "#1f6a49", "#8fd9b0"), U.cs("#a0622f", "#4d2f19", "#e8c25a", "#f3ecd8", "#3a3f35", "#7a4a28", "#59b98a"), -20, -50.5, 0, -8, 10, -62, 1),
+    new Bike("ليل", Motor.SCOOTER, 86, 15.6, 540, 680, .94, new double[] {6, -38}, new double[] {-196, -30}, new double[] {-168, -126}, 11, "#ffd21f", U.cs("#6d3414", "#c9702d", "#ffc48c"), U.cs("#454b59", "#1b1d24", "#e07a2c", "#e9edf3", "#23262e", "#3a3f4b", "#4fb4e6"), -18, -46, 17, -18.5, 10, -61, .5)};
   private final G screen;
 
   public Bikes(G screen) {
@@ -27,7 +27,8 @@ public final class Bikes {
   }
 
   public void repaint(int k, int i) {
-    Bike b = all[k]; int[] c = PAINT[i].c, s = b.baseSuit; b.pal = c == null ? b.basePal : c; b.suit = c == null ? s : new int[] {c[1], c[0], k == MAXI ? c[2] : s[2], s[3]};
+    Bike b = all[k]; int[] c = PAINT[i].c, s = b.suit.clone(); b.pal = c == null ? b.basePal : c; if (c != null) { s[0] = c[1]; s[1] = c[0]; if (k == MAXI) s[2] = c[2]; }
+    if (b.rider != null) b.rider.free(); b.rider = new Rider.Look(screen, s);
     G.Img[] old = {b.body, b.arm, b.leg};
     b.body = make(k, 0); b.arm = make(k, 1); b.leg = make(k, 2);
     for (G.Img o : old) if (o != null) o.free();
@@ -95,7 +96,7 @@ public final class Bikes {
     tube("M118 -246L64 -196L-16 -150L-34 -58L34 -22L74 -40L112 -196", 13, "#0e1014", "#2f343f", "#747c8b");
     fill("M66 -196L104 -204L96 -104L62 -110Z", lg(62, 0, 104, 0, "#0d0f13", "#31363f", "#15171c")); for (int i = 0; i < 9; i++) seg(67, -116 - i * 9, 97, -114 - i * 9.6, U.c("rgba(180,190,205,.28)"), 1.6);
     tube("M58 -132C98 -140 112 -92 84 -58C62 -34 30 -20 2 -28", 15, "#241c18", "#8d7c70", "#f0e4d8"); engine(12, -38, .98, "#1b1e25", "#4a505d", "#a9b1bf"); tube("M4 -26C-34 -20 -52 -74 -78 -112L-104 -142", 14, "#241c18", "#77695f", "#e6d9cc");
-    fill("M-96 -128L-112 -160L-262 -214L-272 -184L-262 -168Z", lg(0, -205, 0, -130, "#e3e7ee", "#8f97a6", "#3e4450")); line("M-110 -156L-258 -209", "rgba(255,255,255,.8)", 3); fill("M-262 -214L-276 -209L-280 -180L-262 -168L-256 -190Z", "#14161b"); disc(-270, -190, 7, "#050608"); line("M-150 -174L-142 -146M-160 -178L-152 -149", "#ffd21f", 4);
+    fill("M-96 -128L-112 -160L-262 -214L-272 -184L-262 -168Z", lg(0, -205, 0, -130, "#e3e7ee", "#8f97a6", "#3e4450")); line("M-110 -156L-258 -209", "rgba(255,255,255,.8)", 3); fill("M-262 -214L-276 -209L-280 -180L-262 -168L-256 -190Z", "#14161b"); disc(-270, -190, 7, "#050608"); line("M-150 -174L-142 -146M-160 -178L-152 -149", "#ffd21f", 4); tube("M-14 -30H16", 9, "#0f1116", "#5b6271", "#c3cad6");
     panel("M-92 -206L-150 -214C-206 -222 -246 -246 -300 -262C-262 -266 -214 -250 -150 -238L-70 -228Z", lg(0, -262, 0, -206, "#ffffff", "#cfd5df", "#8a92a1")); fill("M-300 -262L-286 -259L-282 -250L-292 -254Z", "#ff3b2f"); line("M-240 -246C-216 -236 -190 -230 -150 -226", T[1], 5);
     String side = "M-158 -216L-20 -214L22 -172L-18 -128L-92 -146Z"; panel(side, lg(-150, -216, 0, -128, "#ffffff", "#e6eaf0", "#a9b1bf")); in(side); fill("M-170 -190L-20 -170L-40 -120H-170Z", T[1]); fill("M-140 -186L-30 -170L-58 -160L-20 -146L-96 -150Z", "#101319"); fill("M-60 -216L-20 -216L30 -166L10 -160Z", "#ffd21f"); out();
     String shr = "M-24 -206L46 -238L112 -252L152 -214L128 -158L86 -112L62 -122L52 -168L6 -184Z"; panel(shr, lp(0, -250, 60, -110, W, T[2], T[1], T[0])); in(shr); fill("M-30 -206L60 -210L160 -214L120 -140L96 -168L30 -186Z", T[1]); fill("M40 -204L160 -216L104 -150L118 -182L62 -178Z", "#101319"); fill("M70 -132L96 -168L112 -164L84 -108Z", "#ffd21f"); fill("M-30 -240H160V-226L40 -214Z", "rgba(255,255,255,.34)"); out(); bolt(118, -196, 4); bolt(66, -138, 4);
@@ -121,7 +122,7 @@ public final class Bikes {
   // ---- 3. scrambler: round lamp, long tank, twin high pipes
   private void scram() {
     tube("M112 -238L20 -200L-190 -196M112 -226L82 -60L0 -26L-52 -50L-70 -194", 12, "#0c0d11", "#262a32", "#6d7583");
-    engine(14, -36, 1.05, "#2a2d34", "#7d8593", "#dfe4ec"); fill("M-78 -100L-26 -112L-20 -62L-66 -50Z", lg(0, -112, 0, -50, "#4d5462", "#14161b")); fill("M-120 -176L-34 -186L-28 -116L-84 -104Z", lg(0, -186, 0, -104, "#ece5d2", "#b9ae92")); line("M-112 -170L-38 -178", "#ffffff", 2); disc(-70, -144, 17, "#1f6a49"); line("M-78 -138L-70 -154L-62 -138", "#f3ecd8", 4);
+    engine(14, -36, 1.05, "#2a2d34", "#7d8593", "#dfe4ec"); fill("M-78 -100L-26 -112L-20 -62L-66 -50Z", lg(0, -112, 0, -50, "#4d5462", "#14161b")); fill("M-120 -176L-34 -186L-28 -116L-84 -104Z", lg(0, -186, 0, -104, "#ece5d2", "#b9ae92")); line("M-112 -170L-38 -178", "#ffffff", 2); disc(-70, -144, 17, "#1f6a49"); line("M-78 -138L-70 -154L-62 -138", "#f3ecd8", 4); tube("M-14 -35H16", 9, "#0f1116", "#5b6271", "#c3cad6");
     tube("M52 -122C104 -134 96 -92 44 -104L-40 -118L-110 -128", 12, "#2b2119", "#b7a48f", "#fff4e4"); tube("M-104 -128L-284 -150", 17, "#3a3f49", "#cdd3dd", "#ffffff"); disc(-286, -150, 6.5, "#08090b"); tube("M52 -105C104 -117 96 -75 44 -87L-40 -101L-110 -111", 12, "#2b2119", "#b7a48f", "#fff4e4"); tube("M-104 -111L-284 -133", 17, "#3a3f49", "#cdd3dd", "#ffffff"); disc(-286, -133, 6.5, "#08090b");
     fill("M-218 -160L-118 -148L-116 -120L-220 -132Z", lg(0, -160, 0, -120, "#3b404b", "#15171c")); for (int i = 0; i < 6; i++) seg(-208 + i * 15, -150 + i * 1.8, -208 + i * 15, -136 + i * 1.8, U.c("#7b828f"), 4);
     panel("M-286 -176C-262 -214 -214 -222 -168 -212L-172 -204C-214 -208 -250 -196 -270 -168Z", lg(0, -220, 0, -170, "#f4f6fa", "#a9b1bf", "#5b6271")); fill("M-296 -196L-274 -204L-268 -188L-290 -180Z", "#ff352b"); fill("M-292 -194L-278 -199L-276 -194L-290 -188Z", "#ffb0a8");
@@ -142,24 +143,8 @@ public final class Bikes {
   private void arm2() { tube("M-52 -52L-200 -4L-198 10L-46 -30", 10, "#0c0d11", "#3b404b", "#8b93a2"); butt("M-198 -18L-30 -58M-196 20L-28 -22", "#17191f", 5); g.dash(3, 3); butt("M-198 -18L-30 -58M-196 20L-28 -22", "#9aa2b1", 2.4); g.dash(); bolt(-200, 0, 10); }
   private void leg2() { tube("M160 -128L200 0", 18, "#23262d", "#8b93a2", "#eef1f6"); fill("M188 -14L214 -14L216 10L188 12Z", "#30353f"); bolt(200, 0, 9); panel("M112 -96C140 -128 226 -122 268 -60C230 -90 176 -100 132 -84Z", lg(0, -122, 0, -60, "#f4f6fa", "#a9b1bf", "#5b6271")); tube("M150 -98L196 -20", 4, "#14161b", "#8b93a2", "#ffffff"); }
 
-  // ---- rider, in game units; lean -1 (back) .. 1 (forward)
-  private static void limb(G g, int col, int dk, double w, double... q) { g.round(true); for (int n = 0; n < 2; n++) { double o = n * -.85; g.ink(n == 0 ? dk : col); g.width(n == 0 ? w : w * .62); g.begin(); g.move(q[0] + o, q[1] + o); for (int i = 2; i < q.length; i += 2) g.line(q[i] + o, q[i + 1] + o); g.stroke(); } }
-  private static void f(G g, String s, int c) { g.ink(c); g.svg(s); g.fill(); }
-  public void rider(G g, int k, double lean, double up) {
-    Bike b = all[k]; int c = b.suit[0], d = b.suit[1], a = b.suit[2], h = b.suit[3];
-    double hx = b.hip[0] + lean * 6, hy = b.hip[1] - up * 5, sx = hx + 9 + lean * 5, sy = hy - 23 + Math.abs(lean) * 2, fx = b.foot[0], fy = b.foot[1], kx = (hx + fx) / 2 + 13, ky = (hy + fy) / 2 - 3, px = b.hand[0], py = b.hand[1], ex = (sx + px) / 2 - 3, ey = (sy + py) / 2 + 6;
-    limb(g, d, U.c("#0c0d11"), 7, sx, sy, ex + 3, ey - 1, px + 1, py); limb(g, U.c("#3b404b"), U.c("#14161b"), 9.5, hx, hy, kx, ky, fx, fy); limb(g, U.c("#e9edf3"), U.c("#8b93a2"), 6, U.mix(kx, fx, .25), U.mix(ky, fy, .25), U.mix(kx, fx, .6), U.mix(ky, fy, .6)); limb(g, U.c("#2c303a"), U.c("#0c0d11"), 7.5, U.mix(kx, fx, .72), U.mix(ky, fy, .72), fx, fy, fx + 8, fy + 2);
-    limb(g, c, d, 16.5, hx, hy, sx, sy); g.ink(a); g.width(2.6); g.begin(); g.move(hx - 5, hy - 8); g.line(sx + 6, sy + 9); g.stroke(); g.ink("rgba(255,255,255,.35)"); g.width(1.6); g.begin(); g.move(hx - 6, hy - 4); g.line(sx - 6.5, sy); g.stroke();
-    limb(g, c, d, 7.6, sx, sy, ex, ey, px, py); limb(g, U.c("#4d5462"), U.c("#14161b"), 6.4, px, py, px + 1.5, py + 1);
-    g.save(); g.translate(sx + 5, sy - 16); g.rotate(lean * .12); g.radial(-3, -4, 15, new int[] {W, h, U.c("#6d7583")}, new float[] {.05f, .55f, 1}); g.begin(); g.ellipse(0, 0, 11.4, 11.8, 0); g.fill();
-    f(g, "M-11 -3Q-8 -12 2 -11.8Q9 -11 11 -5L6 -5Q-2 -8 -10 1Z", c); f(g, "M-10.8 0Q-8 -6 -2 -7L-3 -4Q-7 -3 -9.6 4Z", a);
-    if (k == MAXI) { f(g, "M1 -6.5H11.2Q13 0 10 5H2Q0 0 1 -6.5Z", U.c("#0e1116")); f(g, "M3 -5H10.6Q11.6 -2 11 0H3Z", U.c("#6fb7d6")); }
-    else { f(g, "M-1 -10.5L19 -11.5L11 -5.5L1 -7Z", d); f(g, "M2 -5.5H12L12.6 3H2Z", U.c("#14161b")); f(g, "M4 -4.2H11.6L12 1.6H4.4Z", U.c("#6fc3e8")); f(g, "M5 -4H8L6 1.4H4.6Z", U.c("rgba(255,255,255,.6)")); f(g, "M2 4H14.5L10 11H1Z", h); f(g, "M7 6.4h5l-2 2.6h-3z", U.c("#2c303a")); }
-    g.restore();
-  }
-
   /** Where the parts of a moving bike are: wheels {x, y, turn}, tyre squash, ground angle, rider. */
-  public static final class Pose { public final double[] a = {0, 0, .3}, b = {0, 0, 1}; public double sa, sb, ga, lean, up; public boolean noRider;
+  public static final class Pose { public final double[] a = {0, 0, .3}, b = {0, 0, 1}; final Rider.Joints j = new Rider.Joints(); public double sa, sb, ga, lean, up, bob, look; public boolean noRider;
     public Pose at(Bike k, double turn) { a[0] = -k.L / 2; b[0] = k.L / 2; a[1] = b[1] = 0; a[2] = b[2] = turn; return this; } }
   private static void ln(G g, double x0, double y0, double x1, double y1, int c, double w) { g.ink(c); g.width(w); g.begin(); g.move(x0, y0); g.line(x1, y1); g.stroke(); }
   private static void coil(G g, double ax, double ay, double[] c, double w, int col) {
@@ -168,10 +153,13 @@ public final class Bikes {
   }
   /** The swingarm turns on its pivot, the fork legs slide, the shock shortens and the tyres flatten, all from where the physics puts the wheels. */
   public void paint(G g, int k, Pose o) {
-    Bike b = all[k]; double z = b.L / 400, r = b.r * 115 / 108;
+    Bike b = all[k]; double z = b.L / 400, r = b.r * 115 / 108; if (!o.noRider) { o.j.ride(b.seat, o.lean, o.up, o.bob, o.look); b.rider.behind(g, o.j); }
     for (int n = 0; n < 2; n++) { double[] p = n == 0 ? o.a : o.b; double s = n == 0 ? o.sa : o.sb; g.save(); g.translate(p[0], p[1] + s * b.r * .8); g.rotate(o.ga); g.scale(1 + s * .55, 1 - s); g.rotate(p[2] - o.ga); g.image(b.tyre, -r, -r, r * 2, r * 2); g.restore(); }
     g.save(); g.scale(z, z); double[] P = b.piv; double hx = o.a[0] / z, hy = o.a[1] / z, d = Math.atan2(hy - P[1], hx - P[0]) - Math.atan2(-P[1], -200 - P[0]), ca = Math.cos(d), sa = Math.sin(d), qx = b.sh0[0] - P[0], qy = b.sh0[1] - P[1], lx = P[0] + qx * ca - qy * sa, ly = P[1] + qx * sa + qy * ca;
     if (k != 1) coil(g, lx, ly, b.sh1, b.coilW, b.coilC); g.save(); g.translate(P[0], P[1]); g.rotate(d); g.image(b.arm, -OX - P[0], -OY - P[1], BW, BH); g.restore(); if (k == 1) coil(g, lx, ly, b.sh1, b.coilW, b.coilC);
-    g.image(b.leg, -OX + o.b[0] / z - 200, -OY + o.b[1] / z, BW, BH); g.image(b.body, -OX, -OY, BW, BH); g.restore(); if (!o.noRider) rider(g, k, o.lean, o.up);
+    g.image(b.leg, -OX + o.b[0] / z - 200, -OY + o.b[1] / z, BW, BH); g.image(b.body, -OX, -OY, BW, BH); g.restore(); if (!o.noRider) b.rider.front(g, o.j);
   }
+  private final Rider.Joints fall = new Rider.Joints();
+  /** Thrown off the bike: drawn around the rider's chest, t seconds after the fall. */
+  public void thrown(G g, int k, double t) { Bike b = all[k]; fall.loose(b.seat, t); g.save(); g.translate(-Rider.FLY_X, -Rider.FLY_Y); b.rider.behind(g, fall); b.rider.front(g, fall); g.restore(); }
 }

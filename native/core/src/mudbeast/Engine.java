@@ -34,13 +34,13 @@ public final class Engine {
   public static final class Keys { public boolean gas, brake, back, fwd; public void clear() { gas = brake = back = fwd = false; } }
   static final class Bit { char k; double x, y, vx, vy, r, t, m; }
   static final class Drop { boolean mud; double x, y, r, t, s; }
-  static final class Flyer { double x, y, vx, vy, a, w; }
+  static final class Flyer { double x, y, vx, vy, a, w, t; }
   static final class Loose { Body b; Ob o; Loose(Body b, Ob o) { this.b = b; this.o = o; } }
 
   public final Api api; public final Keys key = new Keys(); public Level lvl; public Track tr; public mudbeast.World W;
   private World world; private Body gnd; private int laid; private ArrayList<Object[]> earth = new ArrayList<Object[]>(); ArrayList<Loose> bodies = new ArrayList<Loose>();
   public Body c, a, b; private WheelJoint ja, jb; Bikes.Bike bk; double L, r, vmax;
-  double T, acc, clock, camX, camY, camZ = 1, spin, dirt, shake, leanV, bob, bobV, lastVy, chX = -1e9, chW, sqA, sqB, sqAv, sqBv; public double air, dead; int sk;
+  double T, acc, clock, camX, camY, camZ = 1, spin, dirt, shake, leanV, bob, bobV, lastVy, push, rough, stand, chX = -1e9, chW, sqA, sqB, sqAv, sqBv; public double air, dead; int sk;
   public int cpI; private double stuck, farX, wetT, lastV, down; private boolean done, told, hit;
   ArrayList<Bit> parts = new ArrayList<Bit>(); ArrayList<Drop> drops = new ArrayList<Drop>(); ArrayList<double[]> ruts = new ArrayList<double[]>(); Flyer flyer;
   /** Random numbers for tests; the look and the fun parts are free to vary. */
@@ -170,7 +170,8 @@ public final class Engine {
     for (int n = 0; n < 2; n++) { Body q = n == 0 ? a : b; double y = c.getLocalPoint(q.getPosition()).y * U.PPM, over = Math.abs(y) - 11; if (over > 0) { Vec2 vq = q.getLinearVelocity(), vc = c.getLinearVelocityFromWorldPoint(q.getPosition()); double rv = c.getLocalVector(new Vec2(vq.x - vc.x, vq.y - vc.y)).y, f = -Math.signum(y) * Math.min(420, over * 58) - rv * 9; Vec2 F = c.getWorldVector(VM(0, f)); q.applyForceToCenter(F); c.applyForce(F.negate(), q.getPosition()); } }
     world.step((float) d, 8, 4);
     // tyres flatten under load and spring back; the rider's body lags behind the bike
-    double A = ta ? U.clamp(c.getLocalPoint(a.getPosition()).y * U.PPM * .011 + .02, 0, .16) : 0, B = tb ? U.clamp(c.getLocalPoint(b.getPosition()).y * U.PPM * .011 + .02, 0, .16) : 0; sqAv += ((A - sqA) * 900 - sqAv * 26) * d; sqBv += ((B - sqB) * 900 - sqBv * 26) * d; sqA += sqAv * d; sqB += sqBv * d; double vy = c.getLinearVelocity().y; bobV += -(vy - lastVy) * .42 - (bob * 150 + bobV * 13) * d; bob = U.clamp(bob + bobV * d, -1.5, 1.2); lastVy = vy;
+    double A = ta ? U.clamp(c.getLocalPoint(a.getPosition()).y * U.PPM * .011 + .02, 0, .16) : 0, B = tb ? U.clamp(c.getLocalPoint(b.getPosition()).y * U.PPM * .011 + .02, 0, .16) : 0; sqAv += ((A - sqA) * 900 - sqAv * 26) * d; sqBv += ((B - sqB) * 900 - sqBv * 26) * d; sqA += sqAv * d; sqB += sqBv * d; double vy = c.getLinearVelocity().y; bobV += -(vy - lastVy) * .42 - (bob * 150 + bobV * 13) * d; bob = U.clamp(bob + bobV * d, -1.5, 1.2); rough += (Math.abs(vy - lastVy) / d - rough) * d * 2.5; lastVy = vy; // how rough the ground feels, m/s²
+    stand += ((air > .12 ? .8 : U.clamp((rough - 14) / 16, 0, 1)) - stand) * Math.min(1, d * 7); push += ((gas ? .25 : 0) - (ta && !tb && rel > .25 ? .8 : 0) - push) * Math.min(1, d * 7);
     if (!run) return;
     double nx = px(c), ny = py(c); Track.Pool pool = tr.poolAt(nx); boolean fell = false; for (int i = 0; i < tr.pits.size(); i++) { Track.Pit p = tr.pits.get(i); if (nx > p.a && nx < p.b && ny < p.y - 60) fell = true; }
     if (on && (hit || fell || pool != null && pool.deep && ny < pool.l + 4)) { boolean wet = pool != null && pool.deep && !hit; dead = .62; api.say(wet ? "بلوووب! كمان مرة" : "أوبس! كمان مرة"); if (wet) api.splash(1); else api.crash(); api.fall(false); Vec2 hd = c.getWorldPoint(V(-6, 56)); flyer = new Flyer(); flyer.x = hd.x * U.PPM; flyer.y = hd.y * U.PPM; flyer.vx = v.x * 32; flyer.vy = Math.max(120, v.y * 20 + 190); flyer.a = -ang; flyer.w = 5; }
@@ -225,7 +226,7 @@ public final class Engine {
     T += dt; acc = Math.min(acc + dt, .08); while (acc >= 1 / 120.0) { step(1 / 120.0, run); acc -= 1 / 120.0; } waves(dt); shake = Math.max(0, shake - dt * 1.6);
     int n = 0; for (int i = 0; i < parts.size(); i++) { Bit p = parts.get(i); p.t -= dt; if (p.k == 'd' || p.k == 'i' || p.k == 's') { p.vx *= 1 - 1.8 * dt; p.vy *= 1 - 1.2 * dt; p.r += 26 * dt; } else p.vy -= 640 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if ((p.k == 'm' || p.k == 'w') && p.vy < 0) { Track.Pool q = tr.poolAt(p.x); if (p.y < hAt(p.x) || q != null && p.y < q.l) { if (q != null) q.v[(int) U.clamp((p.x - q.a) / 9, 1, q.n - 2)] += 3; p.t = 0; } } if (p.t > 0) parts.set(n++, p); } while (parts.size() > n) parts.remove(parts.size() - 1);
     for (int i = drops.size() - 1; i >= 0; i--) { Drop q = drops.get(i); q.t -= dt; q.y += dt * (q.mud ? .015 : .07); if (q.t <= 0) drops.remove(i); }
-    if (flyer != null) { Flyer f = flyer; f.vy -= 640 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += f.w * dt; double g = hAt(f.x) + 12; if (f.y < g) { f.y = g; f.vy *= -.3; f.vx *= .7; f.w *= .6; } }
+    if (flyer != null) { Flyer f = flyer; f.t += dt; f.vy -= 640 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += f.w * dt; double g = hAt(f.x) + 12; if (f.y < g) { f.y = g; f.vy *= -.3; f.vx *= .7; f.w *= .6; f.a += ((Math.floor(f.a / Math.PI) + .5) * Math.PI - f.a) * Math.min(1, dt * 9); } }
     double x = px(c), y = py(c), vx = c.getLinearVelocity().x, z = 1.12 - U.clamp(Math.abs(vx) / 14, 0, 1) * .14; camX += (x + vx * 7 - camX) * Math.min(1, dt * 7); camY += (y * .55 + hAt(x + 70) * .45 - camY) * Math.min(1, dt * 5); camZ += (z - camZ) * Math.min(1, dt * 1.5);
   }
 
