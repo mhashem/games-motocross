@@ -77,7 +77,7 @@ Explained, with all the words, in [SUSPENSION.md](SUSPENSION.md). Front / rear; 
 - **Lever:** judgement (j), typical of a rear linkage: 2.9 mm of the wheel for 1 mm of the shock at the start, less at the end. The scooter has nearly none.
 - **Tyre:** 4000 to 5200 N/m, about 20 times the spring (j); a standing 450 squashes it by 7 mm. The rim is reached at 50 mm, on the low road tyres of the supermoto at 40.
 
-Some older numbers moved with it. `brake` went up by 5 to 10% on all bikes but the scooter, so that braking straight out of full gas is as short as before while the nose dives. ديب got 1.1% more top speed (645 to 652), or it would no longer be sure of the last mountain trail, and a lower centre of mass (17 to 15.5 px), so that it still is the 450 whose front wheel stays down best. Two grips went down, because wheels that stay on the ground climb better, and these bikes got up a trail now and then that is not theirs: شرار in mud from 0.72 to 0.69 (trail 7), غزال in sand and loose stones from 0.87 to 0.845 (trail 9). No bike got more power.
+Some older numbers moved with it. `brake` went up by 5 to 10% on all bikes but the scooter, so that braking straight out of full gas is as short as before while the nose dives. ديب got 1.1% more top speed (645 to 652), or it would no longer be sure of the last mountain trail, and a lower centre of mass (17 to 15.5 px), so that it still is the 450 whose front wheel stays down best. Two grips went down, because wheels that stay on the ground climb better, and these bikes got up a trail now and then that is not theirs: شرار in mud from 0.72 to 0.66 (trails 4 and 7), so that it again takes about 5% more grip than it has to get up, غزال in sand and loose stones from 0.87 to 0.845 (trail 9). No bike got more power.
 
 The mass is the same for everything that turns the bike, so a heavy bike is not harder to balance; `agile` alone says how fast it leans. That is on purpose: controls stay friendly.
 
@@ -98,7 +98,7 @@ Every bike on the same made-up roads in the desert, with half of the balance hel
 | ديب | 0.49 | 0.52 | 9.73 | 13.0 | 3.6 | 55 | 50 | 32 | 40 | 3.90 | 4.06 | 3.46 | 2.98 | 0.43 | 9.6 |
 | رعد | 0.45 | 0.61 | 9.72 | 12.9 | 3.7 | 55 | 53 | 32 | 41 | 3.90 | 4.04 | 3.47 | 3.09 | 0.38 | 10.5 |
 | قرش | 0.45 | 0.46 | 9.92 | 12.7 | 3.5 | 55 | 53 | 32 | 41 | 4.02 | 4.08 | 3.53 | 3.08 | 0.45 | 10.1 |
-| شرار | 0.38 | 0.51 | 9.04 | 13.9 | 2.9 | 58 | 47 | 19 | 25 | 3.81 | 7.62 | 4.46 | 3.38 | 0.47 | 10.2 |
+| شرار | 0.38 | 0.51 | 9.04 | 13.9 | 2.9 | 58 | 47 | 19 | 25 | 3.81 | 7.95 | 4.46 | 3.38 | 0.47 | 10.2 |
 
 - `start`: seconds to 6 m/s. `corner`: braked to 3.5 m/s, then seconds to 9 m/s. `straight`: seconds for 120 m. `top`: m/s at its end. `brake`: metres from 10 m/s.
 - `hard`, `rock`, `mud`, `sand`: steepest climb in degrees, arriving at 3 m/s; the hill is 14 m long along the ground.

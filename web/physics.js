@@ -44,7 +44,7 @@ window.PHYS = {
       front: { mass: .085, travel: 320, rate: 188, pre: 20, compress: 18, rebound: 11, hold: 3.2, stop: [80, 8000, 180] },
       rear: { mass: .11, travel: 325, rate: 180, pre: 20, compress: 17, rebound: 11, hold: 2.6, stop: [80, 8000, 180], lever: [2.9, 2.4] },
       tyre: [4000, 40, 50, 30000] },
-    { id: 'moto', max: 700, gears: [.267, .417, .586, .749, .888, 1.03], power: 104, pull: [.5, .8, .97, 1, .92, .72], mass: 1.12, com: 19, agile: .93, steady: .3, stand: 7.4, belly: 0, scrape: .45, brake: 1.22, grip: { hard: 1.12, grass: .95, rock: .93, mud: .69, sand: .74, snow: .85 }, drag: [1.3, 1.35],
+    { id: 'moto', max: 700, gears: [.267, .417, .586, .749, .888, 1.03], power: 104, pull: [.5, .8, .97, 1, .92, .72], mass: 1.12, com: 19, agile: .93, steady: .3, stand: 7.4, belly: 0, scrape: .45, brake: 1.22, grip: { hard: 1.12, grass: .95, rock: .93, mud: .66, sand: .74, snow: .85 }, drag: [1.3, 1.35],
       front: { mass: .08, travel: 265, rate: 265, pre: 20, compress: 24, rebound: 15, hold: 3, stop: [75, 9000, 210] },
       rear: { mass: .1, travel: 265, rate: 255, pre: 20, compress: 22, rebound: 14, hold: 2.6, stop: [75, 9000, 210], lever: [2.8, 2.4] },
       tyre: [5000, 42, 40, 34000] }],
