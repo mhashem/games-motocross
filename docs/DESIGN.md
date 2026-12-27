@@ -25,6 +25,8 @@ Screenshots were taken without the web fonts, so the lettering differs slightly 
 
 Lalezar for headings, Cairo Bold for text; Arabic, right to left. Buttons have a darker lower edge and sink when pressed. Orange marks the main action or the current item. Stars are results; round coins are money.
 
+**The rider** wears motocross gear of our own design: a helmet with a long peak, chin bar and goggles, chest and back plates over a jersey, elbow and knee guards, gloves and tall buckled boots, in three suits that follow the bike's paint. About 1780 mm tall against an 80-unit (1480 mm) wheelbase. Large shapes and one bright accent keep it readable at 60 pixels.
+
 ## Controls
 
 Icons only, with spoken labels for screen readers. On the first level run, a short word hint sits above each button until it is pressed, or for 9 seconds.

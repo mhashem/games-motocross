@@ -21,7 +21,9 @@ native/
 
 ## One source for levels
 
-`web/levels.js` is still the source. `node tools/export-data.mjs` writes `core/.../Data.java`; CI fails if they differ. `tests/data/golden.txt` holds 140 tracks as the browser builds them, and the Java tracks must match them point by point. After changing a track rule in `web/engine.js`, make the same change in `Track.java` and run `node tools/golden.mjs`.
+`web/levels.js` is still the source. `node tools/export-data.mjs` writes `core/.../Data.java`; CI fails if they differ. `tests/data/golden.txt` holds 140 tracks as the browser builds them, and the Java tracks must match them point by point. `web/rider.js` is the source of the rider's drawing in the same way: the same command writes `RiderArt.java`. The poses are in `Rider.java`, by hand.
+
+After changing a track rule in `web/engine.js`, make the same change in `Track.java` and run `node tools/golden.mjs`.
 
 ## Build
 
