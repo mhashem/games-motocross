@@ -42,6 +42,13 @@ jobs:
         if: matrix.args == 'telemetry'
         run: node tests/suspension.mjs --game java --raw native/out/telemetry --steps native/out/steps
         working-directory: .
+      - name: Rides for the rider's weight
+        if: matrix.args == 'telemetry'
+        run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="telemetry tests/rider.txt native/out/rider"
+      - name: The rider's weight moves as it should
+        if: matrix.args == 'telemetry'
+        run: node tests/rider.mjs --game java --raw native/out/telemetry --rides native/out/rider
+        working-directory: .
   android:
     name: Android app
     runs-on: ubuntu-latest

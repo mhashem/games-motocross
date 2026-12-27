@@ -61,3 +61,31 @@ track flat 100 0|hill 16 10|flat 160 0
 start 1400 0 0 6
 steps 360
 drive -360
+
+# Landings on the nose and the tail as they were in v0: there the help had turned the bike from 30 degrees to 13 (nose) or 10 (tail) before it touched, and it was still turning. Since issue #22 the help is weaker,
+# so the bike of telemetry/scenarios.txt comes down at the full angle. Here it starts just above the ground with the angle, speed and turning of v0, so the suspension is measured on the same landing.
+scenario nose13
+track flat 300 0
+start 1500 .02 -13 6 -5.1 1.1
+steps 420
+drive -420
+
+scenario tail10
+track flat 300 0
+start 1500 .02 10 6 -5.1 -1.1
+steps 420
+drive -420
+
+# The rocky climb of telemetry/scenarios.txt, with buttons pressed by the same simple rider on the physics of issue #22: the old ones answer how v0 moved.
+scenario rocks22
+track flat 60 0|rise 12 70 rock rock 5|flat 240 0
+start 1200 0 0 5
+steps 720
+drive.trail g84 g>16 g8 g<8 g4 g<4 g20 g<4 g12 g>4 g4 g>24 g8 g<8 g20 g<4 g32 g>16 g16 g<4 g4 g<4 g412
+drive.scram g84 g>16 g12 g<4 g4 g<4 g24 g<4 g12 g>4 g8 g>24 g80 g>24 g416
+drive.maxi g96 g>20 g8 g<16 g4 g<4 g28 g<20 g44 g>12 g16 g>4 g16 g<12 g12 g>24 g28 g<24 g28 g>8 g4 g>4 g32 g<16 g240
+drive.red g84 g>16 g4 g<12 g4 g<4 g20 g<4 g20 g>20 g8 g<12 g32 g<4 g28 g>12 g24 g<4 g408
+drive.green g84 g>16 g8 g<12 g24 g<4 g20 g>20 g12 g<4 g4 g<4 g28 g<4 g24 g>12 g36 g<4 g400
+drive.orange g84 g>8 g4 g>4 g4 g<12 g4 g<4 g44 g>12 g12 g<12 g4 g<4 g36 g<8 g40 g>4 g28 g<12 g380
+drive.blue g84 g>16 g8 g<16 g52 g>20 g16 g<4 g32 g<4 g24 g>20 g16 g<4 g404
+drive.moto g80 g>20 g4 g<16 g24 g<4 g20 g>20 g32 g<4 g36 g>20 g16 g<4 g420

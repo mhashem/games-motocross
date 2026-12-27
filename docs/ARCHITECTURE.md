@@ -13,6 +13,7 @@ bikes.js       bikes, paint           -> BIKES
 levels.js      tracks as data         -> LEVELS, WORLDS, PIECES, MOUNTAIN
 parts.js       moving track parts     -> makeParts(helpers)
 suspension.js  forks, shocks, tyres   -> LEG
+weight.js      the rider's weight     -> WEIGHT
 telemetry.js   recorder for tuning    -> TELE
 engine.js      game core              -> makeEngine(api)
 sound.js       engine sounds           -> SOUND
@@ -68,11 +69,12 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 
 - World units are pixels with y up. planck.js works in metres, at 50 pixels a metre. Gravity is 13.5 m/s².
 - The ground is a height list, one point every 14 pixels, turned into a chain of edges.
-- The bike is a chassis, two wheels on joints (`WheelJoint`) and a helmet circle. The helmet touching the ground is a fall.
+- The bike is a frame, two wheels on joints (`WheelJoint`) and a helmet circle fixed to the frame. The helmet touching the ground is a fall.
+- The rider is a weight of his own, held by his legs and arms. Leaning moves him, and only what his weight does not give is added as a turning force. In the air the bike keeps its turning. See [RIDER.md](RIDER.md).
 - Front and rear each have a leg of their own: spring with preload, damping for each direction, a rubber stop at both ends, a lever for the rear shock, and a share of the weight. The wheels have soft tyres. See [SUSPENSION.md](SUSPENSION.md).
 - The pull of the rear wheel comes from the bike's torque curve at the engine's rpm, times the gear (`force`). The engine is `SOUND.motor`, run by the physics step, so sound and pull share one rpm.
 - Weight, centre of mass, suspension, tyres, belly and the grip on each ground differ by bike: `physics.js`, explained in [BIKES.md](BIKES.md). Everything that turns the bike grows with its weight, so a heavy bike is not harder to balance.
-- Extra forces sit on top of the library: mud drag, water drag and lift, and balance help scaled by the level's `help`.
+- Extra forces sit on top of the library: the rider's push, mud drag, water drag and lift, and the help: for leaning, and for balance, scaled by the level's `help`.
 - Rope bridges are hinged planks, the seesaw is a hinged board with limits, lifts are moved by the game, and falling planks drop 0.42 s after being touched.
 - `record(steps)` turns on a recorder of every physics step, for tests and tuning; it is off in play. See [TELEMETRY.md](TELEMETRY.md).
 - After a fall, planks, seesaws, crates and tyres go back to their place. Without that, a seesaw left tilted the wrong way blocks the track.
@@ -85,7 +87,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 
 Everything is painted in code; there are no image files. Textures and trees are made once per world. The ground is painted into 420-pixel slices, with the last 14 kept.
 
-The rider is seven jointed parts (helmet, torso, upper arm, forearm, thigh, shin, foot), written as data in `rider.js` and drawn once per bike and paint into small pictures; arms and legs have a second, darker picture for the far side. A pose puts the hip and shoulders in place, then finds elbows and knees so that hands stay on the grips and boots on the pegs. Each bike in `bikes.js` gives its own `pose` (seated hip, peg, grip, how far one can stand) and `suit` (seven colours). The engine supplies `lean`, `up` (standing on rough ground and in the air), `bob` and `look` (the head stays level). None of this touches the physics.
+The rider is seven jointed parts (helmet, torso, upper arm, forearm, thigh, shin, foot), written as data in `rider.js` and drawn once per bike and paint into small pictures; arms and legs have a second, darker picture for the far side. A pose puts the hip and shoulders in place, then finds elbows and knees so that hands stay on the grips and boots on the pegs. Each bike in `bikes.js` gives its own `pose` (seated hip, peg, grip) and `suit` (seven colours). The engine supplies `dx` and `dy`, how far the simulated rider's weight is from his seat, and `look` (the head stays level). The hip is then put where the drawn weight has moved just as far, as nearly as arms and legs allow. The drawing never touches the physics.
 
 Bikes 4 to 8 are written as data in `bikeart.js`, in the same drawing steps as the rider, with a `rig` of points for the moving parts; `ride()` in `bikes.js` puts the parts where the physics has the wheels. A bike's pictures are made when it is first drawn, and only the last three bikes are kept. The small pictures for choosing are painted one a frame.
 

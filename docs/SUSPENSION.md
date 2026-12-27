@@ -79,6 +79,8 @@ Browser, the same buttons on the same roads. Ranges go over the eight bikes. Eve
 
 For the player: the test rider rode all 100 levels three times on every bike, with the same seeds, in Java. It fell 2768 times instead of 3154 (12% less) and was 0 to 13% faster, depending on the bike. Not everywhere: the last world, on the Moon, had 898 falls instead of 845, and the scooter gained most (261 falls instead of 426) while the red 450 lost a little (357 instead of 324).
 
+Since issue #22 the rider's legs take part of a landing as well: see [RIDER.md](RIDER.md). The table above is v1. The bike also is no longer levelled in the air by the help, so `tests/suspension.mjs` starts its landings on nose and tail with the angle that v0 touched the ground with.
+
 What did not get better, or got worse:
 
 - **The hardest push of the ground in a 4 m drop** is lower for the trail bike and the 450s, but 6 to 20% higher for the bikes with short travel: scooter, scrambler and supermoto. v0 caught this landing with 200 mm of travel that was not there. A scooter that falls 4 m should feel it.

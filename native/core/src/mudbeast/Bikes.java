@@ -17,13 +17,13 @@ public final class Bikes {
   public static final class Paint { public final String n; public final int price; public final int[] c; Paint(String n, int price, String... c) { this.n = n; this.price = price; this.c = c.length == 0 ? null : U.cs(c); } }
   public static final Paint[] PAINT = {new Paint("أصلي", 0), new Paint("ناري", 150, "#7d0f14", "#e2322b", "#ffa08c"), new Paint("بحري", 150, "#0c2f86", "#2467ea", "#9cc8ff"), new Paint("ليموني", 250, "#4f7a08", "#9bd41c", "#e6ff9a"), new Paint("بنفسجي", 350, "#3d1580", "#8a3fe0", "#dab6ff"), new Paint("ليلي", 500, "#08090c", "#2d323e", "#8f98aa"), new Paint("دهبي", 800, "#7d4d00", "#e9a913", "#fff0a6")};
 
-  // the last numbers: the rider's hip when seated, peg, grip, how far one can stand. Suit: main, dark, accent, shell, trousers, boots, goggle lens
+  // the last numbers: the rider's hip when seated, peg, grip. Suit: main, dark, accent, shell, trousers, boots, goggle lens
   private static final Bike[] join(Bike[] a, Bike[] b) { Bike[] c = java.util.Arrays.copyOf(a, a.length + b.length); System.arraycopy(b, 0, c, a.length, b.length); return c; }
   public static final int COUNT = 8;
   public final Bike[] all = join(new Bike[] {
-    new Bike("سهم", Motor.MOTO450, 80, 18.8, Phys.BIKES[0], new double[] {-16, -46}, new double[] {-62, -58}, new double[] {-32, -146}, 13, "#ffd21f", U.cs("#0b6f72", "#12b3ad", "#7ff3e4"), U.cs("#12b3ad", "#0a5b5d", "#ffd21f", "#f4f6fa", "#2b3140", "#eef1f6", "#ff8a2a"), -19, -51.5, 0, -7, 14, -65, 1),
-    new Bike("غزال", Motor.SCRAMBLER, 80, 17.6, Phys.BIKES[1], new double[] {-48, -42}, new double[] {-170, -14}, new double[] {-128, -188}, 11, "#e9edf3", U.cs("#0d2f22", "#1f6a49", "#8fd9b0"), U.cs("#a0622f", "#4d2f19", "#e8c25a", "#f3ecd8", "#3a3f35", "#7a4a28", "#59b98a"), -20, -50.5, 0, -8, 10, -62, 1),
-    new Bike("ليل", Motor.SCOOTER, 86, 15.6, Phys.BIKES[2], new double[] {6, -38}, new double[] {-196, -30}, new double[] {-168, -126}, 11, "#ffd21f", U.cs("#6d3414", "#c9702d", "#ffc48c"), U.cs("#454b59", "#1b1d24", "#e07a2c", "#e9edf3", "#23262e", "#3a3f4b", "#4fb4e6"), -18, -46, 17, -18.5, 10, -61, .5)}, BikeArt.bikes());
+    new Bike("سهم", Motor.MOTO450, 80, 18.8, Phys.BIKES[0], new double[] {-16, -46}, new double[] {-62, -58}, new double[] {-32, -146}, 13, "#ffd21f", U.cs("#0b6f72", "#12b3ad", "#7ff3e4"), U.cs("#12b3ad", "#0a5b5d", "#ffd21f", "#f4f6fa", "#2b3140", "#eef1f6", "#ff8a2a"), -19, -51.5, 0, -7, 14, -65),
+    new Bike("غزال", Motor.SCRAMBLER, 80, 17.6, Phys.BIKES[1], new double[] {-48, -42}, new double[] {-170, -14}, new double[] {-128, -188}, 11, "#e9edf3", U.cs("#0d2f22", "#1f6a49", "#8fd9b0"), U.cs("#a0622f", "#4d2f19", "#e8c25a", "#f3ecd8", "#3a3f35", "#7a4a28", "#59b98a"), -20, -50.5, 0, -8, 10, -62),
+    new Bike("ليل", Motor.SCOOTER, 86, 15.6, Phys.BIKES[2], new double[] {6, -38}, new double[] {-196, -30}, new double[] {-168, -126}, 11, "#ffd21f", U.cs("#6d3414", "#c9702d", "#ffc48c"), U.cs("#454b59", "#1b1d24", "#e07a2c", "#e9edf3", "#23262e", "#3a3f4b", "#4fb4e6"), -18, -46, 17, -18.5, 10, -61)}, BikeArt.bikes());
   private final G screen;
 
   public Bikes(G screen) { this.screen = screen; }
@@ -154,7 +154,7 @@ public final class Bikes {
   private void leg2() { tube("M160 -128L200 0", 18, "#23262d", "#8b93a2", "#eef1f6"); fill("M188 -14L214 -14L216 10L188 12Z", "#30353f"); bolt(200, 0, 9); panel("M112 -96C140 -128 226 -122 268 -60C230 -90 176 -100 132 -84Z", lg(0, -122, 0, -60, "#f4f6fa", "#a9b1bf", "#5b6271")); tube("M150 -98L196 -20", 4, "#14161b", "#8b93a2", "#ffffff"); }
 
   /** Where the parts of a moving bike are: wheels {x, y, turn}, tyre squash, ground angle, rider. */
-  public static final class Pose { public final double[] a = {0, 0, .3}, b = {0, 0, 1}; final Rider.Joints j = new Rider.Joints(); public double sa, sb, /** How far the shock is pushed in, px; -1: from the wheel's place. */ shaft = -1, ga, lean, up, bob, look; public boolean noRider;
+  public static final class Pose { public final double[] a = {0, 0, .3}, b = {0, 0, 1}; final Rider.Joints j = new Rider.Joints(); public double sa, sb, /** How far the shock is pushed in, px; -1: from the wheel's place. */ shaft = -1, ga, /** How far the rider's weight is from its seat, px, forward and up. */ dx, dy, look; public boolean noRider;
     public Pose at(Bike k, double turn) { a[0] = -k.L / 2; b[0] = k.L / 2; a[1] = b[1] = 0; a[2] = b[2] = turn; return this; } }
   private static void ln(G g, double x0, double y0, double x1, double y1, int c, double w) { g.ink(c); g.width(w); g.begin(); g.move(x0, y0); g.line(x1, y1); g.stroke(); }
   private static void coil(G g, double ax, double ay, double[] c, double w, int col) {
@@ -163,7 +163,7 @@ public final class Bikes {
   }
   /** The swingarm turns on its pivot, the fork legs slide, the shock shortens and the tyres flatten, all from where the physics puts the wheels. */
   public void paint(G g, int k, Pose o) {
-    Bike b = need(k); double z = b.L / 400, r = b.r * 115 / 108; if (!o.noRider) { o.j.ride(b.seat, o.lean, o.up, o.bob, o.look); b.rider.behind(g, o.j); }
+    Bike b = need(k); double z = b.L / 400, r = b.r * 115 / 108; if (!o.noRider) { o.j.ride(b.seat, o.dx, o.dy, o.look); b.rider.behind(g, o.j); }
     if (b.ops != null) { ride(g, b, o); if (!o.noRider) b.rider.front(g, o.j); return; }
     for (int n = 0; n < 2; n++) { double[] p = n == 0 ? o.a : o.b; double s = n == 0 ? o.sa : o.sb; g.save(); g.translate(p[0], p[1]); g.rotate(o.ga); g.scale(1 + s * .55, 1 - s); g.rotate(p[2] - o.ga); g.image(b.tyre, -r, -r, r * 2, r * 2); g.restore(); }
     g.save(); g.scale(z, z); double[] P = b.piv; double hx = o.a[0] / z, hy = o.a[1] / z, d = Math.atan2(hy - P[1], hx - P[0]) - Math.atan2(-P[1], -200 - P[0]), ca = Math.cos(d), sa = Math.sin(d), qx = b.sh0[0] - P[0], qy = b.sh0[1] - P[1], lx = P[0] + qx * ca - qy * sa, ly = P[1] + qx * sa + qy * ca;

@@ -1,0 +1,507 @@
+# Rides for tests/rider.mjs: the rider as a moving weight. Written as telemetry/scenarios.txt.
+# help 0 where the physics is asked and not the help for beginners.
+terrain 1
+
+scenario air
+about thrown up turning, nothing pressed, no help: the turning must stay
+help 0
+track flat 300 0
+start 1500 6 0 5 3 2
+steps 120
+drive -120
+
+scenario airgas
+about rolling slowly into the air, then the gas: the wheel speeds up and the nose rises
+help 0
+track flat 300 0
+start 1500 6 0 3 3 0
+steps 120
+drive -12 g108
+
+scenario airbrake
+about fast into the air, then the brake: the wheels stop and the nose drops
+help 0
+track flat 300 0
+start 1500 6 0 11 3 0
+steps 120
+drive -12 b108
+
+scenario airback
+about in the air: lean back for 0.3 s, then let go
+help 0
+track flat 300 0
+start 1500 6 0 5 3 0
+steps 120
+drive -12 <36 -72
+
+scenario airfwd
+about in the air: lean forward for 0.3 s, then let go
+help 0
+track flat 300 0
+start 1500 6 0 5 3 0
+steps 120
+drive -12 >36 -72
+
+scenario beginner
+about thrown up turning, nothing pressed, all the help: it must level the bike
+help 1
+track flat 300 0
+start 1500 6 0 5 3 2
+steps 120
+drive -120
+
+scenario lift
+about rolling at 6 m/s: gas and lean back
+help 0.3
+track flat 300 0
+start 1500 0 0 6
+steps 90
+drive -12 g<78
+
+scenario roll
+about rolling at 6 m/s: only lean back
+help 0.3
+track flat 300 0
+start 1500 0 0 6
+steps 90
+drive -12 <78
+
+scenario down
+about on the rear wheel: lean forward to put the front down
+help 0.3
+track flat 300 0
+start 1500 0 35 6
+steps 90
+drive >90
+
+scenario pull
+about gentle pull with short pushes of the gas, both wheels down: weight moves to the rear
+help 0
+track flat 400 0
+start 1500 0 0 3
+steps 420
+drive -60 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4 g2 -4
+
+scenario slow
+about gentle braking with short pushes of the brake, both wheels down: weight moves to the front
+help 0
+track flat 400 0
+start 1500 0 0 11
+steps 240
+drive -60 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4 b2 -4
+
+scenario poise50
+about put on the rear wheel, 50 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 50
+steps 40
+drive -40
+
+scenario poise52
+about put on the rear wheel, 52 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 52
+steps 40
+drive -40
+
+scenario poise54
+about put on the rear wheel, 54 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 54
+steps 40
+drive -40
+
+scenario poise56
+about put on the rear wheel, 56 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 56
+steps 40
+drive -40
+
+scenario poise58
+about put on the rear wheel, 58 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 58
+steps 40
+drive -40
+
+scenario poise60
+about put on the rear wheel, 60 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 60
+steps 40
+drive -40
+
+scenario poise62
+about put on the rear wheel, 62 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 62
+steps 40
+drive -40
+
+scenario poise64
+about put on the rear wheel, 64 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 64
+steps 40
+drive -40
+
+scenario poise66
+about put on the rear wheel, 66 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 66
+steps 40
+drive -40
+
+scenario poise68
+about put on the rear wheel, 68 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 68
+steps 40
+drive -40
+
+scenario poise70
+about put on the rear wheel, 70 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 70
+steps 40
+drive -40
+
+scenario poise72
+about put on the rear wheel, 72 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 72
+steps 40
+drive -40
+
+scenario poise74
+about put on the rear wheel, 74 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 74
+steps 40
+drive -40
+
+scenario poise76
+about put on the rear wheel, 76 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 76
+steps 40
+drive -40
+
+scenario poise78
+about put on the rear wheel, 78 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 78
+steps 40
+drive -40
+
+scenario poise80
+about put on the rear wheel, 80 degrees nose up, standing still, no help: which way does it fall
+help 0
+track flat 300 0
+start 1500 0 80
+steps 40
+drive -40
+
+scenario back12
+about full gas up 12 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 12 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back16
+about full gas up 16 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 16 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back20
+about full gas up 20 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 20 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back24
+about full gas up 24 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 24 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back28
+about full gas up 28 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 28 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back32
+about full gas up 32 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 32 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back36
+about full gas up 36 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 36 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back40
+about full gas up 40 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 40 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back44
+about full gas up 44 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 44 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back48
+about full gas up 48 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 48 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back52
+about full gas up 52 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 52 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario back56
+about full gas up 56 degrees of hard ground, leaning back all the time
+help 0.5
+track flat 40 0|slope 56 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g<720
+
+scenario still12
+about full gas up 12 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 12 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still16
+about full gas up 16 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 16 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still20
+about full gas up 20 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 20 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still24
+about full gas up 24 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 24 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still28
+about full gas up 28 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 28 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still32
+about full gas up 32 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 32 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still36
+about full gas up 36 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 36 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still40
+about full gas up 40 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 40 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still44
+about full gas up 44 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 44 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still48
+about full gas up 48 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 48 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still52
+about full gas up 52 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 52 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario still56
+about full gas up 56 degrees of hard ground, hands still
+help 0.5
+track flat 40 0|slope 56 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g720
+
+scenario forward12
+about full gas up 12 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 12 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward16
+about full gas up 16 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 16 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward20
+about full gas up 20 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 20 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward24
+about full gas up 24 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 24 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward28
+about full gas up 28 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 28 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward32
+about full gas up 32 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 32 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward36
+about full gas up 36 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 36 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward40
+about full gas up 40 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 40 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward44
+about full gas up 44 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 44 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward48
+about full gas up 48 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 48 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward52
+about full gas up 52 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 52 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720
+
+scenario forward56
+about full gas up 56 degrees of hard ground, leaning forward all the time
+help 0.5
+track flat 40 0|slope 56 50 hard|flat 60 0
+start 700 0 0 5
+steps 720
+drive g>720

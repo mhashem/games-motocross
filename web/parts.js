@@ -30,15 +30,14 @@ const phys = (o, world, gnd) => {
   else if (o.k === 'elev') { const b = o.body = world.createKinematicBody({ position: V(M(o.x), M(o.y0)) }); b.createFixture(pl.Box(M(o.w / 2), M(7)), { friction: 1.3, userData: 'wood' }); } };
 
 /* ---------- one physics step; s holds the bike's place, speed and wheel contact ---------- */
-const all = f => { for (const q of [c.bike.c, c.bike.a, c.bike.b]) f(q); };
 const step = (d, s) => { clock += d; for (const o of c.obs) { if (!o.own) continue;
   if (o.k === 'hammer') { o.t = (o.t || 0) + d; o.body.setAngularVelocity((swing(o) - o.body.getAngle()) / d); }
   else if (o.k === 'elev') { o.t = (o.t || 0) + d; const k = shuttle(o.t, 1.5 + (o.y1 - o.y0) / 95), p = o.body.getPosition(); o.body.setLinearVelocity(V(0, (M(o.y0 + (o.y1 - o.y0) * k) - p.y) / d)); }
   if (!s.on) continue;
-  if (o.k === 'boost' && s.grounded && s.x > o.x - 30 && s.x < o.x + o.w + 30 && s.v.x > -1) { const dv = Math.min(46 * d, 14.6 - s.sp); if (dv > 0) all(q => q.setLinearVelocity(V(q.getLinearVelocity().x + s.dir.x * dv, q.getLinearVelocity().y + s.dir.y * dv))); if (!(clock - o.at < .6)) c.api.boost(); o.at = clock; }
-  else if (o.k === 'spring' && s.grounded && Math.abs(s.x - o.x - o.w / 2) < 22 && !(clock - o.at < .7) && s.y < o.y + 60) { o.at = clock; const up = Math.sqrt(2 * c.G * M(o.h + 78)); all(q => q.setLinearVelocity(V(4.3, up))); c.bike.c.setAngularVelocity(0); c.api.boost(1); }
-  else if (o.k === 'fan' && s.x > o.a - 10 && s.x < o.b + 10 && s.y < o.y + 250 && blowing(o)) { const f = c.G * clamp(1 + (o.y + 92 - s.y) / 80, 0, 2.3); all(q => q.applyForceToCenter(V(0, q.getMass() * (f - q.getLinearVelocity().y * 2.6)))); }
-  else if (o.k === 'wind' && s.x > o.a && s.x < o.b) c.bike.c.applyForceToCenter(V(-o.f * (s.grounded ? 1 : 1.35) * clamp(Math.min(s.x - o.a, o.b - s.x) / 80, 0, 1), 0)); } };
+  if (o.k === 'boost' && s.grounded && s.x > o.x - 30 && s.x < o.x + o.w + 30 && s.v.x > -1) { const dv = Math.min(46 * d, 14.6 - s.sp); if (dv > 0) c.all((x, y) => [x + s.dir.x * dv, y + s.dir.y * dv]); if (!(clock - o.at < .6)) c.api.boost(); o.at = clock; }
+  else if (o.k === 'spring' && s.grounded && Math.abs(s.x - o.x - o.w / 2) < 22 && !(clock - o.at < .7) && s.y < o.y + 60) { o.at = clock; const up = Math.sqrt(2 * c.G * M(o.h + 78)); c.all(() => [4.3 * Math.sqrt(c.G / 13.5), up]); /* where gravity is weak it goes up more slowly, so also forward: the same arc everywhere */ c.bike.c.setAngularVelocity(0); c.api.boost(1); }
+  else if (o.k === 'fan' && s.x > o.a - 10 && s.x < o.b + 10 && s.y < o.y + 250 && blowing(o)) { const f = c.G * clamp(1 + (o.y + 92 - s.y) / 80, 0, 2.3); for (const q of [c.bike.c, c.bike.a, c.bike.b]) q.applyForceToCenter(V(0, q.getMass() * (f - q.getLinearVelocity().y * 2.6))); c.bike.push[1] += c.bike.mr * (f - c.bike.rider.vy * 2.6); }
+  else if (o.k === 'wind' && s.x > o.a && s.x < o.b) { const f = -o.f * (s.grounded ? 1 : 1.35) * clamp(Math.min(s.x - o.a, o.b - s.x) / 80, 0, 1), own = c.bike.mr / (c.bike.mr + c.bike.c.getMass()); c.bike.c.applyForceToCenter(V(f * (1 - own), 0)); c.bike.push[0] += f * own; } } };
 
 /* ---------- drawing ---------- */
 const seen = (o, x0, x1) => (o.b || o.x1 || o.x) > x0 - 340 && (o.a || o.x0 || o.x) < x1 + 340;
