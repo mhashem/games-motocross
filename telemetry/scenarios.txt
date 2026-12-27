@@ -105,6 +105,7 @@ about full gas from standing, hands still
 track flat 400 0
 start 1500
 steps 480
+hits 1
 drive -60 g420
 trace red blue maxi moto
 

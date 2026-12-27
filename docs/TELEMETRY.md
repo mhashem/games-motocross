@@ -184,7 +184,9 @@ The browser's library counts in 64-bit numbers, Java's in 32-bit ones, and Java 
 
 - Each ride has a time `agree` in `scenarios.txt`, up to which it is compared: the whole ride for most, 0.75 s to 3 s for bumps, rocks, climbs and the two real tracks. After that nothing is claimed.
 - A hit may come up to 2 steps (17 ms) earlier or later in one game: each value is held against the range the other game had around that moment.
-- There are two tolerances, for calm rides (rest, one bump, start, brake, rolling back) and for rides with landings or a slipping wheel, and a third, much tighter, for the mean of a ride.
+- There are two tolerances, for calm rides (rest, one bump, brake, rolling back) and for rides with landings or a slipping wheel, and a third, much tighter, for the mean of a ride.
+- `start` counts among the rides with hits since v1: its rear wheel spins, and its front wheel comes down from a wheelie. In v0 it was called calm.
+- The tolerances were measured again for v1. Most got tighter. Some got wider, nearly all from two bikes on the rocks, where the two games now touch a stone a step apart a little earlier than before; the time compared there stayed the same.
 - Allowed is twice the measured difference, rounded up to two digits. Twice, because the rides are always the same: the room is only for small changes to come, not for chance.
 
 Each cell: measured / **allowed**. Fields left out are equal.
