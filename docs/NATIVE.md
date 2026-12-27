@@ -25,6 +25,12 @@ native/
 
 After changing a track rule in `web/engine.js`, make the same change in `Track.java` and run `node tools/golden.mjs`.
 
+## Engine sound
+
+`Motor.java` is the same code as `web/sound.js`, explained in [ARCHITECTURE.md](ARCHITECTURE.md). `node tools/sounds.mjs` writes `tests/data/sounds.txt` from the browser's version, and `Check sound` compares Java with it. Loops are made on a thread of their own, so neither drawing nor the loudspeaker waits; `Synth` mixes them with the other sounds.
+
+`./gradlew :tests:run --args="sound out/wav"` measures the engines and writes a short ride of each to a WAV file (idle, all gears, gas shut, jump on the limiter, idle).
+
 ## Build
 
 Needs Java 21; the phone app also needs the Android SDK.
@@ -52,4 +58,4 @@ If one kind fails to build, its last good file stays, and the list there says wh
 
 ## What CI proves
 
-`.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks); the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start, menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.
+`.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks); the engine sounds, by measurement; the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start, menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.

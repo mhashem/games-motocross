@@ -11,6 +11,7 @@ bikes.js       bikes, paint           -> BIKES
 levels.js      tracks as data         -> LEVELS, WORLDS, PIECES, MOUNTAIN
 parts.js       moving track parts     -> makeParts(helpers)
 engine.js      game core              -> makeEngine(api)
+sound.js       engine sounds           -> SOUND
 index.html     app: screens, input, sound, saving, codes, modes, main loop
 ```
 
@@ -28,7 +29,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 | `help(v)` | Changes the balance help during a run |
 | `photo(w, h, scale)` | Returns a canvas framed on the bike (end screen) |
 | `progress()` | 0..1 along the track; 0 on the endless road |
-| `sound()` | Wheel speed, contact and skid, for the engine sound |
+| `sound()` | Speed, wheel speed, contact and skid, for the engine sound |
 | `state()` | Position, angle, speed, flag, fall state and mud, for the HUD and ghosts |
 
 `step()` and `info()` are also returned, for the automatic rider in `tests/`.
@@ -79,6 +80,16 @@ Everything is painted in code; there are no image files. Textures and trees are 
 The rider is seven jointed parts (helmet, torso, upper arm, forearm, thigh, shin, foot), written as data in `rider.js` and drawn once per bike and paint into small pictures; arms and legs have a second, darker picture for the far side. A pose puts the hip and shoulders in place, then finds elbows and knees so that hands stay on the grips and boots on the pegs. Each bike in `bikes.js` gives its own `pose` (seated hip, peg, grip, how far one can stand) and `suit` (seven colours). The engine supplies `lean`, `up` (standing on rough ground and in the air), `bob` and `look` (the head stays level). None of this touches the physics.
 
 Night is a dark sheet at one third resolution with the headlight cut out of it.
+
+## Engine sound
+
+`sound.js` makes the sound from sums; there are no recordings. For each kind of engine it computes 14 short loops: 7 engine speeds (rpm), each on the gas and off it. In a loop every firing is a pressure pulse with a burst of noise, a little uneven in time and strength, sent through an exhaust echo and fixed resonances. The two loops nearest to the current rpm are mixed and played slightly faster or slower, so the pitch follows the engine while the resonances stay in place, as in a real exhaust.
+
+`SOUND.motor` decides the rpm from speed and gas: gears, a slipping clutch, a short cut at each gear change, engine braking with soft pops, and a stuttering limiter when the wheel turns freely. The scooter has a belt drive, so no gears.
+
+One line in `KINDS` holds the whole character of an engine, and `sound:` on a bike in `bikes.js` picks it. A new engine needs its line here and in `Motor.java`, then `node tools/sounds.mjs`.
+
+The loops are computed one per frame on the first screen and start with a ride. When the ride stops they fade out and are removed. Everything passes one soft limit, so it cannot clip.
 
 ## Saving
 

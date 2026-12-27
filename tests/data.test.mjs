@@ -62,3 +62,8 @@ test('the rider is drawn from known steps, and holds on in every pose', () => {
   for (const P of [{ hip: [-19, -51.5], foot: [0, -7], hand: [14, -65], stand: 1 }, { hip: [-18, -46], foot: [17, -18.5], hand: [10, -61], stand: .5 }]) for (let lean = -1.2; lean <= 1.3; lean += .3) for (const up of [0, .5, 1]) for (const bob of [-1.5, 0, 1.2]) { const J = ride(P, lean, up, bob), at = `lean ${lean.toFixed(1)}, up ${up}, bob ${bob}`;
     assert.deepEqual(J.hand, P.hand, at); assert.ok(far(J.ank, P.foot) < 7, at + ': boot off the peg'); for (const [a, b, l] of [[J.hip, J.kn, 23.6], [J.kn, J.ank, 23.8], [J.sh, J.el, 17], [J.el, J.hand, 17]]) assert.ok(far(a, b) > l * .55 && far(a, b) < l * 1.08, `${at}: a limb is ${far(a, b).toFixed(1)} instead of ${l}`); }
 });
+
+test('every bike has an engine sound, and the Java copy is compared with the current one', async () => {
+  load('sound.js'); const { stale } = await import('../tools/sounds.mjs'), used = [...readFileSync(new URL('../web/bikes.js', import.meta.url), 'utf8').matchAll(/sound: '(\w+)'/g)].map(m => m[1]);
+  assert.equal(used.length, 3); for (const k of used) assert.ok(window.SOUND.KINDS[k], 'no engine called ' + k); assert.equal(stale(), '', 'run node tools/sounds.mjs');
+});

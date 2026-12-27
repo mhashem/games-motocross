@@ -42,7 +42,7 @@ public final class App extends InputAdapter implements ApplicationListener, Game
   private void listen(final Synth s) {
     Thread t = new Thread("sound") { @Override public void run() {
       AudioDevice d = null; float[] b = new float[512];
-      try { d = Gdx.audio.newAudioDevice(Synth.RATE, true); while (open) if (sound) { s.render(b, b.length); d.writeSamples(b, 0, b.length); } else Thread.sleep(50); }
+      try { d = Gdx.audio.newAudioDevice(Synth.RATE, true); while (open) if (sound || !s.silent()) { s.render(b, b.length); d.writeSamples(b, 0, b.length); } else Thread.sleep(50); }
       catch (InterruptedException e) { Thread.currentThread().interrupt(); } catch (GdxRuntimeException e) { Gdx.app.error("mudbeast", "no sound", e); } finally { if (d != null) d.dispose(); } } };
     t.setDaemon(true); t.setPriority(Thread.MAX_PRIORITY); t.start();
   }
