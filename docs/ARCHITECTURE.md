@@ -8,6 +8,7 @@ A static page with no build step, server, account or runtime dependency apart fr
 planck.min.js  physics library        -> planck
 rider.js       rider: parts, poses    -> RIDER
 bikeart.js     five bikes as data     -> BIKEART
+physics.js     how each bike rides    -> PHYS
 bikes.js       bikes, paint           -> BIKES
 levels.js      tracks as data         -> LEVELS, WORLDS, PIECES, MOUNTAIN
 parts.js       moving track parts     -> makeParts(helpers)
@@ -30,7 +31,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 | `help(v)` | Changes the balance help during a run |
 | `photo(w, h, scale)` | Returns a canvas framed on the bike (end screen) |
 | `progress()` | 0..1 along the track; 0 on the endless road |
-| `sound()` | Speed, wheel speed, contact and skid, for the engine sound |
+| `sound()` | The engine at work (rpm, load, loudness) and the pop of its exhaust, for the engine sound |
 | `state()` | Position, angle, speed, flag, fall state and mud, for the HUD and ghosts |
 
 `step()` and `info()` are also returned, for the automatic rider in `tests/`.
@@ -66,6 +67,8 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 - World units are pixels with y up. planck.js works in metres, at 50 pixels a metre. Gravity is 13.5 m/s².
 - The ground is a height list, one point every 14 pixels, turned into a chain of edges.
 - The bike is a chassis, two wheels on spring joints (`WheelJoint`) and a helmet circle. The helmet touching the ground is a fall.
+- The pull of the rear wheel comes from the bike's torque curve at the engine's rpm, times the gear (`force`). The engine is `SOUND.motor`, run by the physics step, so sound and pull share one rpm.
+- Weight, centre of mass, springs, travel, belly and the grip on each ground differ by bike: `physics.js`, explained in [BIKES.md](BIKES.md). Everything that turns the bike grows with its weight, so a heavy bike is not harder to balance.
 - Extra forces sit on top of the library: mud drag, water drag and lift, bump stops at the end of the suspension travel, and balance help scaled by the level's `help`.
 - Rope bridges are hinged planks, the seesaw is a hinged board with limits, lifts are moved by the game, and falling planks drop 0.42 s after being touched.
 - After a fall, planks, seesaws, crates and tyres go back to their place. Without that, a seesaw left tilted the wrong way blocks the track.
@@ -88,7 +91,7 @@ Night is a dark sheet at one third resolution with the headlight cut out of it.
 
 `sound.js` makes the sound from sums; there are no recordings. For each kind of engine it computes 14 short loops: 7 engine speeds (rpm), each on the gas and off it. In a loop every firing is a pressure pulse with a burst of noise, a little uneven in time and strength, sent through an exhaust echo and fixed resonances. The two loops nearest to the current rpm are mixed and played slightly faster or slower, so the pitch follows the engine while the resonances stay in place, as in a real exhaust.
 
-`SOUND.motor` decides the rpm from speed and gas: gears, a slipping clutch, a short cut at each gear change, engine braking with soft pops, and a stuttering limiter when the wheel turns freely. The scooter has a belt drive, so no gears.
+`SOUND.motor` decides the rpm from speed and gas, with the bike's own gears from `physics.js`: gears, a slipping clutch, a short cut at each gear change, engine braking with soft pops, and a stuttering limiter when the wheel turns freely. The scooter has a belt drive, so no gears.
 
 One line in `KINDS` holds the whole character of an engine, and `sound:` on a bike in `bikes.js` picks it. A new engine needs its line here and in `Motor.java`, then `node tools/sounds.mjs`.
 

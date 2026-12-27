@@ -10,18 +10,24 @@ State of the game on 24 December 2026.
 
 ## Bikes
 
-| Bike | Power | Top speed (px/s) | Grip | Wheelbase (px) |
-| --- | --- | --- | --- | --- |
-| سهم (trail) | 640 | 640 | 1.00 | 80 |
-| غزال (scrambler) | 600 | 620 | 0.97 | 80 |
-| ليل (maxi scooter) | 540 | 680 | 0.94 | 86 |
-| جمر (450 motocross, red) | 650 | 650 | 0.99 | 80 |
-| ديب (450 motocross, green) | 630 | 640 | 1.00 | 80 |
-| رعد (450 motocross, orange) | 645 | 645 | 0.99 | 80 |
-| قرش (450 motocross, blue) | 635 | 635 | 1.00 | 80 |
-| شرار (690 supermoto) | 620 | 690 | 0.96 | 80 |
+Every number of every bike is in [`web/physics.js`](../web/physics.js); [BIKES.md](BIKES.md) has the real classes behind them, the sources, and the test bench that shows who is better at what.
 
-The numbers of the last five are a first setting; their real character comes with issue #9. Their drawing keeps the sizes of the real class at 18.5 mm a pixel (wheelbase 1480 mm): 21 inch front and 19 inch rear knobbly wheels, seat about 950 mm, clearance about 330 mm; the supermoto has 17 inch road wheels, seat about 900 mm, clearance about 285 mm. The physics uses one wheel size per bike (18.4 px, supermoto 16.5 px). The first three bikes are older drawings and stand taller.
+| Bike | Best at | Weak at |
+| --- | --- | --- |
+| سهم (trail) | Good everywhere, steady: the one to start on | Not the fastest anywhere |
+| غزال (scrambler) | Pull at low rpm, hard ground | Heavy; mud, sand, rocks |
+| ليل (maxi scooter) | Calm: the front wheel stays down | Slowest up a hill; rocks |
+| جمر (450 motocross, red) | Long straights: the fastest 450 | Weaker at low rpm |
+| ديب (450 motocross, green) | The easiest 450 to keep upright | Not the strongest anywhere |
+| رعد (450 motocross, orange) | Lightest: turns fastest in the air | Mild at low rpm |
+| قرش (450 motocross, blue) | Pulls out of corners | Less at the top |
+| شرار (690 supermoto) | Hard ground: speed, start, braking | Mud, sand, loose climbs |
+
+The four 450s climb best on mud, sand and rock. The garage shows speed, power and grip as bars, and for five grounds (hard, mud, sand, rock, snow) a small picture with one to three dots; both are computed from the numbers.
+
+Pull comes from the engine's rpm and gear, the same ones that are heard. Each world has a ground: grass in الغابة, الخريف and المستنقع, snow in التلج, hard ground in the others.
+
+The five newer bikes: their drawing keeps the sizes of the real class at 18.5 mm a pixel (wheelbase 1480 mm): 21 inch front and 19 inch rear knobbly wheels, seat about 950 mm, clearance about 330 mm; the supermoto has 17 inch road wheels, seat about 900 mm, clearance about 285 mm. The physics uses one wheel size per bike (18.4 px, supermoto 16.5 px). The first three bikes are older drawings and stand taller.
 
 Bikes are numbered 0 to 7 in this order in saves, ghosts and codes. Never change the order; add at the end.
 
@@ -29,7 +35,7 @@ Engine sounds, all made by our code. A bike picks one by name.
 
 | Sound | Idle / top rpm | Gears | Character |
 | --- | --- | --- | --- |
-| `moto450` (سهم and the four 450 bikes) | 1700 / 11000 | 5 | Sharp, loud, high revving |
+| `moto450` (سهم and the four 450 bikes) | 1700 / 11000 | 5 (سهم 6) | Sharp, loud, high revving |
 | `scrambler` (غزال) | 1350 / 8200 | 5 | Deeper, softer |
 | `scooter` (ليل) | 1500 / 8500 | belt drive | Quiet; rpm stays high on the gas |
 | `supermoto690` (شرار) | 1500 / 9000 | 6 | Deep and hard, more pops |
@@ -79,6 +85,7 @@ Seven levels have something chasing the rider, and some are dark or rainy. The f
 - A coin gives 1 or 5; a full flip landed upright gives 5.
 - A fall is any of: helmet hits the ground, dropping into a pit or deep water, or lying over for 0.8 s.
 - Being caught by whatever chases you is also a fall.
+- A bike caught between logs or stones with the gas held is hopped out by its rider after 1.6 s, never on a climb.
 - Seven seconds of gas without progress puts the bike back at the last flag.
 - Mud slows the bike by up to 20%; water washes it off.
 
@@ -102,7 +109,7 @@ Pieces are separated by `|`; numbers follow the name. Lengths are in steps of 14
 | `mud` | length, logs | `crumble`, `lift` | width |
 | `water` | length, depth | `stones` | count, gap |
 | `coins` | count | `loose` | `tyre` or `crate`, count |
-| `cp` (flag) | none | | |
+| `cp` (flag) | none | `slope` | degrees, length, ground (`hard`, `mud`, `sand`, `rock`, `ice`) |
 
 Special parts, in `parts.js`:
 
@@ -120,7 +127,7 @@ Special parts, in `parts.js`:
 | `drum` | count | Rollers turning against you |
 | `elevator` | height | Platform up to a higher road |
 
-In a level, `/` is short for a flag.
+In a level, `/` is short for a flag. `slope` is used by the test bench only, so far.
 
 ## Test status
 

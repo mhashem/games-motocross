@@ -58,6 +58,7 @@ jobs:
           - { name: mountain, args: mountain }
           - { name: endless, args: endless --seeds 3 }
           - { name: daily and drawn, args: extra }
+          - { name: test bench, args: bench }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

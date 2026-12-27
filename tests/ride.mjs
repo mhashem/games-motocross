@@ -1,11 +1,13 @@
 // Rides the tracks and fails if one cannot be finished.
 //   node tests/ride.mjs levels   [--shard 1/5] [--bikes 0,1,2,3,4,5,6,7] [--seeds 2] [--only 1-10] [--json file]
 //   node tests/ride.mjs mountain | endless | extra
-import { writeFileSync } from 'node:fs';
+//   node tests/ride.mjs bench [--write]   every bike on the test bench; must agree with native/tests/data/bench.txt, which the Java bench is compared with
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { serve, launch, open } from './lib.mjs';
 const [mode = 'levels', ...rest] = process.argv.slice(2), arg = (k, d) => { const i = rest.indexOf('--' + k); return i < 0 ? d : rest[i + 1]; };
 const [sh, of] = arg('shard', '1/1').split('/').map(Number), seeds = +arg('seeds', 2), bikes = arg('bikes', '0,1,2,3,4,5,6,7').split(',').map(Number), [from, to] = arg('only', '1-100').split('-').map(Number);
-if (!['levels', 'mountain', 'endless', 'extra'].includes(mode)) { console.error('unknown mode: ' + mode); process.exit(2); }
+if (!['levels', 'mountain', 'endless', 'extra', 'bench'].includes(mode)) { console.error('unknown mode: ' + mode); process.exit(2); }
 const site = await serve(), browser = await launch('chromium'), { page, errors } = await open(browser, site.url, { bot: true, viewport: { width: 500, height: 300 } });
 page.setDefaultTimeout(0);
 let bad = 0; const out = {}, fail = s => { bad++; console.log('FAIL  ' + s); if (process.env.GITHUB_ACTIONS) console.log('::error::' + s); };
@@ -20,6 +22,11 @@ if (mode === 'levels') {
     if (ok.length < runs.length * .6) fail(`level ${i + 1} (${name}): only ${ok.length} of ${runs.length} rides finished`); }
 } else if (mode === 'mountain') {
   for (let p = 0; p < 8; p++) { if (p % of !== sh - 1) continue; for (const b of bikes.filter(b => b < 3 || b === 3 + p % 5)) { const r = await page.evaluate(([p, b]) => { G.start(G.MT.level(p), b); return ride({ seed: p * 7 + b + 1, cap: 6000 }); }, [p, b]); console.log(`part ${p + 1}  bike ${b}  ${r.ok ? 'finished' : 'STUCK'}  ${r.t} s  ${r.falls} falls`); if (!r.ok) fail(`mountain part ${p + 1}, bike ${b}: ${r.at}`); } }
+} else if (mode === 'bench') {
+  await page.addScriptTag({ path: fileURLToPath(new URL('./bench.js', import.meta.url)) }); const file = new URL('../native/tests/data/bench.txt', import.meta.url), lines = []; let names;
+  for (const b of bikes) { const r = await page.evaluate(b => benchBike(b), b); names = ['start', 'corner', 'straight', 'top', 'brake', 'hard', 'rock', 'mud', 'sand', 'hill', 'bog', 'dune', 'stones', 'turn', 'lift']; if (!lines.length) lines.push(['bike', ...names].join(' ')); lines.push([await page.evaluate(b => G.DEFS[b].ph.id, b), ...names.map(k => r[k].toFixed(3))].join(' ')); }
+  for (const l of lines) console.log(l.split(' ').map((v, i) => v.padEnd(i ? 9 : 8)).join(''));
+  if (rest.includes('--write')) writeFileSync(file, lines.join('\n') + '\n'); else { const old = readFileSync(file, 'utf8').trim().split('\n'); lines.forEach((l, i) => l.split(' ').forEach((v, j) => { const w = (old[i] || '').split(' ')[j]; if (v !== w && !(Math.abs(v - w) <= Math.max(.02, Math.abs(w) * .01))) fail(`bench ${l.split(' ')[0]}: ${names[j - 1]} is ${v}, the file says ${w}; if this is meant, run node tests/ride.mjs bench --write`); })); }
 } else if (mode === 'endless') {
   // two hours of riding in total: distance must keep growing and the world must not pile up
   for (const b of bikes) for (let n = 0; n < (b < 3 ? seeds : 1); n++) { const r = await page.evaluate(([b, n]) => { let q = n * 7919 + b * 131 + 11; Math.random = () => (q = (q * 16807) % 2147483647) / 2147483647; G.start({ n: 'e', w: (n * 3 + b) % 8, help: 1, t: 0, endless: 1, seed: n * 77 + b }, b, { k: 'end' }); const L = [], near = new Set(); let last = 0, still = 0; for (let T = 60; T <= 1200; T += 60) { const r = ride({ seed: n * 31 + T + b + 1, cap: T }), m = Math.round(r.x / 50); if (m - last < 5) { still++; near.add(G.E.info().all.filter(o => Math.abs((o.x ?? o.x0) - r.x) < 500).map(o => o.k).join(' ') + ' at ' + r.at + ' ' + JSON.stringify(r.hard)); } L.push(m); last = m; G.setFar(m); } return { L, still, near: [...near].join(' ; '), obs: G.E.info().obs, falls: G.state().falls }; }, [b, n]);

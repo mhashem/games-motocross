@@ -10,7 +10,7 @@ public final class Synth {
   private static final class Voice { boolean noise, saw; double t, d, f0, f1, v, phase, lp, lp2; }
   private final ArrayList<Voice> on = new ArrayList<Voice>(); private final Random rnd = new Random(); public volatile boolean mute;
   // engine: what it should do (from the game's thread), and where the sound is now
-  Motor motor; private boolean want; private double rpm, load, loud, fire; private float[][] loops; private Motor.Kind kind; private final double[] was = new double[N * 2], now = new double[N * 2];
+  private Motor.Kind asked; private double toRpm, toLoad, toVol; private boolean want; private double rpm, load, loud, fire; private float[][] loops; private Motor.Kind kind; private final double[] was = new double[N * 2], now = new double[N * 2];
 
   /** A tone sliding from one pitch to another. */
   public void beep(double from, double to, double d, boolean saw) { Voice v = new Voice(); v.f0 = from; v.f1 = to; v.d = d; v.saw = saw; v.v = .06; add(v); }
@@ -18,9 +18,9 @@ public final class Synth {
   /** A burst of noise: low for a thud, high for a splash. */
   public void thump(double d, double f, double loud) { Voice v = new Voice(); v.noise = true; v.d = d; v.f0 = f; v.f1 = f * .18; v.v = loud; add(v); }
   private synchronized void add(Voice v) { if (!mute && on.size() < 24) on.add(v); }
-  /** Called once a frame with what the bike is doing. The first call for a kind of engine starts making its loops, on another thread; the engine is heard when they are ready. */
-  public void motor(Motor.Kind k, double dt, double road, double wheel, boolean gas, boolean ground, boolean skid, boolean playing) { if (k.loops() == null) k.prepare(); double pop = drive(k, dt, road, wheel, gas, ground, skid, playing && !mute); if (pop > 0) thump(.09, 1100, .55 * pop); }
-  private synchronized double drive(Motor.Kind k, double dt, double road, double wheel, boolean gas, boolean ground, boolean skid, boolean playing) { if (motor == null || motor.m != k) motor = new Motor(k); want = playing; if (!playing) return 0; motor.go(dt, road, wheel, gas, ground, skid); return motor.pop; }
+  /** Called once a frame with the engine at work and whether it should be heard. The first call for a kind of engine starts making its loops, on another thread; it is heard when they are ready. */
+  public void motor(Motor m, double pop, boolean playing) { if (m.m.loops() == null) m.m.prepare(); hear(m, playing && !mute); if (playing && !mute && pop > 0) thump(.09, 1100, .55 * pop); }
+  private synchronized void hear(Motor m, boolean playing) { asked = m.m; toRpm = m.rpm; toLoad = m.load; toVol = m.vol; want = playing; }
   /** No engine and nothing left ringing: the platform may stop asking for samples. */
   public synchronized boolean silent() { return loud == 0 && !want && on.isEmpty(); }
   /** The game left the screen: the engine fades out at once and nothing else goes on. */
@@ -35,8 +35,8 @@ public final class Synth {
   }
   /** A few samples of engine: the two loops nearest to the rpm, on and off the gas, all at the same firing, their loudness sliding from the last step's. */
   private void engine(float[] out, int from, int n) {
-    java.util.Arrays.fill(out, from, from + n, 0); boolean go = want && motor != null && !mute; if (loud == 0) { if (!go || motor.m.loops() == null) return; kind = motor.m; loops = kind.loops(); rpm = motor.rpm; load = motor.load; java.util.Arrays.fill(was, 0); }
-    go &= motor.m == kind; double c = n / (double) RATE; loud += ((go ? motor.vol : 0) - loud) * c / (go ? .03 : .018); if (!go && loud < 2e-4) loud = 0; if (go) { rpm += (motor.rpm - rpm) * c / .012; load += (motor.load - load) * c / .006; }
+    java.util.Arrays.fill(out, from, from + n, 0); boolean go = want && asked != null && !mute; if (loud == 0) { if (!go || asked.loops() == null) return; kind = asked; loops = kind.loops(); rpm = toRpm; load = toLoad; java.util.Arrays.fill(was, 0); }
+    go &= asked == kind; double c = n / (double) RATE; loud += ((go ? toVol : 0) - loud) * c / (go ? .03 : .018); if (!go && loud < 2e-4) loud = 0; if (go) { rpm += (toRpm - rpm) * c / .012; load += (toLoad - load) * c / .006; }
     double p = kind.place(rpm), hz = rpm / 120 / RATE; int k = Math.min(N - 2, (int) p); p -= k; for (int i = 0; i < N * 2; i++) now[i] = 0; double v = loud * ENGINE * (1 + 1.1 * p * (1 - p)); // two loops mixed are a little quieter than one
     now[k] = v * (1 - p) * load; now[k + 1] = v * p * load; now[N + k] = v * (1 - p) * (1 - load); now[N + k + 1] = v * p * (1 - load);
     for (int i = 0; i < N * 2; i++) { double g = was[i], add = (now[i] - g) / n; was[i] = now[i]; if (g == 0 && add == 0) continue; float[] l = loops[i]; int f = kind.firings(i % N), len = l.length; double per = len / (double) f, at = (fire % f) * per, by = hz * per;

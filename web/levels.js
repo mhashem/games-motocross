@@ -56,7 +56,7 @@ window.LEVELS = [
   { n: 'حجارة النهر', w: 2, help: 0.52, t: 32, p: 'hill 70 26/stones 4 34/step 26|flat 8|step 26|flat 10/stones 6 38/gap 52 230/mud 48 2|to 210 36/crumble 360/stones 5 42' },
   { n: 'معمل الخشب', w: 2, help: 0.52, t: 39, p: 'drum 4|hammer 1/crumble 360|drum 3/lift 380|hammer 2/hammer 1|drum 5|flat 8/lift 400|crumble 320' },
   { n: 'طيارة ورق', w: 2, help: 0.51, t: 26, p: 'wind 50 8|spring 170/gap 48 215|wind 50 9/leap 340|wind 60 9/spring 190|drop 110|flat 14|wind 60 10' },
-  { n: 'عالوقت', w: 2, help: 0.5, t: 70, p: 'hammer 2|lift 390/lift 420|hammer 2/seesaw|flat 16|hammer 3/lift 430|flat 8|lift 400' },
+  { n: 'عالوقت', w: 2, help: 0.5, t: 73, p: 'hammer 2|lift 390/lift 420|hammer 2/seesaw|flat 16|hammer 3/lift 430|flat 8|lift 400' },
   { n: 'راس الجبل', w: 2, help: 0.49, t: 32, p: 'to 180 32|step 24|flat 8/to 190 32|rocks 34/seesaw/gap 54 240/to 200 32|loose tyre 6/lift 420/drop 110|flat 14|jump 96/water 40 54' },
   { n: 'حارس الغروب', w: 2, help: 0.48, t: 61, boss: 1, p: 'hammer 3|drum 4/lift 440|wind 56 10/gap 52 230|hammer 2|drum 5/stones 5 36|lift 420/leap 360/hammer 3' },
   // swamp: heavy mud
@@ -86,7 +86,7 @@ window.LEVELS = [
   { n: 'مصعد الفحم', w: 7, help: 0.34, t: 50, p: 'elevator 140/tunnel 48|elevator 170/elevator 190|drop 120|flat 14|tunnel 50/elevator 200|elevator 150' },
   { n: 'عربة هاربة', w: 7, help: 0.33, t: 28, chase: 225, p: 'boost|tunnel 56/tunnel 40|boost|hill 70 30/logs 3 11|tunnel 50|boost/jump 76|tunnel 60|flat 8/hill 80 30|boost|tunnel 50/rocks 30|jump 84|tunnel 44' },
   { n: 'كهف الكريستال', w: 7, help: 0.33, t: 29, p: 'gap 52 230|tunnel 50/spring 190|tunnel 56/stones 6 38|elevator 180/crumble 420|tunnel 60|spring 170' },
-  { n: 'كسّارة', w: 7, help: 0.32, t: 36, p: 'hammer 3|tunnel 50/drum 6|hammer 2/tunnel 60|hammer 3/elevator 200|hammer 2|drum 5|flat 8' },
+  { n: 'كسّارة', w: 7, help: 0.32, t: 55, p: 'hammer 3|tunnel 50/drum 6|hammer 2/tunnel 60|hammer 3/elevator 200|hammer 2|drum 5|flat 8' },
   { n: 'بير عميق', w: 7, help: 0.31, t: 57, p: 'elevator 240|drop 160|flat 16/fan 360|elevator 180/lift 440|elevator 220/fan 400|tunnel 56' },
   { n: 'سكة مقطوعة', w: 7, help: 0.3, t: 25, p: 'tunnel 50|gap 52 235/tunnel 44|crumble 440/tunnel 50|leap 360/bridge|tunnel 60|gap 54 245' },
   { n: 'عتمة', w: 7, help: 0.3, t: 29, night: 0.95, p: 'rocks 44|tunnel 60/seesaw|flat 14|gap 54 240/stones 7 38|tunnel 50/hammer 3|crumble 440' },
@@ -97,12 +97,12 @@ window.LEVELS = [
   { n: 'أرض عم تنهار', w: 8, help: 0.27, t: 35, p: 'crumble 460/crumble 400|crumble 380/step 28|flat 8|crumble 480/crumble 440|gap 56 250/seesaw|flat 14|crumble 500/gap 56 250|crumble 460|stones 5 40' },
   { n: 'مدخنة', w: 8, help: 0.26, t: 27, p: 'fan 380 1|flat 8/fan 420|stones 6 38/spring 200|fan 400 1/fan 460 1|crumble 420' },
   { n: 'سباق الحمم', w: 8, help: 0.25, t: 31, chase: 245, p: 'boost|jump 84|logs 2 12/hill 80 30|whoops 4 11/leap 340|hill 60 28/jump 90|boost|rocks 30/logs 3 11|leap 350|flat 8/boost|hill 80 30|jump 90/whoops 4 11|leap 360|flat 10' },
-  { n: 'مطرقة النار', w: 8, help: 0.24, t: 39, p: 'hammer 2/hammer 2|crumble 440/hammer 1|stones 7 40/hammer 3/leap 370/hammer 2|stones 5 40/hammer 1|gap 54 240' },
+  { n: 'مطرقة النار', w: 8, help: 0.24, t: 45, p: 'hammer 2/hammer 2|crumble 440/hammer 1|stones 7 40/hammer 3/leap 370/hammer 2|stones 5 40/hammer 1|gap 54 240' },
   { n: 'رماد', w: 8, help: 0.24, t: 25, night: 0.6, p: 'sand 50 12|gap 56 250/wind 60 13|stones 6 40/sand 60 16|spring 210/wind 70 13|gap 56 255' },
   { n: 'معمل الحديد', w: 8, help: 0.23, t: 99, p: 'drum 6|elevator 220/lift 450|drum 6/elevator 240|hammer 3|lift 440/drum 7|hammer 3|elevator 200' },
   { n: 'فوهة البركان', w: 8, help: 0.22, t: 36, p: 'to 240 32|fan 440 1/spring 220|spring 210/elevator 260|stones 7 40/fan 480 1|to 220 30|gap 58 260' },
   { n: 'حجر فوق حجر', w: 8, help: 0.21, t: 24, p: 'stones 8 40|flat 8/seesaw|flat 14|stones 7 42/stones 6 44|crumble 480/leap 380|stones 8 40' },
-  { n: 'حارس البركان', w: 8, help: 0.2, t: 65, boss: 1, p: 'hammer 3|stones 7 42/fan 480 1|elevator 240/crumble 500/hammer 2/spring 220|lift 460/gap 58 265|drum 6|stones 6 44' },
+  { n: 'حارس البركان', w: 8, help: 0.2, t: 72, boss: 1, p: 'hammer 3|stones 7 42/fan 480 1|elevator 240/crumble 500/hammer 2/spring 220|lift 460/gap 58 265|drum 6|stones 6 44' },
   // moon: low gravity
   { n: 'خطوة صغيرة', w: 9, help: 0.2, t: 18, p: 'jump 90|hill 80 34/gap 50 330/jump 100|rocks 40/gap 54 380|hill 100 34' },
   { n: 'قفزة كبيرة', w: 9, help: 0.19, t: 28, p: 'leap 480|whoops 3 10/ice 40 0|leap 520/gap 56 400|seesaw|flat 14/ramp|leap 540/leap 560|jump 100|flat 12' },
@@ -118,13 +118,13 @@ window.LEVELS = [
 window.TOUR = [0, 1, 4, 5, 2, 6, 3, 7, 8, 9];
 window.GATES = [0, 12, 26, 41, 57, 74, 92, 110, 129, 148];
 window.WORLDS = [
-  { n: 'الغابة', sky: ['#2f9fe8', '#97d8f7', '#fff3cc'], fog: [206, 232, 226], far: [[214, 232, 244], [104, 146, 188]], near: [[150, 196, 128], [52, 112, 92]], leaf: [[14, 72, 34], [132, 200, 62]], grass: [[52, 116, 22], [164, 222, 66]], under: '#3f7a30', soil: [[92, 52, 26], [184, 120, 66]], trail: [[150, 98, 54], [222, 166, 104]] },
-  { n: 'الخريف', sky: ['#4c8fd0', '#f3cf9e', '#ffe6a0'], fog: [246, 214, 164], far: [[236, 196, 170], [150, 106, 122]], near: [[222, 142, 74], [122, 66, 48]], leaf: [[122, 34, 8], [255, 158, 36]], grass: [[128, 84, 16], [240, 186, 58]], under: '#8a5520', soil: [[88, 44, 22], [182, 104, 54]], trail: [[150, 88, 44], [226, 158, 90]] },
+  { n: 'الغابة', ground: 'grass', sky: ['#2f9fe8', '#97d8f7', '#fff3cc'], fog: [206, 232, 226], far: [[214, 232, 244], [104, 146, 188]], near: [[150, 196, 128], [52, 112, 92]], leaf: [[14, 72, 34], [132, 200, 62]], grass: [[52, 116, 22], [164, 222, 66]], under: '#3f7a30', soil: [[92, 52, 26], [184, 120, 66]], trail: [[150, 98, 54], [222, 166, 104]] },
+  { n: 'الخريف', ground: 'grass', sky: ['#4c8fd0', '#f3cf9e', '#ffe6a0'], fog: [246, 214, 164], far: [[236, 196, 170], [150, 106, 122]], near: [[222, 142, 74], [122, 66, 48]], leaf: [[122, 34, 8], [255, 158, 36]], grass: [[128, 84, 16], [240, 186, 58]], under: '#8a5520', soil: [[88, 44, 22], [182, 104, 54]], trail: [[150, 88, 44], [226, 158, 90]] },
   { n: 'الغروب', sky: ['#4a2f9a', '#ee5c80', '#ffbe5c'], fog: [244, 142, 116], far: [[238, 132, 142], [104, 56, 124]], near: [[176, 80, 104], [68, 36, 86]], leaf: [[28, 18, 48], [156, 88, 92]], grass: [[74, 42, 62], [232, 130, 78]], under: '#4c2648', soil: [[72, 32, 38], [170, 84, 64]], trail: [[140, 70, 60], [236, 142, 88]] },
-  { n: 'التلج', sky: ['#3f8fdc', '#b4dcf6', '#fbf6e8'], fog: [222, 236, 248], far: [[246, 251, 255], [132, 170, 214]], near: [[222, 236, 248], [84, 128, 164]], leaf: [[14, 66, 74], [204, 230, 236]], grass: [[140, 170, 184], [250, 253, 255]], under: '#86a9c2', soil: [[70, 62, 74], [152, 138, 138]], trail: [[202, 216, 234], [255, 255, 255]], snow: 1, grip: .82, wave: [238, 246, 252] },
+  { n: 'التلج', ground: 'snow', sky: ['#3f8fdc', '#b4dcf6', '#fbf6e8'], fog: [222, 236, 248], far: [[246, 251, 255], [132, 170, 214]], near: [[222, 236, 248], [84, 128, 164]], leaf: [[14, 66, 74], [204, 230, 236]], grass: [[140, 170, 184], [250, 253, 255]], under: '#86a9c2', soil: [[70, 62, 74], [152, 138, 138]], trail: [[202, 216, 234], [255, 255, 255]], snow: 1, grip: .82, wave: [238, 246, 252] },
   { n: 'الشط', tree: 'palm', dense: .42, sky: ['#0f8fd8', '#7fe0ee', '#fff0c0'], fog: [206, 240, 240], far: [[196, 238, 240], [70, 168, 196]], near: [[240, 222, 164], [150, 170, 120]], leaf: [[10, 88, 52], [150, 220, 72]], grass: [[92, 140, 40], [214, 232, 104]], under: '#c9b277', soil: [[150, 104, 58], [232, 190, 120]], trail: [[206, 160, 98], [250, 220, 160]], wave: [250, 222, 160] },
   { n: 'الصحرا', tree: 'cactus', dense: .22, sky: ['#2f8fd6', '#f7c986', '#ffe9b0'], fog: [250, 218, 168], far: [[244, 178, 122], [176, 84, 66]], near: [[238, 176, 98], [178, 92, 50]], leaf: [[24, 84, 50], [146, 196, 92]], grass: [[150, 116, 40], [240, 206, 104]], under: '#b06a34', soil: [[140, 66, 32], [226, 142, 76]], trail: [[206, 136, 70], [252, 206, 130]], wave: [236, 178, 102] },
-  { n: 'المستنقع', tree: 'dead', dense: .55, rain: 1, sun: .25, grip: .95, sky: ['#3f5a58', '#8aa58c', '#cfd9a8'], fog: [150, 172, 142], far: [[128, 156, 136], [62, 90, 82]], near: [[96, 124, 84], [38, 58, 46]], leaf: [[28, 34, 26], [122, 128, 84]], grass: [[38, 72, 28], [140, 178, 66]], under: '#33472f', soil: [[42, 36, 24], [104, 88, 54]], trail: [[72, 60, 36], [146, 126, 80]], wave: [112, 128, 92] },
+  { n: 'المستنقع', ground: 'grass', tree: 'dead', dense: .55, rain: 1, sun: .25, grip: .95, sky: ['#3f5a58', '#8aa58c', '#cfd9a8'], fog: [150, 172, 142], far: [[128, 156, 136], [62, 90, 82]], near: [[96, 124, 84], [38, 58, 46]], leaf: [[28, 34, 26], [122, 128, 84]], grass: [[38, 72, 28], [140, 178, 66]], under: '#33472f', soil: [[42, 36, 24], [104, 88, 54]], trail: [[72, 60, 36], [146, 126, 80]], wave: [112, 128, 92] },
   { n: 'المنجم', tree: 'crystal', dense: .3, bare: 1, sun: 0, clouds: 0, sky: ['#120f26', '#2a2150', '#4a3a7a'], fog: [70, 58, 116], far: [[92, 78, 142], [34, 28, 64]], near: [[70, 56, 104], [26, 20, 46]], leaf: [[40, 60, 150], [120, 240, 255]], grass: [[60, 54, 90], [150, 140, 190]], under: '#241c44', soil: [[40, 32, 56], [104, 86, 122]], trail: [[92, 78, 110], [176, 158, 190]], wave: [150, 130, 190] },
   { n: 'البركان', tree: 'dead', dense: .34, bare: 1, lava: 1, sun: .4, clouds: .4, sky: ['#2a0d18', '#a02a1c', '#ff9a3c'], fog: [196, 84, 48], far: [[150, 52, 40], [52, 18, 26]], near: [[96, 34, 30], [30, 12, 18]], leaf: [[16, 10, 12], [92, 50, 42]], grass: [[60, 30, 26], [140, 70, 50]], under: '#3a1218', soil: [[36, 22, 24], [96, 58, 52]], trail: [[70, 46, 46], [150, 104, 94]], wave: [255, 120, 30] },
   { n: 'القمر', tree: 'spire', dense: .3, bare: 1, stars: 1, sun: 0, clouds: 0, grav: 8, sky: ['#03040f', '#0d1336', '#2a2f66'], fog: [70, 78, 130], far: [[150, 156, 190], [56, 60, 96]], near: [[176, 178, 200], [76, 78, 110]], leaf: [[70, 72, 98], [214, 216, 232]], grass: [[120, 122, 146], [220, 222, 236]], under: '#4b4f78', soil: [[72, 74, 96], [156, 158, 180]], trail: [[150, 152, 174], [226, 228, 240]], wave: [130, 90, 220] }];

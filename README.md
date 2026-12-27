@@ -25,6 +25,7 @@ python3 -m http.server 8000 -d web
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit, engine interface, physics, saving, share codes
 - [Design](docs/DESIGN.md): principles, look, controls, screens, difficulty
 - [Specification](docs/SPEC.md): every rule and number in the game
+- [Bikes](docs/BIKES.md): the real classes, their sources, and how each bike rides
 - [Native app](docs/NATIVE.md): the Java version, how to build it, and what CI checks
 - [Releases](docs/RELEASES.md): how a version goes out, to Netlify too
 - [Testing](docs/TESTING.md): what is tested and how to run it
@@ -35,7 +36,7 @@ One repository holds every version, so a new level reaches all of them.
 
 | Folder | What it holds |
 | --- | --- |
-| `web/` | The browser game: `index.html` (screens, saving, modes), `engine.js` (tracks, physics, scenery), `parts.js` (springs, fans, elevators), `bikes.js`, `bikeart.js`, `rider.js`, `levels.js`, and planck.js 1.3.0, a JavaScript port of the Box2D physics engine (MIT) |
+| `web/` | The browser game: `index.html` (screens, saving, modes), `engine.js` (tracks, physics, scenery), `parts.js` (springs, fans, elevators), `bikes.js`, `physics.js` (how each bike rides), `bikeart.js`, `rider.js`, `levels.js`, and planck.js 1.3.0, a JavaScript port of the Box2D physics engine (MIT) |
 | `native/core`, `native/physics`, `native/gdx` | The same game in Java, shared by every native version |
 | `native/android` | The Android app |
 | `native/desktop` | The Mac app (also Windows and Linux) |

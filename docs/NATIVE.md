@@ -21,9 +21,13 @@ native/
 
 ## One source for levels
 
-`web/levels.js` is still the source. `node tools/export-data.mjs` writes `core/.../Data.java`; CI fails if they differ. `tests/data/golden.txt` holds 140 tracks as the browser builds them, and the Java tracks must match them point by point. `web/rider.js` is the source of the rider's drawing in the same way: the same command writes `RiderArt.java`. The poses are in `Rider.java`, by hand. `web/bikeart.js` becomes `BikeArt.java` too; `Art.java` draws the steps of both. The bikes' moving parts are in `ride()` of `web/bikes.js` and again in `Bikes.java`: change both.
+`web/levels.js` is still the source. `node tools/export-data.mjs` writes `core/.../Data.java`; CI fails if they differ. `tests/data/golden.txt` holds 140 tracks as the browser builds them, and the Java tracks must match them point by point. `web/rider.js` is the source of the rider's drawing in the same way: the same command writes `RiderArt.java`. The poses are in `Rider.java`, by hand. `web/bikeart.js` becomes `BikeArt.java` too; `Art.java` draws the steps of both. `web/physics.js`, how each bike rides, becomes `Phys.java`. The bikes' moving parts are in `ride()` of `web/bikes.js` and again in `Bikes.java`: change both.
 
 After changing a track rule in `web/engine.js`, make the same change in `Track.java` and run `node tools/golden.mjs`.
+
+## Physics
+
+`Engine.java` has the same step as `web/engine.js`: change both. Then `node tests/ride.mjs bench --write` writes the browser's bench to `tests/data/bench.txt`, and `Check bench` compares Java with it and checks who is better at what. See [BIKES.md](BIKES.md).
 
 ## Engine sound
 
@@ -60,4 +64,4 @@ If one kind fails to build, its last good file stays, and the list there says wh
 
 ## What CI proves
 
-`.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks); the engine sounds, by measurement; the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start, menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.
+`.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks); the test bench, compared with the browser's; the engine sounds, by measurement; the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start, menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.
