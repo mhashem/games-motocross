@@ -1,0 +1,37 @@
+package mudbeast;
+
+import java.util.Random;
+import java.util.TreeMap;
+
+/** Plays the whole app by touch, without a screen: pause, several fingers, and thousands of careless touches. */
+final class Play {
+  private final Blank g = new Blank(); String saved = "tip=1\ncoins=900\n", shared, clip = ""; Game game; double w, h; private static final double DT = 1 / 60.0;
+  private Play(double w, double h) { this.w = w; this.h = h; StringBuilder s = new StringBuilder(saved); for (int i = 0; i < 43; i++) s.append("star.").append(i).append("=7\ntime.").append(i).append("=30\n"); saved = s.toString(); open(); }
+  private void open() { game = new Game(new Game.Host() { @Override public String load() { return saved; } @Override public void save(String s) { saved = s; } @Override public void share(String t) { shared = t; } @Override public String clipboard() { return clip; } @Override public int today() { return 20261227; } @Override public void quit() { } }); game.surface(g); }
+  private void run(double seconds) { for (int i = 0; i < Math.max(1, (int) Math.round(seconds / DT)); i++) { game.frame(g, w, h, 0, 0, 0, 0, DT, 2); g.check(); } }
+  private void tap(int id, double x, double y) { game.touch(id, 0, x, y); run(DT); game.touch(id, 2, x, y); run(DT); }
+  private String place() { Engine e = game.e; return e.x() + " " + e.y() + " " + e.angle() + " " + e.cpI + " " + e.dead + " " + game.falls + " " + game.seen; }
+  private void frozen(String what) { if (!game.seen.equals("stop")) { Check.fail(what + ": not paused but in " + game.seen); return; } String a = place(); run(3); if (!place().equals(a)) Check.fail(what + ": moved while paused, " + a + " to " + place()); }
+  private String keys() { Engine.Keys k = game.e.key; return (k.gas ? "g" : "") + (k.brake ? "b" : "") + (k.back ? "l" : "") + (k.fwd ? "r" : ""); }
+  private void keys(String want, String what) { if (!keys().equals(want)) Check.fail(what + ": holds '" + keys() + "', not '" + want + "'"); }
+  private double[] pad(int i) { double[] p = game.pad(i); return new double[] {p[0] + p[2] / 2, p[1] + p[3] / 2}; }
+
+  static void all() {
+    int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
+    for (double[] z : sizes) { Play p = new Play(z[0], z[1]); double[] stop = {35, 33};
+      for (int i : new int[] {0, 3, 12, 27, 44, 55, 77, 99}) for (double wait : new double[] {.5, 2.5}) { p.game.start(i); p.run(.1); p.game.touch(1, 0, p.pad(0)[0], p.pad(0)[1]); p.run(wait); p.tap(2, stop[0], stop[1]); p.frozen("level " + (i + 1)); p.keys("", "paused with the gas held"); p.game.back(); if (!p.game.run) Check.fail("does not go on after a pause"); p.game.touch(1, 2, 0, 0); n++; }
+      p.game.start(4); p.run(.1); p.game.e.jump(p.game.e.tr.end - 90); p.game.key(0, true); p.run(.15); p.game.back(); p.frozen("just before the finish"); p.game.key(0, false); p.game.back(); n++;
+      p.game.endless(); p.run(.6); p.game.back(); p.frozen("endless"); p.game.mountain(); p.run(.6); p.game.back(); p.frozen("mountain"); n += 2;
+      p.game.start(4); p.run(.1); p.game.finish(); p.run(.2); p.game.back(); p.run(1); if (!p.game.seen.equals("end")) Check.fail("the back button lost the result, now in " + p.game.seen); p.game.back(); n++;
+      p.game.start(2); p.game.hidden(); p.run(.3); p.frozen("left while loading"); p.game.shown(); n++;
+      p.game.start(2); p.run(.1); double[] gas = p.pad(0), brake = p.pad(1), back = p.pad(2), fwd = p.pad(3); Game q = p.game;
+      q.touch(1, 0, gas[0], gas[1]); q.touch(2, 0, back[0], back[1]); p.keys("gl", "two at once"); q.touch(2, 2, back[0], back[1]); p.keys("g", "one let go"); q.touch(1, 1, brake[0], brake[1]); p.keys("b", "slide to the brake"); q.touch(1, 1, gas[0], gas[1] - 90); p.keys("b", "slid off the edge"); q.touch(1, 1, gas[0], gas[1]); p.keys("g", "back to the gas"); q.touch(2, 0, gas[0], gas[1]); q.touch(1, 2, gas[0], gas[1]); p.keys("g", "a second finger on the same control"); q.touch(2, 2, gas[0], gas[1]); p.keys("", "all let go");
+      q.touch(1, 0, (back[0] + fwd[0]) / 2, back[1]); if (p.keys().length() != 1) Check.fail("a touch between two controls holds '" + p.keys() + "'"); q.cancel(1); p.keys("", "touch taken away"); n += 8; }
+    TreeMap<String, Integer> seen = new TreeMap<String, Integer>();
+    for (int s = 1; s <= 6; s++) { Play p = new Play(sizes[s % 3][0], sizes[s % 3][1]); Random r = new Random(s); p.run(DT); boolean[] on = new boolean[4]; double[] at = new double[8];
+      for (int i = 0; i < 12000; i++) { int id = r.nextInt(3); double x = r.nextDouble() * p.w, y = r.nextInt(2) == 0 ? p.h - r.nextDouble() * 130 : r.nextDouble() * p.h; if (on[id]) { if (r.nextInt(3) == 0) p.game.touch(id, 1, x, y); else { if (r.nextInt(12) == 0) p.game.cancel(id); else p.game.touch(id, 2, at[id * 2], at[id * 2 + 1]); on[id] = false; } } else { p.game.touch(id, 0, x, y); at[id * 2] = x; at[id * 2 + 1] = y; on[id] = true; }
+        if (r.nextInt(400) == 0) p.game.back(); if (r.nextInt(900) == 0) { p.game.hidden(); p.game.shown(); } if (r.nextInt(1500) == 0) { double t = p.w; p.w = p.h; p.h = t; } if (r.nextInt(3000) == 0) { p.open(); p.run(DT); } if (i % 3 == 0) p.run(DT); String v = p.game.seen; seen.put(v, seen.containsKey(v) ? seen.get(v) + 1 : 1);
+        if (p.game.run && !v.equals("game")) { Check.fail("riding behind " + v); return; } if (!v.equals("game") && !p.keys().isEmpty()) { Check.fail("a control is stuck in " + v); return; } if (Double.isNaN(p.game.e.x())) { Check.fail("the bike is lost"); return; } } }
+    System.out.println(n + " pause and touch cases, 72000 careless touches in: " + seen); for (String v : new String[] {"home", "levels", "garage", "mine", "draw", "code", "game", "stop"}) if (!seen.containsKey(v)) Check.fail("never came to " + v);
+  }
+}
