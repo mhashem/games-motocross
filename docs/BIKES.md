@@ -84,6 +84,10 @@ The Java game must agree with this table: within 1 degree for climbs and `lift`,
 
 Read it with care: on hard ground the supermoto's sticky tyres also climb steepest. On everything loose the 450s do.
 
+## Fair times
+
+The star for the time must be within reach of most bikes; `Check fair` proves it with a rider in a hurry, 60 tries on each. Four levels were made easier for this, all four full of hammers or lifts, where a rider who misses one swing waits for the next: 48 (70 to 73 s), 75 (36 to 55 s), 85 (39 to 45 s) and 90 (65 to 72 s). Level 75 was already out of reach for most bikes before this change. Some levels still suit some bikes better: the test rider does not get the time star of level 51, which is nearly all mud, on the supermoto.
+
 ## Sources
 
 1. Collected with their links in [issue #9](https://github.com/mhashem/games-motocross/issues/9): Dirt Rider dyno tests, makers' sheets and comparison tests. We did not open these again.

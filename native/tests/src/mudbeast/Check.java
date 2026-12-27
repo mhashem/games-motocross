@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Tests with no screen: tracks match the browser game, and an automatic rider can finish them.
- *   java -cp ... mudbeast.Check tracks | levels [shard/of] [seeds] | mountain | endless | extra | bench | play | sound [folder for WAV files]
+ *   java -cp ... mudbeast.Check tracks | levels [shard/of] [seeds] | mountain | endless | extra | fair [shard/of] | bench | play | sound [folder for WAV files]
  */
 public final class Check {
   static int bad; static void fail(String s) { bad++; System.out.println((System.getenv("GITHUB_ACTIONS") != null ? "::error::" : "FAIL  ") + s); }
@@ -14,7 +14,7 @@ public final class Check {
 
   public static void main(String[] a) throws Exception {
     String m = a.length > 0 ? a[0] : "tracks"; int[] sh = {1, 1}; if (a.length > 1 && !m.equals("sound")) { String[] p = a[1].split("/"); sh = new int[] {Integer.parseInt(p[0]), Integer.parseInt(p[1])}; } int seeds = a.length > 2 ? Integer.parseInt(a[2]) : 2;
-    if (m.equals("tracks")) tracks(a.length > 3 ? a[3] : "native/tests/data/golden.txt"); else if (m.equals("levels")) levels(sh, seeds); else if (m.equals("mountain")) mountain(sh); else if (m.equals("endless")) endless(seeds); else if (m.equals("extra")) extra(); else if (m.equals("play")) Play.all(); else if (m.equals("bench")) Bench.all(a.length > 3 ? a[3] : "native/tests/data/bench.txt"); else if (m.equals("sound")) Sound.all(a.length > 1 ? a[1] : null); else { System.err.println("unknown: " + m); System.exit(2); }
+    if (m.equals("tracks")) tracks(a.length > 3 ? a[3] : "native/tests/data/golden.txt"); else if (m.equals("levels")) levels(sh, seeds); else if (m.equals("mountain")) mountain(sh); else if (m.equals("endless")) endless(seeds); else if (m.equals("extra")) extra(); else if (m.equals("play")) Play.all(); else if (m.equals("fair")) fair(sh); else if (m.equals("bench")) Bench.all(a.length > 3 ? a[3] : "native/tests/data/bench.txt"); else if (m.equals("sound")) Sound.all(a.length > 1 ? a[1] : null); else { System.err.println("unknown: " + m); System.exit(2); }
     System.out.println(bad == 0 ? "all good" : bad + " problems"); System.exit(bad == 0 ? 0 : 1);
   }
 
@@ -34,6 +34,13 @@ public final class Check {
     for (int i = 0; i < 100; i++) { if (i % sh[1] != sh[0] - 1) continue; int ok = 0, all = 0; StringBuilder falls = new StringBuilder(); double best = 1e9;
       for (int k = 0; k < Bikes.COUNT; k++) { int mine = 0; String at = ""; for (int n = 0; n < seeds && (k < 3 || mine == 0); n++) { Bot b = new Bot(BIKES.all[k]); b.start(Data.LEVELS[i].copy(), n * 31 + i * 7 + k + 1); boolean f = b.ride(420); all++; if (f) { ok++; mine++; best = Math.min(best, b.time); } else at += b.where + " / "; falls.append(b.falls).append(','); } if (mine == 0) fail("level " + (i + 1) + " (" + Data.LEVELS[i].n + "), bike " + k + " never finished: " + at); }
       System.out.printf("%3d  %d/%d finished  falls %s  best %.1f (target %d)  %s%n", i + 1, ok, all, falls, best, Data.LEVELS[i].t, Data.LEVELS[i].n); if (ok < all * .6) fail("level " + (i + 1) + ": only " + ok + " of " + all + " finished"); if (best > Data.LEVELS[i].t * 1.7) fail("level " + (i + 1) + ": target time is out of reach, best " + best); }
+  }
+  /** The star for the time must be within reach of most bikes: a rider in a hurry gets up to 60 tries on each. */
+  static void fair(int[] sh) {
+    int[] miss = new int[Bikes.COUNT]; for (int i = 0; i < 100; i++) { if (i % sh[1] != sh[0] - 1) continue; int T = Data.LEVELS[i].t, ok = 0; StringBuilder no = new StringBuilder();
+      for (int k = 0; k < Bikes.COUNT; k++) { boolean done = false; for (int n = 0; n < 60 && !done; n++) { Bot b = new Bot(BIKES.all[k]); b.quick = true; b.start(Data.LEVELS[i].copy(), 500 + n * 31 + i * 7 + k); done = b.ride(T) && b.time <= T; } if (done) ok++; else { miss[k]++; no.append(' ').append(BIKES.all[k].ph.id); } }
+      if (no.length() > 0) System.out.println("level " + (i + 1) + ", target " + T + ": not in 60 tries with" + no); if (ok < 5) fail("level " + (i + 1) + ": only " + ok + " of " + Bikes.COUNT + " bikes beat the target time of " + T); }
+    System.out.println("levels where a bike did not get the star for the time: " + java.util.Arrays.toString(miss));
   }
   static void mountain(int[] sh) { for (int p = 0; p < 8; p++) { if (p % sh[1] != sh[0] - 1) continue; for (int k : new int[] {0, 1, 2, 3 + p % 5}) { Bot b = new Bot(BIKES.all[k]); b.start(Pieces.mountain(p), p * 7 + k + 1); boolean f = b.ride(6000); System.out.printf("part %d  bike %d  %s  %.0f s  %d falls%n", p + 1, k, f ? "finished" : "STUCK", b.time, b.falls); if (!f) fail("mountain part " + (p + 1) + ", bike " + k + ": " + b.where); } } }
   static void endless(int seeds) { for (int k = 0; k < Bikes.COUNT; k++) for (int n = 0; n < (k < 3 ? seeds : 1); n++) { Bot b = new Bot(BIKES.all[k]); Level l = new Level(); l.n = "e"; l.w = (n * 3 + k) % 8; l.help = 1; l.endless = true; l.seed = n * 77 + k; b.start(l, n * 31 + k + 1); int still = 0; double last = 0; StringBuilder s = new StringBuilder(); for (int t = 60; t <= 1200; t += 60) { b.ride(t); double m = b.e.x() / 50; if (m - last < 5) still++; last = m; s.append((int) m).append(' '); } System.out.println("bike " + k + "  " + s + "m  " + b.falls + " falls  " + b.e.tr.obs.size() + " objects"); if (still > 3) fail("endless, bike " + k + " seed " + n + ": stuck for " + still + " minutes at " + b.where); if (b.e.tr.obs.size() > 400) fail("endless keeps " + b.e.tr.obs.size() + " objects"); } }

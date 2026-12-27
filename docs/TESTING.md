@@ -14,6 +14,8 @@ GitHub Actions runs all of this on every push and pull request (`.github/workflo
 
 `npm run check` and `Check sound` (Java) also cover the engine sounds: same numbers in both games, the firing rate follows the rpm, the resonances stay, no clicks or clipping, silence when paused, muted or away. Nobody has judged by ear in a test.
 
+`Check fair` (Java) lets a rider in a hurry try each level up to 60 times on each bike: at least five of the eight bikes must beat the target time.
+
 The Java game has the same checks without a screen: `cd native && ./gradlew :tests:run --args=play` runs the whole app, with pause and finger cases and 72,000 careless touches.
 
 ## The automatic rider
