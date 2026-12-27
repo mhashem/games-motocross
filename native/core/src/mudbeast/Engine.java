@@ -52,6 +52,8 @@ public final class Engine {
   static Vec2 VM(double x, double y) { return new Vec2((float) x, (float) y); }
   private double rand() { return rnd.nextDouble(); }
   double hAt(double x) { return tr.hAt(x); }
+  /** How high on the mountain: 0 the valley, 1 the highest summit. */
+  double alt(double y) { return U.mix(lvl.lo, lvl.trail > 0 ? lvl.hi : 1, U.clamp(y / Math.max(1, tr.top), 0, 1)); }
   static double px(Body b) { return b.getPosition().x * U.PPM; }
   static double py(Body b) { return b.getPosition().y * U.PPM; }
 
@@ -59,8 +61,11 @@ public final class Engine {
   public void build(Level l) {
     lvl = l; W = Data.WORLDS[l.w]; tr = new Track(l, l.endless ? api.more(0) : null);
     world = new World(VM(0, -W.grav)); world.setContactListener(new Touch()); bodies.clear(); earth.clear(); gnd = world.createBody(new BodyDef()); laid = 0; T = clock = 0; EdgeShape wall = new EdgeShape(); wall.set(V(30, hAt(30) - 50), V(30, hAt(30) + 900)); fix(gnd, wall, 0, 0, null).setFriction(0);
-    lay(0, 0); parts.clear(); drops.clear(); ruts.clear(); dirt = 0; cpI = 0; dead = air = spin = stuck = down = farX = 0; flyer = null; done = hit = told = false; c = null; motor = new Motor(api.bike().sound, api.bike().ph.gears); chX = -1e9; chase(); spawn(tr.cps.get(0)); snapCam();
+    lay(0, 0); parts.clear(); drops.clear(); ruts.clear(); dirt = 0; cpI = 0; dead = air = spin = stuck = down = farX = 0; flyer = null; done = hit = told = false; c = null; power(); chX = -1e9; chase(); spawn(tr.cps.get(0)); snapCam();
   }
+  private void power() { motor = new Motor(api.bike().sound, api.bike().ph.gears); }
+  /** Another bike, at the last flag. */
+  public void swap() { power(); back(); }
   private void snapCam() { camX = px(c); camY = py(c); }
   private static Fixture fix(Body b, Shape s, double density, double friction, String tag) { FixtureDef f = new FixtureDef(); f.shape = s; f.density = (float) density; f.friction = (float) friction; f.userData = tag; return b.createFixture(f); }
   private static PolygonShape box(double w, double h) { PolygonShape p = new PolygonShape(); p.setAsBox(M(w), M(h)); return p; }
@@ -249,7 +254,7 @@ public final class Engine {
     int n = 0; for (int i = 0; i < parts.size(); i++) { Bit p = parts.get(i); p.t -= dt; if (p.k == 'd' || p.k == 'i' || p.k == 's') { p.vx *= 1 - 1.8 * dt; p.vy *= 1 - 1.2 * dt; p.r += 26 * dt; } else p.vy -= 640 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if ((p.k == 'm' || p.k == 'w') && p.vy < 0) { Track.Pool q = tr.poolAt(p.x); if (p.y < hAt(p.x) || q != null && p.y < q.l) { if (q != null) q.v[(int) U.clamp((p.x - q.a) / 9, 1, q.n - 2)] += 3; p.t = 0; } } if (p.t > 0) parts.set(n++, p); } while (parts.size() > n) parts.remove(parts.size() - 1);
     for (int i = drops.size() - 1; i >= 0; i--) { Drop q = drops.get(i); q.t -= dt; q.y += dt * (q.mud ? .015 : .07); if (q.t <= 0) drops.remove(i); }
     if (flyer != null) { Flyer f = flyer; f.t += dt; f.vy -= 640 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += f.w * dt; double g = hAt(f.x) + 12; if (f.y < g) { f.y = g; f.vy *= -.3; f.vx *= .7; f.w *= .6; f.a += ((Math.floor(f.a / Math.PI) + .5) * Math.PI - f.a) * Math.min(1, dt * 9); } }
-    double x = px(c), y = py(c), vx = c.getLinearVelocity().x, z = 1.12 - U.clamp(Math.abs(vx) / 14, 0, 1) * .14; camX += (x + vx * 7 - camX) * Math.min(1, dt * 7); camY += (y * .55 + hAt(x + 70) * .45 - camY) * Math.min(1, dt * 5); camZ += (z - camZ) * Math.min(1, dt * 1.5);
+    double x = px(c), y = py(c), vx = c.getLinearVelocity().x, z = 1.12 - U.clamp(Math.abs(vx) / 14, 0, 1) * .14; if (W.peak) z -= .06 + .2 * U.clamp((x - tr.end + 700) / 700, 0, 1); camX += (x + vx * 7 - camX) * Math.min(1, dt * 7); double ahead = W.peak ? y * .5 + Math.max(hAt(x + 70), y - 160) * .3 + U.clamp(hAt(x + 330), y - 190, y + 260) * .2 : y * .55 + hAt(x + 70) * .45; camY += (ahead - camY) * Math.min(1, dt * 5); camZ += (z - camZ) * Math.min(1, dt * 1.5);
   }
 
   // ---- what the game around it reads

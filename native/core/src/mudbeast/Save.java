@@ -26,6 +26,9 @@ public final class Save {
   public int next() { for (int i = 0; i < Data.LEVELS.length; i++) if (open(i) && stars(i) == 0) return i; return Data.LEVELS.length - 1; }
   /** Notes a finished run; true if it is the best time so far. */
   public boolean finish(int i, double t, int falls) { double was = best(i); boolean better = was == 0 || t < was; set("star." + i, stars(i) | 1 | (t <= Data.LEVELS[i].t ? 2 : 0) | (falls == 0 ? 4 : 0)); if (better) set("time." + i, t); return better; }
+  /** Best time on a mountain trail, 0 if never at the top; the bike it was done on is bike.. of the same name. */
+  public double summit(int i) { return num("hi.time." + i); }
+  public int summits() { int n = 0; for (int i = 0; i < Data.TRAILS.length; i++) if (summit(i) > 0) n++; return n; }
   public int coins() { return get("coins"); }
   public void earn(int n) { set("coins", coins() + n); }
   public boolean owns(int bike, int paint) { return paint == 0 || get("own." + bike + "." + paint) == 1; }
