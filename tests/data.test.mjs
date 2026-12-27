@@ -54,3 +54,8 @@ test('the endless road uses only known pieces at every difficulty', () => {
   let q = 5; const R = () => (q = (q * 16807) % 2147483647) / 2147483647, last = [];
   for (let n = 0; n < 4000; n++) for (const { k } of parse(PIECES(n / 4000 * 1.35, R, last, 1))) assert.ok(LIMITS[k], k);
 });
+
+test('every bike has an engine sound, and the Java copy is compared with the current one', async () => {
+  load('sound.js'); const { stale } = await import('../tools/sounds.mjs'), used = [...readFileSync(new URL('../web/bikes.js', import.meta.url), 'utf8').matchAll(/sound: '(\w+)'/g)].map(m => m[1]);
+  assert.equal(used.length, 3); for (const k of used) assert.ok(window.SOUND.KINDS[k], 'no engine called ' + k); assert.equal(stale(), '', 'run node tools/sounds.mjs');
+});

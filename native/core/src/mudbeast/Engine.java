@@ -231,5 +231,5 @@ public final class Engine {
 
   // ---- what the game around it reads
   public double x() { return px(c); } public double y() { return py(c); } public double angle() { return c.getAngle(); } public double speed() { return c.getLinearVelocity().x; } public double turn() { return c.getAngularVelocity(); } public boolean onGround() { return touching(a) || touching(b); }
-  public double progress() { return Double.isInfinite(tr.end) ? 0 : x() / tr.end; } public double mud() { return dirt; } public double wheel() { return Math.abs(a.getAngularVelocity()) / (vmax / M(r)); } public boolean skidding() { return sk == 1; }
+  public double progress() { return Double.isInfinite(tr.end) ? 0 : x() / tr.end; } public double mud() { return dirt; } public double wheel() { return Math.abs(a.getAngularVelocity()) / (vmax / M(r)); } /** Speed over the road, 0..1 of the top speed. */ public double road() { Vec2 v = c.getLinearVelocity(); return Math.sqrt(v.x * v.x + v.y * v.y) / vmax; } public boolean skidding() { return sk == 1; }
 }

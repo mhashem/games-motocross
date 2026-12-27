@@ -16,6 +16,18 @@ final class Play {
   private void keys(String want, String what) { if (!keys().equals(want)) Check.fail(what + ": holds '" + keys() + "', not '" + want + "'"); }
   private double[] pad(int i) { double[] p = game.pad(i); return new double[] {p[0] + p[2] / 2, p[1] + p[3] / 2}; }
 
+  /** The engine is heard on a ride and nowhere else. */
+  static void sound() {
+    Play p = new Play(390, 844); p.game.start(0); p.run(.1); double[] stop = {35, 33}, gas = p.pad(0); for (Motor.Kind k : Motor.KINDS) k.make();
+    p.game.touch(1, 0, gas[0], gas[1]); p.hears("riding"); p.tap(2, stop[0], stop[1]); p.quiet("paused"); p.game.back(); p.hears("riding again");
+    p.game.synth.mute = true; p.quiet("sound off"); p.game.synth.mute = false; p.hears("sound on again"); p.game.hidden(); p.heard(.3); if (!p.game.synth.silent()) Check.fail("still sounds after leaving the game"); p.game.shown(); p.quiet("back, still paused"); p.game.back(); p.hears("riding after coming back");
+    p.game.finish(); p.quiet("the end"); p.game.back(); p.quiet("menu"); System.out.println("the engine is heard on a ride and silent when paused, muted, away, at the end and in menus");
+  }
+  /** Runs the game and its sound together; returns the loudest sample of the last fifth. */
+  private double heard(double seconds) { float[] b = new float[735]; int n = (int) Math.round(seconds * 60); double top = 0; for (int i = 0; i < n; i++) { if (!game.synth.silent() || game.run) run(DT); game.synth.render(b, b.length); for (float v : b) { if (Math.abs(v) >= 1 || v != v) Check.fail("clipped"); if (i >= n * 4 / 5) top = Math.max(top, Math.abs(v)); } } return top; }
+  private void hears(String when) { double v = heard(1); if (v < .05) Check.fail("no engine, " + when + ": " + v); }
+  private void quiet(String when) { run(DT); double v = heard(2.5); if (v != 0) Check.fail("not silent, " + when + ": " + v); }
+
   static void all() {
     int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
     for (double[] z : sizes) { Play p = new Play(z[0], z[1]); double[] stop = {35, 33};
