@@ -4,11 +4,12 @@ GitHub Actions runs all of this on every push and pull request (`.github/workflo
 
 | Job | Command | What it proves |
 | --- | --- | --- |
-| Level data | `npm run check` | 100 levels, ten per world; names, target times and piece sizes are valid; no two levels are alike; help only goes down; star gates can be passed; the mountain has not changed under players' feet |
+| Level data | `npm run check` | 100 levels, ten per world; names, target times and piece sizes are valid; no two levels are alike; help only goes down; star gates can be passed; the mountain has not changed under players' feet; the trails use known pieces |
 | Touch tests | `node tests/ui.mjs chromium` (also `webkit`, `firefox`) | Every screen fits four screen sizes, and riding, stars, saving, old saves, codes, drawing, garage, endless and mountain work. WebKit is the engine inside Safari. Also: a paused ride stands perfectly still in every mode; two and three real fingers, sliding between buttons, pausing with the gas held (Chromium); and 30,000 careless touches |
 | Levels | `npm run ride` | An automatic rider finishes each of the 100 levels with each of the eight bikes (the first three with every seed, the newer five once) |
 | Mountain | `npm run ride:mountain` | It finishes all 80 camps with each of the first three bikes, and each part with one of the newer five |
 | Endless | `npm run ride:endless` | Distance keeps growing for 20 minutes a run, and old track is cleared from memory |
+| Mountain trails | `node tests/ride.mjs trails` | Which bikes get up each trail, and which never do in as many honest tries: exactly what the card shows |
 | Test bench | `node tests/ride.mjs bench` | Every bike on the same made-up roads: speed, braking, climbs, mud, sand, rocks, air. The numbers must be those in `native/tests/data/bench.txt`; the Java bench agrees with them and checks the order of the bikes ([BIKES.md](BIKES.md)) |
 | Daily and drawn tracks | `npm run ride:extra` | A month of daily tracks, and at least 85% of random drawings, can be finished |
 

@@ -205,13 +205,13 @@ public final class Data {
         "leap 560|cp|hammer 2|cp|elevator 280|stones 8 44|cp|fan 560 1|drum 7|cp|tunnel 64|cp|crumble 540|spring 300|cp|lift 490|cp|hammer 2|cp|gap 60 430|seesaw|flat 14|cp|ice 44 110|spring 280|leap 580|flat 10")};
   /** Mountain trails. After the name: world, help, coins, bikes that get up (bits), part of the mountain. */
   public static final Level[] TRAILS = {
-    Level.trail(1, "درب الزعتر", 10, 0.9, 20, 255, 0, 0.3,
+    Level.trail(1, "درب الزعتر", 10, 0.9, 20, 255, 0, 0.26,
         "flat 6|rise 13 60 grass|flat 10|rise 18 80|cp|flat 6|logs 2 14|rise 20 90 grass|flat 14|cp|to -70 30|flat 6|rise 23 110|coins 5|flat 10|cp|ledges 2 10 6|flat 10|rise 22 110 grass|cp|rise -16 40|flat 8|whoops 2 6|rise 25 120|flat 12|cp|rise 21 80 rock|flat 8|hill 36 30|cp|rise 24 90 grass log 2|flat 8|rise 27 120 grass"),
-    Level.trail(2, "طلعة الأرز", 10, 0.85, 25, 255, 0.08, 0.42,
+    Level.trail(2, "طلعة الأرز", 10, 0.85, 25, 255, 0.06, 0.52,
         "rise 20 90 grass|flat 10|cp|rise 22 100 grass log 3|flat 12|cp|rope|rise 26 110|cp|flat 8|logs 3 13|rise 24 90 grass log 2|cp|rise -22 50|flat 10|gate|rise 28 120|flat 10|cp|rope|ledges 3 12 10|flat 10|cp|mud 34 1|rise 28 120 grass|cp|water 34 40|rise 26 80 rock|flat 6|coins 4|cp|rise 24 70 grass log 3|flat 6|rise 30 120 rock"),
     Level.trail(3, "ضهر الجمل", 11, 0.8, 30, 255, 0.18, 0.5,
         "rise 26 90|flat 5|rise -20 40|flat 8|cp|rise 30 100|flat 6|rise -24 40|flat 8|rise 22 70 rock|cp|flat 6|chasm 110 26 10|flat 6|chasm 110 26 10|rise 28 100|cp|rise 27 100 scree|flat 6|rise -28 36|flat 12|cp|rise 24 60 rock rock 3|flat 8|rise 32 120|cp|rise -26 50|flat 12|chasm 130 30 -30|flat 14|cp|rise 34 120|flat 6|rise -18 24|rise 30 100 rock|cp|hill 50 26|hill 60 26|rise 33 110"),
-    Level.trail(4, "الزحليطة", 12, 0.72, 35, 127, 0.04, 0.4,
+    Level.trail(4, "الزحليطة", 12, 0.72, 35, 127, 0.04, 0.52,
         "rise 20 80 grass|flat 10|cp|rise 17 80 mud|flat 10|rise 24 90 grass log 2|cp|water 34 40|rise 21 70 mud|flat 10|cp|rise -24 40 mud|flat 10|rise 28 110|cp|rise 14 60 mud log 2|flat 10|ledges 3 14 10|rise 26 80 grass|cp|rise 21 80 mud|flat 12|cp|rise -26 40 mud|flat 14|gate|rise 30 110 grass|cp|rise 26 100|rise 18 60 mud|flat 8|cp|bridge|rise 31 120 rock"),
     Level.trail(5, "درج الجن", 11, 0.66, 40, 251, 0.25, 0.6,
         "ledges 4 14 12|flat 8|rise 28 90 rock|cp|ledges 5 18 10|flat 10|rise 34 90 rock|cp|slope 35 120 rock|crack 224 50|flat 8|cp|rise -30 40 rock|flat 10|ledges 4 20 14|flat 8|cp|rise 30 70 rock rock 4|flat 10|ledges 3 24 6|flat 10|rise 38 90 rock|cp|rise 43 110 rock|flat 12|cp|chasm 150 34 20|ledges 6 16 18|flat 8|cp|slope 35 120 rock|crack 224 50|flat 8|ledges 4 22 10|flat 6|rise 40 90 rock"),
@@ -225,8 +225,8 @@ public final class Data {
         "rise 30 90 scree|flat 10|cp|rise 34 90 scree rock 2|flat 10|cp|rise -36 60 scree|flat 12|chasm 170 36 0|flat 8|rise 33 80|cp|rise 39 110 scree|flat 12|cp|rocks 40|rise 36 100 scree|cp|ledges 4 22 12 scree|flat 8|rise 42 100 rock|cp|rise -38 60 scree|flat 14|gate 132|flat 8|rise 36 80 scree|cp|rise 39 110 scree|flat 10|rise 30 70 rock rock 4|cp|rope|rise 34 100 scree rock 3|flat 8|chasm 190 40 0|cp|rise 38 120 scree|flat 6|rise 40 90 rock"),
     Level.trail(10, "شير النسر", 13, 0.36, 100, 120, 0.5, 0.88,
         "rise 38 100 rock|flat 14|chasm 180 38 10|cp|rise 36 110 snow|flat 8|ledges 4 24 12|cp|slope 33 160 scree|crack 336 20|flat 8|cp|rise -40 50 rock|flat 14|chasm 220 42 0|flat 10|rise 36 90 snow|cp|rise 45 110 rock|flat 10|cp|rope|flat 10|chasm 180 38 0|flat 28|gate 132|rise 34 90 snow|cp|rise 27 90 mud|flat 10|rise 42 110 rock|cp|slope 33 160 scree|crack 308 20|flat 10|cp|ledges 4 20 12|flat 8|cp|rise 40 120 snow"),
-    Level.trail(11, "نَفَس واحد", 14, 0.32, 120, 136, 0.4, 0.85,
-        "rise 36 140|flat 16|chasm 240 46 0|flat 8|cp|slope 42 200|crack 308 92|flat 10|cp|rise -38 60|flat 20|chasm 260 48 0|flat 10|rise 38 120|cp|rise 44 130|flat 26|gate 134|cp|slope 42 200|crack 308 92|flat 10|cp|ledges 3 22 12|flat 12|rise 44 130|flat 24|chasm 250 48 -30|cp|slope 36 160|crack 308 60|flat 10|rise 44 130"),
+    Level.trail(11, "نَفَس واحد", 14, 0.32, 120, 184, 0.4, 0.85,
+        "rise 36 140|flat 16|chasm 240 46 0|flat 8|cp|slope 33 200|crack 434 50|flat 10|cp|rise -38 60|flat 20|chasm 260 48 0|flat 10|rise 38 120|cp|rise 44 130|flat 26|gate 134|cp|slope 30 200|crack 462 36|flat 10|cp|ledges 3 22 12|flat 12|rise 44 130|flat 24|chasm 250 48 -30|cp|slope 36 160|crack 308 60|flat 10|rise 44 130"),
     Level.trail(12, "سقف الدني", 13, 0.28, 150, 56, 0.55, 1,
         "rise 38 120 rock|flat 14|chasm 210 42 0|flat 8|cp|rise 27 100 mud|flat 10|ledges 4 24 14|flat 8|cp|slope 30 220|crack 462 36|flat 10|cp|rise -40 60 snow|flat 14|gate 132|flat 8|chasm 200 40 0|flat 8|rise 40 100 snow|cp|rise 39 120 scree|flat 10|rope|cp|wind 60 10|rise 42 110 rock rock 2|flat 10|cp|rise 32 100 sand|flat 12|chasm 180 38 0|flat 6|chasm 180 38 0|flat 8|cp|slope 33 160 scree|crack 308 20|flat 10|ledges 5 24 14|flat 8|cp|rise -36 50 scree|flat 14|gate 132|rise 38 120 rock|cp|rise 36 90|flat 8|rise 42 140 snow")};
   public static final World[] WORLDS = {

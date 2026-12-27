@@ -80,6 +80,20 @@ Seven levels have something chasing the rider, and some are dark or rainy. The f
 - 100 coins for each finished part. After the top, the climb starts again.
 - Intended length: about two hours for a player. This is an estimate: the automatic rider needs roughly 45 to 80 minutes depending on the bike, falls included.
 
+## Mountain trails (طلعات الجرد)
+
+Twelve trails that climb all the way, in the tab طرقات. All are open from the start. They have nothing to do with the mode جبل الوحش above.
+
+- **The ground decides which bike gets up**, through grip, power and weight. There is no lock: a pale bike may be tried. Each trail has one or more places that stop the others (last column).
+- **Before the start** the card shows all eight bikes: those that get up are bright with a green flag, the others pale. One tap changes the bike.
+- **After three failed tries at one flag** on a bike that cannot get up, up to three that can are offered as pictures. A tap goes on from that flag, with nothing lost. The record then belongs to the bike that reached the top.
+- The bar shows the metres climbed, next to the progress.
+- Kept per trail: best time, the bike it was done on, its ghost. Coins once, the first time at the top. A finished trail can be sent as a challenge.
+
+TABLE
+
+The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. MARGIN
+
 ## Coins, falls and rescue
 
 - A coin gives 1 or 5; a full flip landed upright gives 5.
@@ -93,7 +107,7 @@ Seven levels have something chasing the rider, and some are dark or rainy. The f
 
 - **Daily**: seven different pieces chosen from the date.
 - **Drawn**: a line drawn with a finger, plus up to 16 objects (mud, river, falling planks, log, rocks, crates). It can only be shared after its author finishes it. Three save slots.
-- **Challenge**: a finished level, daily or drawn run can be sent as a text code. The other player rides against its ghost.
+- **Challenge**: a finished level, mountain trail, daily or drawn run can be sent as a text code. The other player rides against its ghost.
 
 ## Track pieces
 
@@ -109,7 +123,7 @@ Pieces are separated by `|`; numbers follow the name. Lengths are in steps of 14
 | `mud` | length, logs | `crumble`, `lift` | width |
 | `water` | length, depth | `stones` | count, gap |
 | `coins` | count | `loose` | `tyre` or `crate`, count |
-| `cp` (flag) | none | `slope` | degrees, length, ground (`hard`, `mud`, `sand`, `rock`, `ice`) |
+| `cp` (flag) | none | `slope` | degrees, length, ground (`hard`, `grass`, `mud`, `sand`, `rock`, `scree`, `snow`, `ice`) |
 
 Special parts, in `parts.js`:
 
@@ -127,7 +141,18 @@ Special parts, in `parts.js`:
 | `drum` | count | Rollers turning against you |
 | `elevator` | height | Platform up to a higher road |
 
-In a level, `/` is short for a flag. `slope` is used by the test bench only, so far.
+Mountain pieces, in `engine.js` and used by the trails only:
+
+| Piece | Numbers | What it is |
+| --- | --- | --- |
+| `rise` | degrees, length, ground, `log` or `rock`, count | A climb, or a way down, with a rounded top; trunks or rocks may lie on it |
+| `ledges` | count, height, degrees, ground | Steps cut in the rock |
+| `chasm` | width, lip, rise of the far side | A jump over a deep chasm |
+| `crack` | width, rise of the far side | A split across a `slope`: takes speed, so power |
+| `gate` | height | A low arch of rock |
+| `rope` | none | A rope bridge over a chasm |
+
+In a level, `/` is short for a flag. `scree` is loose stones: more grip than sand and less drag, and tyres hold on it as they do on sand.
 
 ## Test status
 
