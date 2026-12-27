@@ -2,7 +2,7 @@ name: Native
 on:
   push:
     branches: [main, 'release/**', '!release/netlify']
-    paths: ['native/**', 'tools/**', 'web/**', 'telemetry/**', '.github/workflows/native.yml']
+    # no paths filter: a new release branch has no new commits, so a filter would skip its whole build and release
   pull_request:
   workflow_dispatch:
 permissions:
