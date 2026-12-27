@@ -16,7 +16,7 @@ public final class Track {
   public double[] h = new double[2048]; public int hn;
   public ArrayList<Zone> zones = new ArrayList<Zone>(); public ArrayList<Pool> pools = new ArrayList<Pool>(); public ArrayList<Pit> pits = new ArrayList<Pit>(); public ArrayList<Ob> obs = new ArrayList<Ob>(); public ArrayList<Star> stars = new ArrayList<Star>();
   ArrayList<Prop> props = new ArrayList<Prop>(); ArrayList<Bridge> bridges = new ArrayList<Bridge>(); public ArrayList<Double> cps = new ArrayList<Double>();
-  public double end; private double e, sd, propX = -300;
+  public double end, /** Height of the summit, on a mountain trail. */ top; private double e, sd, propX = -300;
 
   public double hAt(double x) { return heightAt(h, hn, 0, x); }
   static double heightAt(double[] h, int hn, int first, double x) { double i = U.clamp(x / ST - first, 0, hn - 1.001); int j = (int) i; return U.mix(h[j], h[j + 1], i - j); }
@@ -41,7 +41,11 @@ public final class Track {
   private void pad() { part("boost", X(), 0).w = 98; }
   private void piles(String k, double x) { for (int i = 0; i < 6; i++) ob(k, x + i % 3 * 31 + (i > 2 ? 15 : 0) + (i > 4 ? 15 : 0), 16 + (i > 4 ? 60 : i > 2 ? 30 : 0)).dyn = true; }
 
-  public static final String[] PIECES = {"flat", "hill", "to", "slope", "drop", "step", "logs", "mud", "water", "rocks", "whoops", "jump", "ramp", "gap", "bridge", "crumble", "seesaw", "lift", "stones", "loose", "cp", "coins", "ice", "sand", "boost", "leap", "spring", "fan", "wind", "tunnel", "hammer", "drum", "elevator"};
+  public static final String[] PIECES = {"flat", "hill", "to", "slope", "drop", "step", "logs", "mud", "water", "rocks", "whoops", "jump", "ramp", "gap", "bridge", "crumble", "seesaw", "lift", "stones", "loose", "cp", "coins", "ice", "sand", "boost", "leap", "spring", "fan", "wind", "tunnel", "hammer", "drum", "elevator", "rise", "ledges", "chasm", "crack", "gate", "rope"};
+  /** How deep a chasm between two rocks is, px. */
+  static final double DEEP = 460;
+  /** A number in a piece, or what it is when left out. */
+  private static double num(String[] t, int i, double or) { return t.length > i ? Double.parseDouble(t[i]) : or; }
 
   /** Lays one piece, such as "mud 40 2". */
   private void piece(String q) {
@@ -83,6 +87,19 @@ public final class Track {
       case "hammer": for (int i = 0; i < n; i++) { flat(i > 0 ? 21 : 26, .3); o = part("hammer", X(), e + 306); o.l = 226; o.ph = R() * U.TAU; o.sp = 1.55 + R() * .3; } flat(16, .3); break;
       case "drum": flat(8, .2); for (int i = 0; i < n; i++) { o = part("drum", X() + 7, e - 19); o.r = 34; o.sp = i % 2 == 1 ? 2.2 : 3.6; flat(8, .2); } flat(4, .3); break;
       case "elevator": flat(14, .2); p = pit(168, 250); o = part("elev", (p.a + p.b) / 2, 0); o.y0 = e - 7; o.y1 = e + a - 7; o.w = 158; star(o.x, e + a * .5 + 50); star(o.x, e + a + 60); e += a; flat(18, .2); break;
+      // mountains
+      // a climb (or a way down) with a rounded top, on its own ground, with k fallen trunks or rocks lying on it
+      case "rise": { x = X(); double up = Math.tan(Math.toRadians(a)) * ST; for (int i = 1; i <= b; i++) put(e += up * Math.min(1, Math.min(i / 6.0, (b - i + 1) / 5)), .3); if (t.length > 3 && !t[3].equals("hard")) zones.add(new Zone(t[3], x, X())); if (t.length > 5) { x0 = X(); int m = (int) num(t, 5, 0); for (int i = 1; i <= m; i++) { o = ob(t[4], x + (x0 - x) * i / (m + 1), 0); o.r = (t[4].equals("log") ? 11 : 8) + R() * 5; o.s = R() * 99; } } else row(x + b * ST * .4, 4, 48); break; }
+      // steps cut in the rock: each goes up h, then on at so many degrees
+      case "ledges": { x = X(); double up = Math.tan(Math.toRadians(num(t, 3, 0))) * ST; for (int i = 0; i < n; i++) { for (int j = 0; j < 9; j++) put(e += up, .3); e += b; put(e, 0); } for (int j = 0; j < 4; j++) put(e, .2); zones.add(new Zone(t.length > 4 ? t[4] : "rock", x, X())); break; }
+      // a chasm to jump: width, height of the lip, and how much higher the other side is
+      case "chasm": { double lip = num(t, 2, 0), up = num(t, 3, 0); flat(8, .2); for (int i = 1; i <= 12; i++) put(e + lip * Math.pow(i / 12.0, 1.8), .2); x = X(); p = pit(a, DEEP); p.y = Math.min(e, e + up); for (int i = 0; i < 4; i++) star(x + a * (.1 + i * .27), e + lip + up * i / 3 + 48 + 34 * Math.sin(Math.PI * (.2 + i * .2))); e += up; flat(10, .2); break; }
+      // a split across a climb: width, and how much higher the other side is. It takes speed, and so power
+      case "crack": { x = X(); p = pit(a, DEEP); e += b; for (int i = 0; i < 4; i++) star(x + a * (.1 + i * .27), e + 44); flat(12, .2); break; }
+      // a low arch in the rock
+      case "gate": flat(5, .2); x = X(); flat(8, .2); o = part("roof", X(), e + (a != a ? 136 : a)); o.x0 = x + 8; o.x1 = X() - 8; o.rock = true; row(x + 20, 2, 40); flat(6, .3); break;
+      // a rope bridge over a chasm
+      case "rope": { flat(6, .2); flat(4, 0); x0 = X(); for (int i = 0; i < 34; i++) put(e - DEEP, 2); x = X(); bridges.add(new Bridge(x0 - 14, x, e)); pits.add(new Pit(x0 - 14, x, e - 60)); rowAt(x0 + 120, 6, e + 48); flat(6, .3); break; }
       default: throw new IllegalArgumentException("unknown track piece: " + k);
     }
   }
@@ -102,7 +119,7 @@ public final class Track {
     sd = l.seed * 1000; flat(40, .6); cps.add(200.0);
     if (l.draw != null) drawn(l); else run(l.endless ? first : l.p);
     if (l.endless) { end = Double.POSITIVE_INFINITY; settle(true); return; }
-    flat(16, .4); end = X(); flat(130, .5); settle(false);
+    flat(16, .4); end = X(); if (l.trail > 0) { top = e; flat(24, .5); to(-1500, 106); } else flat(130, .5); settle(false);
   }
 
   // ---- a track drawn with a finger
