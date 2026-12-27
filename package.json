@@ -9,8 +9,7 @@
     "ride": "node tests/ride.mjs levels",
     "ride:mountain": "node tests/ride.mjs mountain",
     "ride:endless": "node tests/ride.mjs endless",
-    "ride:extra": "node tests/ride.mjs extra",
-    "dunes": "node --test dunes/tests/dunes.test.mjs"
+    "ride:extra": "node tests/ride.mjs extra"
   },
   "devDependencies": {
     "playwright": "1.63.0"
