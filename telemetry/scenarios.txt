@@ -139,7 +139,7 @@ about full gas up 12 degrees of rock with stones on it
 track flat 60 0|rise 12 70 rock rock 5|flat 240 0
 start 1200 0 0 5
 steps 720
-agree 1.5
+agree 1
 hits 1
 rider full
 drive.trail g88 g>28 g24 g>4 g40 g>40 g8 g>4 g32 g<12 g36 g>8 g28 g<12 g356
@@ -229,6 +229,7 @@ about a jump at 9 m/s, leaning back and then forward in the air
 track flat 60 0|jump 70|flat 120 0
 start 1150 0 0 9
 steps 480
+agree 2.2
 hits 1
 drive g45 -20 <35 >35 -345
 trace red orange maxi

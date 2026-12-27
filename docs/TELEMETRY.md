@@ -186,10 +186,10 @@ Both workflows ride everything again (`Telemetry` in CI, `Java ride telemetry` i
 
 The browser's library counts in 64-bit numbers, Java's in 32-bit ones, and Java looks up sines in a table. So they drift apart: slowly on smooth ground, quickly after hits, where a wheel touching one step earlier changes what follows. Rides over rocks are chaotic: after a few seconds they are different rides. So:
 
-- Each ride has a time `agree` in `scenarios.txt`, up to which it is compared: the whole ride for most, 0.75 s to 3 s for bumps, rocks, climbs and the two real tracks. After that nothing is claimed.
+- Each ride has a time `agree` in `scenarios.txt`, up to which it is compared: the whole ride for most, 0.75 s to 3 s for bumps, rocks, climbs, the jump and the two real tracks. After that nothing is claimed.
 - A hit may come up to 2 steps (17 ms) earlier or later in one game: each value is held against the range the other game had around that moment.
 - There are two tolerances, for calm rides (rest, one bump, brake, rolling back) and for rides with landings or a slipping wheel, and a third, much tighter, for the mean of a ride.
-- They were measured once more for v2, with the moving rider.
+- They were measured once more for v2, with the moving rider. Two rides are now compared for less time, rather than making the tolerances ten times wider for all: the rocks for 1 s instead of 1.5, where رعد (orange) touches a stone a step apart and rides on differently, and the jump for 2.2 s instead of all of it, because رعد lands it on its nose.
 - `start` counts among the rides with hits since v1: its rear wheel spins, and its front wheel comes down from a wheelie. In v0 it was called calm.
 - The tolerances were measured again for v1. Most got tighter. Some got wider, nearly all from two bikes on the rocks, where the two games now touch a stone a step apart a little earlier than before; the time compared there stayed the same.
 - Allowed is twice the measured difference, rounded up to two digits. Twice, because the rides are always the same: the room is only for small changes to come, not for chance.
