@@ -16,6 +16,15 @@ State of the game on 24 December 2026.
 | غزال (scrambler) | 600 | 620 | 0.97 | 80 |
 | ليل (maxi scooter) | 540 | 680 | 0.94 | 86 |
 
+Engine sounds, all made by our code. A bike picks one by name; `supermoto690` waits for a bike.
+
+| Sound | Idle / top rpm | Gears | Character |
+| --- | --- | --- | --- |
+| `moto450` (سهم) | 1700 / 11000 | 5 | Sharp, loud, high revving |
+| `scrambler` (غزال) | 1350 / 8200 | 5 | Deeper, softer |
+| `scooter` (ليل) | 1500 / 8500 | belt drive | Quiet; rpm stays high on the gas |
+| `supermoto690` | 1500 / 9000 | 6 | Deep and hard, more pops |
+
 50 px is one metre. All bikes are open from the start.
 
 Paints, bought per bike: ناري 150, بحري 150, ليموني 250, بنفسجي 350, ليلي 500, دهبي 800 coins.

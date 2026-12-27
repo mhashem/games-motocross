@@ -64,7 +64,7 @@ public final class Game implements Engine.Api {
   public void back() { if (loading > 0 || later != null) return; // the ride is just starting, or the result is about to show
     if (sheet >= 0) sheet = -1; else if (run) pause(); else if (seen.equals("stop")) resume(); else if (seen.equals("end")) leave(); else if (seen.equals("draw") || seen.equals("code")) show("mine"); else if (!seen.equals("home")) show("home"); else { store(); host.quit(); } }
   /** The game went to the background. */
-  public void hidden() { letGo(); away = true; if (run) pause(); store(); }
+  public void hidden() { letGo(); away = true; if (run) pause(); synth.hush(); store(); }
   private boolean away;
   /** Back in front. */
   public void shown() { away = false; }
@@ -136,7 +136,7 @@ public final class Game implements Engine.Api {
       if (run && endT > 0) { endT -= real; if (shot == null && endT < .5) snap(); if (endT <= 0) { endT = 0; gameOver(); } } if (snapNow) { snapNow = false; snap(); }
       view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, U.clamp(Math.min(w / 800, h / 520), .62, 1.25), dpr); }
     else { g.ink(Ui.SAND); g.rect(0, 0, w, h); }
-    synth.motor(bike, dt, e.wheel(), e.key.gas, e.air < .1, e.skidding(), run);
+    synth.motor(bike().sound, dt, e.road(), e.wheel(), e.key.gas, e.air < .1, e.skidding(), run);
     ui.blocked = sheet >= 0; boolean tab = false; for (String t : TAB) tab |= t.equals(seen);
     switch (seen) { case "home": home(); break; case "levels": levels(); break; case "garage": garage(); break; case "mine": mine(); break; case "draw": board(); break; case "code": code(); break; case "game": hud(real); break; case "stop": stop(); break; default: end(real); }
     if (tab) nav(); ui.blocked = false; if (sheet >= 0) card();
