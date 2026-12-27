@@ -90,9 +90,24 @@ Twelve trails that climb all the way, in the tab طرقات. All are open from t
 - The bar shows the metres climbed, next to the progress.
 - Kept per trail: best time, the bike it was done on, its ghost. Coins once, the first time at the top. A finished trail can be sent as a challenge.
 
-TABLE
+Seconds of the test rider in the Java game, average of five rides, falls included; – means no finish in five rides.
 
-The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. MARGIN
+| # | Trail | Up | سهم | غزال | ليل | جمر | ديب | رعد | قرش | شرار | What stops the others |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | درب الزعتر | 91 m | 41 | 41 | 45 | 41 | 42 | 41 | 41 | 41 | — |
+| 2 | طلعة الأرز | 113 m | 57 | 58 | 62 | 57 | 55 | 56 | 54 | 55 | — |
+| 3 | ضهر الجمل | 125 m | 52 | 58 | 67 | 52 | 52 | 53 | 58 | 59 | — |
+| 4 | الزحليطة | 117 m | 65 | 79 | 97 | 65 | 63 | 66 | 62 | – | Wet mud, 21 degrees |
+| 5 | درج الجن | 173 m | 68 | 75 | – | 67 | 67 | 68 | 68 | 85 | A split across a slab, 224 px at 35 degrees |
+| 6 | خرم الإبرة | 185 m | 84 | 96 | – | 78 | 76 | 78 | 81 | – | Sand, 29 degrees; a split across a slab |
+| 7 | حفّة الغيم | 188 m | 94 | 107 | – | 86 | 80 | 103 | 82 | – | Mud, 22 degrees; a split across a climb |
+| 8 | رمل السما | 180 m | 96 | – | – | 85 | 86 | 88 | 83 | – | Sand, 33 degrees |
+| 9 | البحص الهربان | 205 m | 97 | – | – | 86 | 88 | 91 | 88 | – | Loose stones, 39 degrees |
+| 10 | شير النسر | 227 m | – | – | – | 133 | 144 | 157 | 134 | – | A split across loose stones, 336 px |
+| 11 | نَفَس واحد | 248 m | – | – | – | 75 | 80 | 89 | – | 82 | A long hard climb with a split of 434 and one of 462 px |
+| 12 | سقف الدني | 260 m | – | – | – | 172 | 213 | 192 | – | – | Mud and loose stones; a split of 462 px after a long climb |
+
+The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. The table also stayed the same with 1.5% more or less grip, and with 2% more or less power, on all bikes (tried once by hand, not in CI).
 
 ## Coins, falls and rescue
 
