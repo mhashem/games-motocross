@@ -23,6 +23,9 @@ final class Tele {
   /** The same random numbers as in the browser's runs. */
   static final class Dice extends java.util.Random { private static final long serialVersionUID = 1; private long q; Dice(long seed) { q = seed; } @Override public double nextDouble() { return (double) (q = q * 16807 % 2147483647L) / 2147483647L; } }
 
+  /** The rides of the baseline that the physics must equal now. */
+  static String current() throws Exception { return "telemetry/" + new String(Files.readAllBytes(new File("telemetry/CURRENT").toPath()), StandardCharsets.UTF_8).trim() + "/scenarios.txt"; }
+
   static List<Scenario> read(String file) throws Exception {
     List<Scenario> all = new ArrayList<Scenario>(); Scenario s = null;
     for (String l : Files.readAllLines(new File(file).toPath(), StandardCharsets.UTF_8)) { l = l.trim(); int i = l.indexOf(' '); if (l.isEmpty() || l.charAt(0) == '#' || i < 0) continue; String k = l.substring(0, i), v = l.substring(i + 1);
