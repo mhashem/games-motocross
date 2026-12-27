@@ -44,7 +44,7 @@ The game is not a simulator: 50 px is a metre, gravity is 13.5 m/s² and the top
 | Number | How it was scaled |
 | --- | --- |
 | `mass` | (weight + 75 kg rider) / the red bike's 187 kg, to the power 0.6 (c). The rider's 75 kg and the 9 kg of fuel for the 690 are ours (j) |
-| `power` | 108 for the red bike, times the square root of (power / weight with rider) against the red bike (c), engine claims first cut by 12% for the drive (j); then moved by a few percent for the testers' words and after riding (j). Trail bike and scooter: judgement, there was no source (j) |
+| `power` | 108 for the red bike, times the square root of (power / weight with rider) against the red bike (c), engine claims first cut by 12% for the drive (j); then moved by up to 7% for the testers' words and after riding (j). Trail bike and scooter: judgement, there was no source (j) |
 | `pull` | Six points of the torque curve. The rpm of the peaks follow the dyno figures [1]; the lower half follows the testers' words, not a measurement (j). Blue is stronger at the bottom and weaker at the top than its dyno figure alone says |
 | `gears` | Each gear's share of the top speed, from the real ratios (c), then to the power 1.6 for the 450s and 1.25 for the 690 (j), because the game is ridden mostly between a fifth and four fifths of the top speed. Trail bike and scrambler: judgement (j) |
 | `max` | Judgement (j): 620 for the scooter to 655 for red, 700 for the supermoto |
