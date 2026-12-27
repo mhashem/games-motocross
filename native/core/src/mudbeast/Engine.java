@@ -221,7 +221,7 @@ public final class Engine {
     for (int i = 0; i < bodies.size(); i++) { Loose q = bodies.get(i); double Y = py(q.b); Track.Pool pool = tr.poolAt(px(q.b)); if (pool == null || Y > pool.l + 16) continue; if (!q.o.wet) { q.o.wet = true; q.b.getFixtureList().getFilterData().groupIndex = -1; q.b.getFixtureList().refilter(); } double m = q.b.getMass(); Vec2 u = q.b.getLinearVelocity(); push(q.b, -u.x * m * 1.6, m * (W.grav * U.clamp((pool.l + 12 - Y) / 14, 0, 2.2) - u.y * 3)); q.b.applyTorque((float) (-q.b.getAngularVelocity() * m * .12)); }
     if (run) for (int i = 0; i < tr.obs.size(); i++) { Ob o = tr.obs.get(i); if (o.k.equals("plank")) { if (o.on && o.t == 0) o.t = 1e-6; if (o.t > 0) { double was = o.t; o.t += d; if (was < .42 && o.t >= .42) { o.body.setType(BodyType.DYNAMIC); o.body.setAngularVelocity(o.i % 2 == 1 ? 1.5f : -1.5f); } } } else if (o.k.equals("lift")) { o.ph += d; double k = shuttle(o.ph, 1.4 + (o.x1 - o.x0) / 92); Vec2 q = o.body.getPosition(); o.body.setLinearVelocity(VM((U.mix(o.x0, o.x1, k) / U.PPM - q.x) / d, (o.y / U.PPM - q.y) / d)); } }
     special(d, on, x, py(c), v, sp, dir, grounded); if (tele != null) tele.mark(Telemetry.PARTS);
-    suspend(0, d); suspend(1, d); if (c.isAwake()) a.m_tyre.depth = b.m_tyre.depth = 0;
+    suspend(0, d); suspend(1, d); if (c.isAwake()) { a.m_tyre.start(); b.m_tyre.start(); }
     if (tele != null) tele.go();
     world.step((float) d, 8, 4); if (tele != null) tele.write();
     // the drawn tyres flatten as the real ones do; the rider's body lags behind the bike

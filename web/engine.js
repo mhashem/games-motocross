@@ -240,7 +240,7 @@ const step = (d, run) => { const { c, a, b, ja, jb, r, L, vmax, roll } = bike, p
   for (const q of bodies) { const s = P(q.getPosition()), pool = poolAt(s.x); if (!pool || s.y > pool.l + 16) continue; if (!q.wet) { q.wet = 1; q.getFixtureList().setFilterData({ groupIndex: -1, categoryBits: 1, maskBits: 65535 }); } const m = q.getMass(), u = q.getLinearVelocity(); q.applyForceToCenter(V(-u.x * m * 1.6, m * (grav() * clamp((pool.l + 12 - s.y) / 14, 0, 2.2) - u.y * 3))); q.applyTorque(-q.getAngularVelocity() * m * .12); }
   if (run) for (const o of obs) { if (o.k === 'plank') { if (o.on && !o.t) o.t = 1e-6; if (o.t) { const was = o.t; o.t += d; if (was < .42 && o.t >= .42) { o.body.setType('dynamic'); o.body.setAngularVelocity((o.i % 2 ? 1 : -1) * 1.5); } } } else if (o.k === 'lift') { o.ph = (o.ph || 0) + d; const c0 = 1.4 + (o.x1 - o.x0) / 92, u = o.ph % (c0 * 2), k = u < c0 ? ease(clamp((u - .9) / (c0 - .9), 0, 1)) : 1 - ease(clamp((u - c0 - .9) / (c0 - .9), 0, 1)), q = o.body.getPosition(); o.body.setLinearVelocity(V((M(mix(o.x0, o.x1, k)) - q.x) / d, (M(o.y) - q.y) / d)); } }
   parts2.step(d, { on, x: px, y: p.y * PPM, v, sp, dir, grounded }); if (tele) tele.mark(window.TELE.PARTS);
-  suspend(0, d); suspend(1, d); if (c.isAwake()) a.tyre.depth = b.tyre.depth = 0;
+  suspend(0, d); suspend(1, d); if (c.isAwake()) for (const w of [a, b]) { w.tyre.depth = 0; w.tyre.sides.length = 0; }
   if (tele) tele.go();
   world.step(d, 8, 4); if (tele) tele.write();
   // the drawn tyres flatten as the real ones do; the rider's body lags behind the bike

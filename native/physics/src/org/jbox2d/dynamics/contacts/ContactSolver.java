@@ -349,19 +349,17 @@ public class ContactSolver {
   private void soften() {
     for (int i = 0; i < m_count; ++i) {
       ContactVelocityConstraint vc = m_velocityConstraints[i]; Tyre t = vc.tyre; if (t == null) continue;
-      float all = 0, done = 0;
-      for (int j = 0; j < m_count; ++j) { ContactVelocityConstraint o = m_velocityConstraints[j]; if (o.tyre != t) continue; float facing = vc.normal.x * o.normal.x + vc.normal.y * o.normal.y; if (own(i) != own(j)) facing = -facing; if (facing > 0) { if (acted(j)) done += facing; else all += facing; } }
-      VelocityConstraintPoint vcp = vc.points[0]; float share = acted(i) ? 0 : Math.max(0, 1 - done) / Math.max(1, all), h = m_step.dt, D = share * t.damping(vc.squash, vc.closing, h);
+      float out = own(i) ? 1 : -1, x = out * vc.normal.x, y = out * vc.normal.y, all = 0;
+      for (int j = 0; j < m_count; ++j) { ContactVelocityConstraint o = m_velocityConstraints[j]; if (o.tyre == t) all += Math.max(0, (own(j) ? 1 : -1) * (x * o.normal.x + y * o.normal.y)); }
+      VelocityConstraintPoint vcp = vc.points[0]; float share = (1 - t.given(x, y)) / Math.max(1, all), h = m_step.dt, D = share * t.damping(vc.squash, vc.closing, h);
       if (vc.squash > t.depth) t.depth = vc.squash;
       if (D < 1e-3f) { vc.give = vc.push = 0; vcp.normalMass = 0; vcp.normalImpulse = vcp.tangentImpulse = 0; continue; }
       vc.give = 1 / (h * D); vc.push = share * t.force(vc.squash) / D; vcp.normalMass = 1 / (1 / vcp.normalMass + vc.give);
     }
+    // When a wheel runs into something new in the middle of a step, the library goes back to that moment and solves the rest of the step again, with everything the wheel touches then.
+    // A hard contact does nothing the second time, but a spring would push twice. So a tyre remembers which way it has pushed, and gives that push only once a step
+    for (int i = 0; i < m_count; ++i) { ContactVelocityConstraint vc = m_velocityConstraints[i]; if (vc.tyre != null && vc.squash > 0) { float out = own(i) ? 1 : -1; vc.tyre.pushed(out * vc.normal.x, out * vc.normal.y); } }
   }
-  /**
-   * When a wheel runs into something new in the middle of a step, the library goes back to that moment and solves the rest of the step again, with everything the wheel touches.
-   * A hard contact does nothing the second time, but a spring would push twice. So a tyre that has already pushed in this step rests in that second pass, and so does a new contact on the same side of it.
-   */
-  private boolean acted(int i) { return !m_step.warmStarting && m_contacts[m_velocityConstraints[i].contactIndex].getManifold().points[0].normalImpulse > 0; }
   /** Whether the tyre is the first of the two bodies: the normal points from the first to the second. */
   private boolean own(int i) { return m_contacts[m_velocityConstraints[i].contactIndex].m_fixtureA.getBody().m_tyre != null; }
 

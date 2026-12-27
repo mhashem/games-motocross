@@ -20,7 +20,7 @@ window.PHYS = {
       front: { mass: .09, travel: 305, rate: 190, pre: 20, compress: 17, rebound: 11, hold: 3, stop: [80, 8500, 190] },
       rear: { mass: .115, travel: 300, rate: 190, pre: 20, compress: 16.5, rebound: 11, hold: 2.6, stop: [80, 8500, 190], lever: [2.9, 2.5] },
       tyre: [4200, 42, 50, 30000] },
-    { id: 'scram', max: 645, gears: [.27, .42, .59, .79, 1.04], power: 93, pull: [.6, .92, 1, .96, .85, .66], mass: 1.32, com: 18.5, agile: .88, steady: .45, stand: 7, belly: 0, scrape: .45, brake: 1.1, grip: { hard: 1.05, grass: .97, rock: .97, mud: .87, sand: .87, snow: .92 }, drag: [1.15, 1.15],
+    { id: 'scram', max: 645, gears: [.27, .42, .59, .79, 1.04], power: 93, pull: [.6, .92, 1, .96, .85, .66], mass: 1.32, com: 18.5, agile: .88, steady: .45, stand: 7, belly: 0, scrape: .45, brake: 1.1, grip: { hard: 1.05, grass: .97, rock: .97, mud: .87, sand: .845, snow: .92 }, drag: [1.15, 1.15],
       front: { mass: .09, travel: 245, rate: 295, pre: 20, compress: 26, rebound: 17, hold: 3, stop: [80, 10000, 240] },
       rear: { mass: .115, travel: 240, rate: 300, pre: 20, compress: 25.5, rebound: 17, hold: 2.8, stop: [80, 10000, 240], lever: [2.6, 2.4] },
       tyre: [5200, 48, 50, 36000] },

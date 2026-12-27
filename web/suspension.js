@@ -14,8 +14,8 @@ const of = s => { const travel = s.travel / 1000, pre = s.pre / 1000, [len, stop
     rubber: (x, h) => { const u = deep(x); return u > 0 ? Math.max(stopDamp * Math.min(1, u / stop), stopRate * u / stop * h / 2) : x < 0 ? topDamp : 0; }, // the same for the two rubbers, never less than what a step of h seconds needs to stay calm on them
     rest: load => { let a = -.02, b = travel; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (spring(m) + stops(m) < load) a = m; else b = m; } return (a + b) / 2; } }; }; // where it stands still under a load
 
-// The tyre: force per metre of squash, force per m/s, squash at which the rim is reached (mm), how stiff the rim is. depth: the largest squash in the last step
-const tyre = ([rate, damp, mm, rim]) => { const most = mm / 1000; return { most, depth: 0,
+// The tyre: force per metre of squash, force per m/s, squash at which the rim is reached (mm), how stiff the rim is. depth: the largest squash in the last step. sides: the directions, away from the wheel, in which it has pushed in this step
+const tyre = ([rate, damp, mm, rim]) => { const most = mm / 1000; return { most, depth: 0, sides: [],
   force: d => d <= 0 ? 0 : rate * d + (d > most ? rim * (d - most) : 0),
   energy: d => d <= 0 ? 0 : rate * d * d / 2 + (d > most ? rim * (d - most) ** 2 / 2 : 0),
   damping: (d, v, h) => Math.max(damp, (d + v * h > most ? rim : rate) * h / 2) }; }; // never less than what the step needs to stay calm on the rim
@@ -30,12 +30,13 @@ const soften = pl => { const C = pl.Contact.prototype; if (C.soft) return; C.sof
     // the point is halfway between the two surfaces, so its distance from the wheel's middle tells the squash
     const p = this.v_points[0], n = this.v_normal, r = one ? p.rA : p.rB, along = r.x * n.x + r.y * n.y, va = A.m_body.c_velocity, vb = B.m_body.c_velocity; this.squash = one ? 2 * (this.p_radiusA - along) : 2 * (this.p_radiusB + along); this.p_radiusA = a; this.p_radiusB = b;
     this.closing = -((vb.v.x - vb.w * p.rB.y - va.v.x + va.w * p.rA.y) * n.x + (vb.v.y + vb.w * p.rB.x - va.v.y - va.w * p.rA.x) * n.y);
-    // When a wheel runs into something new in the middle of a step, the library goes back to that moment and solves the rest of the step again, with everything the wheel touches. A hard contact does nothing
-    // the second time, but a spring would push twice. So a tyre that has already pushed in this step rests in that second pass, and so does a new contact on the same side of it
-    this.acted = !step.warmStarting && this.m_manifold.points[0].normalImpulse > 0; if (t.ready || !t.list) { t.list = []; t.ready = false; } t.list.push(this); };
-  // all contacts of the tyre are known now. Two that face the same way, as at the joint between two pieces of ground, are one tyre: they share its stiffness. Facing apart, as in the corner of a step, each has all of it
-  const share = (c, t, h) => { let all = 0, done = 0; for (const o of t.list) { const f = (c.v_normal.x * o.v_normal.x + c.v_normal.y * o.v_normal.y) * (first(c) === first(o) ? 1 : -1); if (f > 0) { if (o.acted) done += f; else all += f; } }
-    const part = c.acted ? 0 : Math.max(0, 1 - done) / Math.max(1, all), D = part * t.damping(c.squash, c.closing, h), p = c.v_points[0]; if (c.squash > t.depth) t.depth = c.squash;
+    if (t.ready || !t.list) { t.list = []; t.ready = false; } t.list.push(this); };
+  // All contacts of the tyre are known now. Two that face the same way, as at the joint between two pieces of ground, are one tyre: they share its stiffness. Facing apart, as in the corner of a step, each has all of it.
+  // When a wheel runs into something new in the middle of a step, the library goes back to that moment and solves the rest of the step again, with everything the wheel touches then. A hard contact does nothing
+  // the second time, but a spring would push twice. So a tyre remembers which way it has pushed, and gives that push only once a step
+  const share = (c, t, h) => { const out = first(c) ? 1 : -1, x = out * c.v_normal.x, y = out * c.v_normal.y; let all = 0, given = 0; for (const o of t.list) all += Math.max(0, (first(o) ? 1 : -1) * (x * o.v_normal.x + y * o.v_normal.y)); for (const s of t.sides) given += Math.max(0, x * s[0] + y * s[1]);
+    const part = (1 - Math.min(1, given)) / Math.max(1, all), D = part * t.damping(c.squash, c.closing, h), p = c.v_points[0]; if (c.squash > t.depth) t.depth = c.squash;
     if (D < 1e-3) { c.give = c.push = 0; p.normalMass = 0; p.normalImpulse = p.tangentImpulse = 0; } else { c.give = 1 / (h * D); c.push = part * t.force(c.squash) / D; p.normalMass = 1 / (1 / p.normalMass + c.give); } };
-  C.solveVelocityConstraint = function (step) { const t = this.tyre; if (t) { if (!t.ready) { t.ready = true; for (const c of t.list) share(c, t, step.dt); } const p = this.v_points[0]; p.velocityBias = this.push - this.give * p.normalImpulse; } solve.call(this, step); }; };
+  const all = (t, h) => { for (const c of t.list) share(c, t, h); for (const c of t.list) if (c.squash > 0) { const out = first(c) ? 1 : -1; t.sides.push([out * c.v_normal.x, out * c.v_normal.y]); } };
+  C.solveVelocityConstraint = function (step) { const t = this.tyre; if (t) { if (!t.ready) { t.ready = true; all(t, step.dt); } const p = this.v_points[0]; p.velocityBias = this.push - this.give * p.normalImpulse; } solve.call(this, step); }; };
 return { of, tyre, soften }; })();

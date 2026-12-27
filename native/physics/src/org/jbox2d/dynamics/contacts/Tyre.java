@@ -10,8 +10,15 @@ public final class Tyre {
   public final float rate, damp, most, rim;
   /** The largest squash in the last step, m. */
   public float depth;
+  /** The directions, away from the wheel, in which it has pushed in this step. */
+  private final float[] side = new float[16]; private int sides;
 
   public Tyre(double rate, double damp, double most, double rim) { this.rate = (float) rate; this.damp = (float) damp; this.most = (float) most; this.rim = (float) rim; }
+  /** Before every step of the game. */
+  public void start() { depth = 0; sides = 0; }
+  void pushed(float x, float y) { if (sides < 8) { side[sides * 2] = x; side[sides * 2 + 1] = y; sides++; } }
+  /** How much of the push in this direction has been given already: 1 is all of it. */
+  float given(float x, float y) { float s = 0; for (int i = 0; i < sides; i++) s += Math.max(0, x * side[i * 2] + y * side[i * 2 + 1]); return Math.min(1, s); }
   /** Force of the tyre when it is squashed by so much and at rest. */
   public float force(float d) { return d <= 0 ? 0 : rate * d + (d > most ? rim * (d - most) : 0); }
   /** Energy held at that squash. */
