@@ -1,6 +1,6 @@
 # وحش الوحل: تطعيس (off-road dunes): design and architecture
 
-First draft, 24 December 2026. Lives in [`dunes/`](../dunes) beside the motocross game and shares its physics library. Nothing here changes the motocross game.
+First draft, 24 December 2026. A game of its own: the cars must not be merged into the motocross game (Mahdi, 27 Dec 2026). For now it lives only on the `offroad-dunes-draft` branch of the motocross repository, in [`dunes/`](../dunes); merged into `main` on 27 Dec and reverted the same minute. It moves to a repository of its own (see Splitting off).
 
 ![The cars, all drawn in code](img/dunes-cars.png)
 ![One car before upgrades, part-built and fully built](img/dunes-upgrades.png)
@@ -140,7 +140,7 @@ Each has day and night. Shapes are made up from a seed; only the colours and the
 
 ## Native route: Java and libGDX (chosen 26 Dec 2026)
 
-The motocross game is being ported to Java with libGDX in `native/` (draft PR 2, branch `android-native`): our own core (`native/core`, no libGDX), Box2D as plain Java (`native/physics`, jbox2d), and a canvas-like drawing surface (`core/G`). The dunes game should join that same native code, not get a stack of its own. The web draft stays the place to design and tune it until the port starts.
+The motocross game is now Java with libGDX in its `native/` folder: our own core (`native/core`, no libGDX), Box2D as plain Java (`native/physics`, jbox2d), and a canvas-like drawing surface (`core/G`). The dunes game uses the same kind of stack in its own repository, sharing the general parts as a library (see Splitting off), not living inside the motocross code. The web draft stays the place to design and tune it until the port starts.
 
 How each part of this draft gets there:
 
@@ -157,6 +157,37 @@ How each part of this draft gets there:
 Two things will differ from the browser: jbox2d uses 32-bit floats where planck uses 64-bit, so a ride is not identical across the two (courses are), and car feel needs one tuning pass after the port. Neither matters for ghosts or live racing, which send positions, not inputs.
 
 By size of the draft's code: data and the course generator are about a fifth and move cheaply; the simulation about an eighth; drawing about a quarter, ported closely; screens and tests the remaining two fifths, rebuilt.
+
+## Splitting off into its own repository
+
+The dunes game is a game of its own (Mahdi, 27 Dec 2026), so it leaves the motocross repository. Nothing is moved until Mahdi picks the repository and its name.
+
+**What moves.** Everything this draft added, with its history (`git subtree split --prefix dunes` keeps the commits): `dunes/` (game, data, tests), this file and its three pictures, the `npm run dunes` script, and the CI step that runs the dune tests. The motocross repository keeps none of it, and its `main` already has none of it since the revert.
+
+**How the browser draft keeps its physics library.** Today `dunes/index.html` loads `../planck.min.js` from the motocross repository's root, which has since moved to `web/`. The new repository gets its own copy, `web/vendor/planck.min.js` (planck.js 1.3.0, MIT, byte for byte the file published on npm), with its licence beside it. No build step, as now.
+
+**What Java code both games share, and how.** The general parts of the motocross `native/` folder are not about motorcycles:
+
+| Shared part | Today in the motocross repository | Used by the dunes game for |
+| --- | --- | --- |
+| Box2D in Java | `native/physics` (jbox2d) | Chain ground, wheel joints, sensors |
+| Drawing surface | `core/G`, `gdx/GlCanvas`, `gdx/Stage` | Cars, dunes, night, the garage |
+| Arabic text | `core/Arabic`, `native/fonts`, the font tool | Every screen |
+| Sound maker | `core/Synth` | Engine, turbo whistle, coins |
+| Saving, platform glue | `core/Save`, the `Game.Host` idea, `android/`, `desktop/` shells | Same jobs |
+| Build and CI | Gradle setup, Android signing, release branches to Netlify | Same release flow |
+
+Three ways to share them, with a lean:
+
+| Way | For | Against |
+| --- | --- | --- |
+| **A shared library repository** (for example `games-kit`), published as Maven packages on GitHub Packages, each game pinning a version | One copy; a fix reaches every game when it updates; fits a studio with several games at once; GitHub Packages already holds the motocross apps | The parts must first be lifted out of the motocross code into their own package, and released before a game can use a change |
+| Copy the parts into each game once | Fastest start; each game free to change them | Copies drift apart; a fix has to be made twice or more |
+| Git submodule | One copy without publishing | Easy to get wrong when cloning and in CI |
+
+Lean: start the dunes repository with a one-time copy, so the port is not held up, and lift the shared parts into the library repository when the second game needs a change in them. The motocross game moves to the library at the same time, so both end on one copy.
+
+**Decision for Mahdi:** a repository of its own (recommended), and its name. Names that follow `games-motocross` and `games-airplane`: `games-offroad`, `games-dunes`, or `games-tatees`.
 
 ## Names
 
@@ -187,5 +218,5 @@ Not yet tested: a real phone, touch in a real browser, and real players. The scr
 4. **Gulf review of names**, and of words in the interface (the draft mixes Gulf words like تطعيس with Levantine phrases).
 5. **Economy.** Coins per run and upgrade prices are first guesses. One full car costs about 11,000 coins.
 6. **Flip penalty.** Levels send you back to the last flag; endless ends the run. Should endless keep three lives like the motocross game?
-7. **One app or two.** Ship the dunes game inside the motocross app, or as its own Play Store app that shares the native code? Its own app fits a Gulf audience and its own store page; it costs a second listing.
+7. **Repository name.** The game gets its own repository; its name is still open (see Splitting off).
 8. **Multiplayer shape**: ghost races (no server) first, or live races?

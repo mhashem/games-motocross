@@ -4,7 +4,7 @@ Cartoon 4x4s climbing Gulf desert dunes, played sideways on a phone, with a gara
 
 ## Play
 
-Serve the repository root (the game loads `../planck.min.js`) and open `/dunes/`:
+This draft lives on the `offroad-dunes-draft` branch, which still has `planck.min.js` at the repository root. Serve the root and open `/dunes/`:
 
 ```
 python3 -m http.server 8000
