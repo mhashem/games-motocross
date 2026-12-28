@@ -45,7 +45,17 @@ jobs:
       matrix:
         include:
           - { api: 24, target: default }
+          - { api: 24, target: default, fresh: b }
           - { api: 35, target: google_apis, fresh: 1 }
+          - { api: 35, target: google_apis, fresh: 2 }
+          - { api: 35, target: google_apis, fresh: 3 }
+          - { api: 35, target: google_apis, fresh: 4 }
+          - { api: 35, target: google_apis, fresh: 5 }
+          - { api: 35, target: google_apis, fresh: 6 }
+          - { api: 35, target: google_apis, fresh: 7 }
+          - { api: 35, target: google_apis, fresh: 8 }
+          - { api: 35, target: google_apis, fresh: 9 }
+          - { api: 35, target: google_apis, fresh: 10 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
