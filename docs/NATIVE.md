@@ -17,6 +17,8 @@ native/
 - `core/Game` is every screen and mode. A platform calls `frame`, `touch`, `key`, `back` and `hidden`, and supplies `Game.Host` (load, save, share, clipboard, date, quit).
 - Physics runs at a fixed step of 1/120 s, so a ride is the same on a slow and a fast phone.
 - If Android takes the graphics memory away in the background, `Stage` notices on the next frame and draws every picture again.
+- Pictures are made in short pieces (`View.make`, `View.slice`, `Bikes.piece`). When Android wants to pause the game it waits for the drawing thread, and libGDX closes the game itself if that takes 4 seconds. So the drawing thread stops after the piece at hand as soon as Android asks (`MainActivity.onPause`, `Game.hurry`), and after a second in any case; the title is shown until all is ready. Keep a piece well under half a second on a slow phone, and never make a new kind of picture in one go while the game opens or a ride loads. Pictures that are only sums are computed ahead on a second thread.
+- `android:configChanges` lists every change we handle without a new screen, also `assetsPaths`: Android 12 and later send it when the look of the whole phone changes (a new wallpaper, or shortly after a phone starts), and would otherwise throw the screen away and open the game again.
 - Letters are distance fields: sharp at any size from one small picture. `Arabic` joins the letters and puts them in reading order.
 
 ## One source for levels
@@ -72,6 +74,6 @@ If one kind fails to build, its last good file stays, and the list there says wh
 
 ## What CI proves
 
-`.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks, and which bikes get up the mountain trails); the test bench, compared with the browser's; the suspension, held against the first baseline; the engine sounds, by measurement; the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start, menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.
+`.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks, and which bikes get up the mountain trails); the test bench, compared with the browser's; the suspension, held against the first baseline; the engine sounds, by measurement; the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start; leave, turn the phone or change its theme at nine moments while the game opens, and come back to the same game; menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.
 
 Libraries are kept between runs, with a store of its own for each kind of job, because each needs others. If Maven Central still refuses a download ("429 Too Many Requests"), `tools/again.sh` waits and builds again; any other failure counts at once.
