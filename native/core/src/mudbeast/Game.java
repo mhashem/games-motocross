@@ -37,7 +37,7 @@ public final class Game implements Engine.Api {
 
   // ================= platform side
   /** A new drawing surface: at the start, and again if the phone took the graphics away. */
-  public void surface(G g) { this.g = ui.g = g; View.lost(); bikes = new Bikes(g); for (int i = 0; i < Bikes.COUNT; i++) if (paint(i) > 0) bikes.repaint(i, paint(i)); mini = new G.Img[Bikes.COUNT]; view = new View(g, bikes, e); shot = null; if (e.lvl != null) { view.reset(); } else dirtyArt = true; }
+  public void surface(G g) { this.g = ui.g = g; View.lost(); bikes = new Bikes(g); U.at("bikes"); for (int i = 0; i < Bikes.COUNT; i++) if (paint(i) > 0) bikes.repaint(i, paint(i)); mini = new G.Img[Bikes.COUNT]; view = new View(g, bikes, e); shot = null; if (e.lvl != null) { view.reset(); } else dirtyArt = true; }
   private int paint(int k) { return (int) U.clamp(sv.get("paint." + k), 0, Bikes.PAINT.length - 1); }
   /** Which control each finger holds: finger id, control. */
   private final java.util.LinkedHashMap<Integer, Integer> fingers = new java.util.LinkedHashMap<Integer, Integer>(); private int menuFinger = -1;
@@ -134,13 +134,13 @@ public final class Game implements Engine.Api {
   public void frame(G g, double w, double h, double left, double top, double right, double bottom, double dt, double dpr) {
     this.g = ui.g = g; W = w; H = h; sl = left; st = top; sr = right; sb = bottom; this.dpr = dpr; wide = h < 480 && w > h; dt = Math.min(.05, dt); double real = dt; clock += dt;
     if (loading > 0) { splash(); if (--loading == 0) { begin(); if (away) pause(); } ui.endFrame(); return; }
-    if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); }
+    if (e.lvl == null) { cur = null; U.at("before track"); e.build(level(sv.next())); U.at("track"); view.reset(); U.at("world pictures"); }
     if (run) dt = ride(dt, real); if (msgT > 0 && (msgT -= real) <= 0) msg = "";
     if (later != null && (wait -= real) <= 0) { Runnable r = later; later = null; r.run(); }
     boolean over3d = seen.equals("home") || seen.equals("game") || seen.equals("stop") || seen.equals("end");
     if (over3d) { if (!seen.equals("stop") && !seen.equals("end")) e.update(dt, run); // a paused or finished ride stands still
       if (run && endT > 0) { endT -= real; if (shot == null && endT < .5) snap(); if (endT <= 0) { endT = 0; gameOver(); } } if (snapNow) { snapNow = false; snap(); }
-      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, U.clamp(Math.min(w / 800, h / 520), .62, 1.25), dpr); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
+      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, U.clamp(Math.min(w / 800, h / 520), .62, 1.25), dpr); U.at("view.draw"); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
     else { g.ink(Ui.SAND); g.rect(0, 0, w, h); }
     synth.motor(e.motor, e.pop(), run); synth.ride(e.ears, run);
     ui.blocked = sheet >= 0 || climb >= 0; boolean tab = seen.equals("trails"); for (String t : TAB) tab |= t.equals(seen);

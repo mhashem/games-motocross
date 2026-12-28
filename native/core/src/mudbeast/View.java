@@ -19,12 +19,12 @@ public final class View {
   /** The road or the world changed: forget the painted ground. */
   public void reset() { for (Chunk c : chunks.values()) c.img.free(); chunks.clear(); W = Data.WORLDS[e.lvl.w]; tr = e.tr; if (artW == e.lvl.w) return; if (art != null) art.free(); artW = e.lvl.w; art = make(); }
   private Art make() {
-    Art a = new Art(); for (int i = 0; i < 5; i++) a.trees[i] = W.tree.equals("pine") ? conifer(i + 1) : plant(W.tree, i + 1); for (int i = 0; i < 3; i++) a.bushes[i] = bush(i + 1);
-    a.dirt = soil(W.soil[0], W.soil[1], 60); a.trail = soil(W.trail[0], W.trail[1], W.snow ? 6 : 34); a.mud = soil(new int[] {38, 24, 14}, new int[] {84, 56, 34}, 10); a.rock = soil(new int[] {74, 70, 64}, new int[] {150, 144, 132}, 90); a.ice = soil(new int[] {150, 200, 226}, new int[] {236, 250, 255}, 0); a.sand = soil(new int[] {196, 146, 84}, new int[] {250, 214, 146}, 0);
-    a.wave = puff(W.wave, 1); a.waveD = puff(W.wave, .68); a.dust = puff(new int[] {190, 160, 124}, 1); a.mist = puff(new int[] {240, 248, 250}, 1);
-    a.far = ridge(800, 220, 11, .7, 92, W.far[0], W.far[1], .3); a.near = ridge(860, 220, 14, .72, 74, W.near[0], W.near[1], .18); a.f1 = forest(a.trees, 1300, 250, (int) Math.round(74 * W.dense), .22, .36, .5); a.f2 = forest(a.trees, 1500, 420, (int) Math.round(44 * W.dense), .5, .82, .16);
-    if (W.peak) { a.alps = alps(1400, 460, 15, 170, 430, W.far[0], W.far[1], W.snow ? .52 : .46, .1, 321); a.crag = alps(1300, 351, 17, 110, 300, W.near[0], W.near[1], W.snow ? .4 : 0, .04, 331); a.sea = cloudSea(1000, 260); a.cliff = cliff(W.soil[0], W.soil[1]); for (int i = 0; i < 3; i++) a.rocks[i] = boulder(i + 1);
-      a.scree = soil(ints(U.mix3(W.soil[0], new int[] {90, 86, 82}, .5)), ints(U.mix3(W.soil[1], new int[] {190, 184, 174}, .5)), 420); a.grass = soil(ints(U.mix3(W.grass[0], W.trail[0], .3)), ints(U.mix3(W.grass[1], W.trail[1], .25)), 8); a.snow = soil(new int[] {206, 220, 238}, new int[] {255, 255, 255}, 0); }
+    Art a = new Art(); for (int i = 0; i < 5; i++) a.trees[i] = W.tree.equals("pine") ? conifer(i + 1) : plant(W.tree, i + 1); U.at("trees"); for (int i = 0; i < 3; i++) a.bushes[i] = bush(i + 1); U.at("bushes");
+    a.dirt = soil(W.soil[0], W.soil[1], 60); U.at("dirt"); a.trail = soil(W.trail[0], W.trail[1], W.snow ? 6 : 34); U.at("trail"); a.mud = soil(new int[] {38, 24, 14}, new int[] {84, 56, 34}, 10); U.at("mud"); a.rock = soil(new int[] {74, 70, 64}, new int[] {150, 144, 132}, 90); U.at("rock"); a.ice = soil(new int[] {150, 200, 226}, new int[] {236, 250, 255}, 0); U.at("ice"); a.sand = soil(new int[] {196, 146, 84}, new int[] {250, 214, 146}, 0); U.at("sand");
+    a.wave = puff(W.wave, 1); a.waveD = puff(W.wave, .68); a.dust = puff(new int[] {190, 160, 124}, 1); a.mist = puff(new int[] {240, 248, 250}, 1); U.at("puffs");
+    a.far = ridge(800, 220, 11, .7, 92, W.far[0], W.far[1], .3); U.at("far"); a.near = ridge(860, 220, 14, .72, 74, W.near[0], W.near[1], .18); U.at("near"); a.f1 = forest(a.trees, 1300, 250, (int) Math.round(74 * W.dense), .22, .36, .5); U.at("f1"); a.f2 = forest(a.trees, 1500, 420, (int) Math.round(44 * W.dense), .5, .82, .16); U.at("f2");
+    if (W.peak) { a.alps = alps(1400, 460, 15, 170, 430, W.far[0], W.far[1], W.snow ? .52 : .46, .1, 321); U.at("alps"); a.crag = alps(1300, 351, 17, 110, 300, W.near[0], W.near[1], W.snow ? .4 : 0, .04, 331); U.at("crag"); a.sea = cloudSea(1000, 260); U.at("sea"); a.cliff = cliff(W.soil[0], W.soil[1]); U.at("cliff"); for (int i = 0; i < 3; i++) a.rocks[i] = boulder(i + 1);
+      a.scree = soil(ints(U.mix3(W.soil[0], new int[] {90, 86, 82}, .5)), ints(U.mix3(W.soil[1], new int[] {190, 184, 174}, .5)), 420); U.at("scree"); a.grass = soil(ints(U.mix3(W.grass[0], W.trail[0], .3)), ints(U.mix3(W.grass[1], W.trail[1], .25)), 8); U.at("grass"); a.snow = soil(new int[] {206, 220, 238}, new int[] {255, 255, 255}, 0); U.at("snow"); }
     return a;
   }
   // ---- mountains: the same pictures as in web/engine.js
@@ -143,7 +143,7 @@ public final class View {
   private Chunk chunk(int i, double q) {
     Chunk k = chunks.get(i); if (k != null) return k; double x0 = i * CW - 2, x1 = x0 + CW + 4, hi = -1e9, lo = 1e9; for (double x = x0 - 20; x <= x1 + 20; x += 7) { double y = hAt(x); hi = Math.max(hi, y); lo = Math.min(lo, y); } hi += 56; lo -= 330;
     k = new Chunk(); k.x = x0; k.y = -hi; k.w = x1 - x0; k.h = hi - lo; k.img = top.make((int) Math.ceil(k.w * q), (int) Math.ceil(k.h * Math.min(q, 2040 / k.h))); G g = k.img.pen(); g.scale(k.img.w / k.w, k.img.h / k.h); g.translate(-x0, hi); g.round(false); for (double[] s : solid(x0 - 24, x1 + 24)) paint(g, s[0], s[1], hi, lo);
-    k.img.done(); chunks.put(i, k); if (chunks.size() > 14) { Map.Entry<Integer, Chunk> old = chunks.entrySet().iterator().next(); old.getValue().img.free(); chunks.remove(old.getKey()); } return k;
+    k.img.done(); U.at("ground slice"); chunks.put(i, k); if (chunks.size() > 14) { Map.Entry<Integer, Chunk> old = chunks.entrySet().iterator().next(); old.getValue().img.free(); chunks.remove(old.getKey()); } return k;
   }
   private void paint(G g, double a, double b, double hi, double lo) {
     for (double x = Math.ceil(a / 5) * 5; x < b; x += 5) if (U.hash(x, 71) < clear(x) * .9) tuft(g, x, -hAt(x) - 10, 4, 1, .95, 72);

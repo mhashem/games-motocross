@@ -2,3 +2,4 @@
 -keep class com.badlogic.gdx.** { *; }
 -dontwarn javax.annotation.**
 -keepattributes SourceFile,LineNumberTable
+-dontobfuscate
