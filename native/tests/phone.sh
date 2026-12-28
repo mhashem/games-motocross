@@ -5,8 +5,9 @@ mkdir -p shots; APP=io.github.mhashem.mudbeast; adb install -r out/mud-beast.apk
 read W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1); D=$(adb shell wm density | sed -n 's/.*: \([0-9]*\).*/\1/p' | tail -1); echo "screen ${W}x$H density $D"
 dp() { echo $(( $1 * D / 160 )); }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
-# why Android says the game ended, then its crash report, then what was logged about the game. The last lines of the whole log hold less than a second
-alive() { adb shell pidof $APP > /dev/null || { echo "the game closed: $1"; adb shell dumpsys activity exit-info $APP | head -60; echo "== crash report"; adb logcat -d -b crash | tail -120; echo "== about the game"; adb logcat -d -b main,system,events | grep -iE "mudbeast|libgdx|AndroidGraphics|AndroidRuntime|GdxInput|lowmemorykiller|lmkd|am_kill|am_proc_died|am_crash|am_anr|AudioTrack|AAudio|libc +:" | tail -120; adb shell dumpsys meminfo | grep -E "Total RAM|Free RAM"; adb logcat -d > shots/log.txt; exit 1; }; }
+# why Android says the game ended, then its crash report, then what was logged about the game. The last lines of the whole log hold less than a second.
+# An emulator can lose its line to adb for a moment ("device offline"): then ask once more. A game that closed is still gone
+alive() { adb shell pidof $APP > /dev/null || { sleep 5; timeout 60 adb wait-for-device; adb shell pidof $APP > /dev/null; } || { echo "the game closed: $1"; adb shell dumpsys activity exit-info $APP | head -60; echo "== crash report"; adb logcat -d -b crash | tail -120; echo "== about the game"; adb logcat -d -b main,system,events | grep -iE "mudbeast|libgdx|AndroidGraphics|AndroidRuntime|GdxInput|lowmemorykiller|lmkd|am_kill|am_proc_died|am_crash|am_anr|AudioTrack|AAudio|libc +:" | tail -120; adb shell dumpsys meminfo | grep -E "Total RAM|Free RAM"; adb logcat -d > shots/log.txt; exit 1; }; }
 adb logcat -G 16M || true
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell am start -W -n $APP/mudbeast.android.MainActivity; sleep 12; alive start; shot 1-home
 # The player leaves, turns the phone, or Android changes something, at any moment while the game opens; then comes back. The game must be the same one, and finish opening. Android closes a game whose drawing thread is busy for 4 s (#36)
