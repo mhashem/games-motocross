@@ -7,7 +7,7 @@ One version number for the whole game: browser, Android and Mac go out together,
 3. The new Android, Mac and browser files go to the `builds` branch and to GitHub Packages.
 4. When every test of both workflows is green, a GitHub Release `v1.1` appears with the APK, both Mac apps and the browser zip attached, and links to the packages.
 
-A later fix pushed to the same release branch goes out the same way.
+A published GitHub Release never changes: this repository has immutable releases, so its files stay as they are, and its name can never be used again, not even after deleting it. Never delete one (v1.5 was lost that way). A later fix pushed to the same release branch still reaches Netlify and the packages; for a new GitHub Release make a branch such as `release/1.1.1`.
 
 - `release/netlify` is written only by GitHub Actions. It holds the browser game alone, with `index.html` at the top. In Netlify, choose this branch, leave the build command empty, and leave the publish directory empty.
 - An older release never replaces a newer one: a push to `release/1.0` is not sent while `release/1.1` exists.
@@ -20,4 +20,4 @@ A later fix pushed to the same release branch goes out the same way.
 
 The version in the apps comes from the branch: `release/1.2.3` gives 1.2.3, and 10203 as Android's own number, which must grow for an update to install.
 
-GitHub does not always have a free Mac with an M chip, and then cancels that job. The other apps are published anyway; choose "Re-run failed jobs" on the run page to add the missing Mac app to the packages and the release.
+GitHub does not always have a free Mac with an M chip, and then cancels that job. The other apps still go to the packages, but the GitHub Release waits: choose "Re-run failed jobs" on the run page, and it is published with all apps.

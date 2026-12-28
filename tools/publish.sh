@@ -18,6 +18,10 @@ if [ -z "$version" ]; then echo "not a release branch, so no GitHub Release"; ex
 for i in $(seq 90); do s="$(gh api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"')"; case "$s" in "completed success") break;; completed*) echo "::error::the browser tests are not green: $s"; exit 1;; esac; [ -n "${DRY:-}" ] && break; sleep 20; done
 [ "$s" = "completed success" ] || [ -n "${DRY:-}" ] || { echo "::error::the browser tests did not finish"; exit 1; }
 
+# A published release can never be changed, and its name can never be used again, not even after deleting it (immutable releases). So it is made once, when every app is there, and an old one is never deleted
+if [ -n "${HAVE-$(gh release view "v$version" -R "$repo" --json tagName --jq .tagName 2>/dev/null || true)}" ]; then echo "::warning::v$version is published already and stays as it is. For a fix, make a new branch such as release/$version.1"; exit 0; fi
+if [ ${#chips[@]} -lt 2 ]; then echo "::warning::v$version is not published yet: a Mac app is missing. Run the failed jobs again, and it is published with all apps"; exit 0; fi
+
 mv mud-beast.apk "mud-beast-$version-android.apk"; mv mud-beast-web.zip "mud-beast-$version-web.zip"; for c in "${chips[@]}"; do mv "mud-beast-mac-$c.zip" "mud-beast-$version-mac-$c.zip"; done
 cat > ../notes.md <<N
 | Platform | File | Package |
@@ -29,6 +33,4 @@ $(for c in "${chips[@]}"; do n="M chips"; [ "$c" = intel ] && n=Intel; echo "| M
 The files below stay with this release. Packages keep only the newest build. The APK is signed with a public test key, for trying the game on a phone; it is not the store version.
 N
 newest="$(git ls-remote --heads "$url" 'refs/heads/release/*' | sed 's|.*refs/heads/release/||' | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)"; latest=false; [ "$newest" = "$version" ] && latest=true
-# a fix pushed to the same release branch: the release moves to the new commit
-if gh release view "v$version" -R "$repo" >/dev/null 2>&1; then run gh release delete "v$version" -R "$repo" --cleanup-tag --yes; [ -n "${DRY:-}" ] || sleep 5; fi
 run gh release create "v$version" -R "$repo" --target "$GITHUB_SHA" --title "Mud Beast $version" --notes-file ../notes.md --generate-notes --latest="$latest" ./*
