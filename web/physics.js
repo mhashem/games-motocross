@@ -20,6 +20,7 @@
 //   ease: how quickly this turning is taken back when the button is let go, 1/s. level: how quickly the bike is levelled with no button pressed, at full balance help, 1/s; falls with the square of the level's help
 // tread: which of TREADS. ease: the help against spinning: how much of its pull the engine takes back at most when the rear wheel slips far more than is good for its hold, 0..1.
 // wheel: how hard the front and the rear wheel are to spin, g m² of the game's masses
+// ears: how loud this bike's own sounds are against the usual, 1: tyre (rolling), skid (sliding, spinning), land, spring (oil in the dampers), stop (end of the travel), brake, wind; tone: pitch of the tyre sounds. Only heard: they never touch the ride. docs/SOUNDS.md
 // brake: strength of the front brake. grip: share of the ground's grip that the tyres use. drag: how deep they sink, in mud and in sand.
 window.PHYS = {
   // friction of the ground itself. grass: earth with grass on it. bed: the bottom of a stream. scree: loose stones on a mountain; tyres hold on it as they do on sand
@@ -34,42 +35,42 @@ window.PHYS = {
   // The tyre's part, on firm and on loose ground (scree, mud, sand, bed): slip and slide of the ground times this. build: metres the tread winds up before it pulls with all its force. settle: damping of the tread while the wheel stands, seconds
   TREADS: { knobbly: { slip: [1.15, 1], slide: [.98, 1.04], build: .15, settle: .05 }, dual: { slip: [1, 1], slide: [1, 1], build: .12, settle: .05 }, road: { slip: [.85, .9], slide: [1.02, .94], build: .1, settle: .05 } },
   BIKES: [
-    { id: 'trail', max: 640, gears: [.26, .38, .51, .66, .83, 1.03], power: 95, pull: [.45, .75, .96, 1, .87, .62], mass: 1.06, com: 18.5, agile: .98, steady: .6, stand: 8.6, belly: 0, scrape: .4, brake: 1.25, grip: { hard: 1, grass: 1.01, rock: 1, mud: 1.02, sand: .95, snow: 1.01 }, drag: [1, 1], tread: 'knobbly', ease: .68, wheel: [38.3, 38.3],
+    { id: 'trail', max: 640, gears: [.26, .38, .51, .66, .83, 1.03], power: 95, pull: [.45, .75, .96, 1, .87, .62], mass: 1.06, com: 18.5, agile: .98, steady: .6, stand: 8.6, belly: 0, scrape: .4, brake: 1.25, grip: { hard: 1, grass: 1.01, rock: 1, mud: 1.02, sand: .95, snow: 1.01 }, drag: [1, 1], tread: 'knobbly', ease: .68, wheel: [38.3, 38.3], ears: { tyre: 1.05, wind: .85, tone: .97 },
       front: { mass: .09, travel: 305, rate: 190, pre: 20, compress: 17, rebound: 11, hold: 3, stop: [80, 8500, 190] },
       rear: { mass: .115, travel: 300, rate: 190, pre: 20, compress: 16.5, rebound: 11, hold: 2.6, stop: [80, 8500, 190], lever: [2.9, 2.5] },
       rider: { mass: .255, at: [-10, 50], back: 9, up: 4, pull: 8 },
       tyre: [4200, 42, 50, 30000] },
-    { id: 'scram', max: 645, gears: [.27, .42, .59, .79, 1.04], power: 93, pull: [.6, .92, 1, .96, .85, .66], mass: 1.32, com: 18.5, agile: .88, steady: .45, stand: 7, belly: 0, scrape: .45, brake: 1.24, grip: { hard: 1.02, grass: .97, rock: .955, mud: .915, sand: .855, snow: .92 }, drag: [1.15, 1.15], tread: 'dual', ease: .74, wheel: [36.6, 36.6],
+    { id: 'scram', max: 645, gears: [.27, .42, .59, .79, 1.04], power: 93, pull: [.6, .92, 1, .96, .85, .66], mass: 1.32, com: 18.5, agile: .88, steady: .45, stand: 7, belly: 0, scrape: .45, brake: 1.24, grip: { hard: 1.02, grass: .97, rock: .955, mud: .915, sand: .855, snow: .92 }, drag: [1.15, 1.15], tread: 'dual', ease: .74, wheel: [36.6, 36.6], ears: { tyre: .95, spring: 1.1 },
       front: { mass: .09, travel: 245, rate: 295, pre: 20, compress: 26, rebound: 17, hold: 3, stop: [80, 10000, 240] },
       rear: { mass: .115, travel: 240, rate: 300, pre: 20, compress: 25.5, rebound: 17, hold: 2.8, stop: [80, 10000, 240], lever: [2.6, 2.4] },
       rider: { mass: .205, at: [-11, 49], back: 9, up: 4, pull: 8 },
       tyre: [5200, 48, 50, 36000] },
-    { id: 'maxi', max: 620, gears: [], power: 71, pull: [.6, .85, 1, .98, .9, .75], mass: 1.31, com: 16, agile: .84, steady: .8, stand: 7.6, belly: -1, scrape: .45, brake: 1.05, grip: { hard: .99, grass: .93, rock: .93, mud: .905, sand: .85, snow: .9 }, drag: [1.05, 1.1], tread: 'road', ease: .8, wheel: [22.4, 22.4],
+    { id: 'maxi', max: 620, gears: [], power: 71, pull: [.6, .85, 1, .98, .9, .75], mass: 1.31, com: 16, agile: .84, steady: .8, stand: 7.6, belly: -1, scrape: .45, brake: 1.05, grip: { hard: .99, grass: .93, rock: .93, mud: .905, sand: .85, snow: .9 }, drag: [1.05, 1.1], tread: 'road', ease: .8, wheel: [22.4, 22.4], ears: { tyre: .8, skid: .9, spring: .8, stop: 1.15, brake: .85, wind: .7, tone: 1.08 },
       front: { mass: .08, travel: 230, rate: 312, pre: 20, compress: 26, rebound: 16, hold: 3, stop: [80, 9000, 220] },
       rear: { mass: .15, travel: 225, rate: 300, pre: 20, compress: 25, rebound: 16, hold: 2.8, stop: [80, 9000, 220], lever: [2.2, 2.1] },
       rider: { mass: .205, at: [-9, 46], back: 7, up: 3, pull: 6 },
       tyre: [5200, 45, 50, 36000] },
-    { id: 'red', max: 655, gears: [.32, .455, .61, .787, 1.03], power: 109, pull: [.32, .48, .68, .99, .95, .78], mass: 1, com: 17.5, agile: 1, steady: .2, stand: 8.4, belly: 0, scrape: .4, brake: 1.12, grip: { hard: .98, grass: 1.03, rock: 1.02, mud: 1.055, sand: 1.02, snow: 1.04 }, drag: [.94, .92], tread: 'knobbly', ease: .65, wheel: [33.1, 33.1],
+    { id: 'red', max: 655, gears: [.32, .455, .61, .787, 1.03], power: 109, pull: [.32, .48, .68, .99, .95, .78], mass: 1, com: 17.5, agile: 1, steady: .2, stand: 8.4, belly: 0, scrape: .4, brake: 1.12, grip: { hard: .98, grass: 1.03, rock: 1.02, mud: 1.055, sand: 1.02, snow: 1.04 }, drag: [.94, .92], tread: 'knobbly', ease: .65, wheel: [33.1, 33.1], ears: { tyre: 1.1, tone: .95 },
       front: { mass: .085, travel: 320, rate: 190, pre: 20, compress: 18, rebound: 11, hold: 3.2, stop: [80, 8000, 180] },
       rear: { mass: .11, travel: 320, rate: 185, pre: 20, compress: 17, rebound: 11, hold: 2.6, stop: [80, 8000, 180], lever: [2.9, 2.4] },
       rider: { mass: .27, at: [-10, 44] },
       tyre: [4000, 40, 50, 30000] },
-    { id: 'green', max: 652, gears: [.32, .455, .61, .787, 1.03], power: 103.5, pull: [.42, .66, .86, 1, .93, .74], mass: 1, com: 15.5, agile: 1, steady: 1, stand: 8.4, belly: 0, scrape: .4, brake: 1.18, grip: { hard: .98, grass: 1.03, rock: 1.03, mud: 1.085, sand: 1.045, snow: 1.04 }, drag: [.94, .92], tread: 'knobbly', ease: .65, wheel: [33.1, 33.1],
+    { id: 'green', max: 652, gears: [.32, .455, .61, .787, 1.03], power: 103.5, pull: [.42, .66, .86, 1, .93, .74], mass: 1, com: 15.5, agile: 1, steady: 1, stand: 8.4, belly: 0, scrape: .4, brake: 1.18, grip: { hard: .98, grass: 1.03, rock: 1.03, mud: 1.085, sand: 1.045, snow: 1.04 }, drag: [.94, .92], tread: 'knobbly', ease: .65, wheel: [33.1, 33.1], ears: { tyre: 1.1, tone: .95 },
       front: { mass: .085, travel: 315, rate: 180, pre: 20, compress: 17, rebound: 11, hold: 3.2, stop: [80, 8000, 180] },
       rear: { mass: .11, travel: 315, rate: 195, pre: 20, compress: 16.5, rebound: 11, hold: 2.6, stop: [80, 8000, 180], lever: [2.9, 2.4] },
       rider: { mass: .27, at: [-10, 44] },
       tyre: [4000, 40, 50, 30000] },
-    { id: 'orange', max: 650, gears: [.32, .455, .61, .787, 1.03], power: 105.5, pull: [.3, .45, .68, .95, 1, .82], mass: .965, com: 17.5, agile: 1.14, steady: .3, stand: 8.4, belly: 1, scrape: .4, brake: 1.14, grip: { hard: .98, grass: 1.03, rock: 1.03, mud: 1.035, sand: 1.005, snow: 1.04 }, drag: [.92, .9], tread: 'knobbly', ease: .65, wheel: [32.0, 32.0],
+    { id: 'orange', max: 650, gears: [.32, .455, .61, .787, 1.03], power: 105.5, pull: [.3, .45, .68, .95, 1, .82], mass: .965, com: 17.5, agile: 1.14, steady: .3, stand: 8.4, belly: 1, scrape: .4, brake: 1.14, grip: { hard: .98, grass: 1.03, rock: 1.03, mud: 1.035, sand: 1.005, snow: 1.04 }, drag: [.92, .9], tread: 'knobbly', ease: .65, wheel: [32.0, 32.0], ears: { tyre: 1.1, tone: .97 },
       front: { mass: .083, travel: 320, rate: 182, pre: 20, compress: 17, rebound: 10.5, hold: 3.2, stop: [80, 7800, 175] },
       rear: { mass: .108, travel: 310, rate: 180, pre: 20, compress: 16.5, rebound: 10.5, hold: 2.6, stop: [80, 7800, 175], lever: [2.9, 2.5] },
       rider: { mass: .28, at: [-10, 44] },
       tyre: [4000, 40, 50, 30000] },
-    { id: 'blue', max: 638, gears: [.32, .455, .61, .787, 1.03], power: 98, pull: [.6, 1, 1, .95, .84, .6], mass: .995, com: 17.5, agile: .98, steady: .2, stand: 8.2, belly: 0, scrape: .4, brake: 1.2, grip: { hard: .98, grass: 1.03, rock: 1.03, mud: 1.11, sand: 1.045, snow: 1.04 }, drag: [.94, .92], tread: 'knobbly', ease: .62, wheel: [33.0, 33.0],
+    { id: 'blue', max: 638, gears: [.32, .455, .61, .787, 1.03], power: 98, pull: [.6, 1, 1, .95, .84, .6], mass: .995, com: 17.5, agile: .98, steady: .2, stand: 8.2, belly: 0, scrape: .4, brake: 1.2, grip: { hard: .98, grass: 1.03, rock: 1.03, mud: 1.11, sand: 1.045, snow: 1.04 }, drag: [.94, .92], tread: 'knobbly', ease: .62, wheel: [33.0, 33.0], ears: { tyre: 1.1, tone: .94 },
       front: { mass: .085, travel: 320, rate: 188, pre: 20, compress: 18, rebound: 11, hold: 3.2, stop: [80, 8000, 180] },
       rear: { mass: .11, travel: 325, rate: 180, pre: 20, compress: 17, rebound: 11, hold: 2.6, stop: [80, 8000, 180], lever: [2.9, 2.4] },
       rider: { mass: .27, at: [-10, 44] },
       tyre: [4000, 40, 50, 30000] },
-    { id: 'moto', max: 700, gears: [.267, .417, .586, .749, .888, 1.03], power: 105, pull: [.5, .8, .97, 1, .92, .72], mass: 1.12, com: 19, agile: .93, steady: .3, stand: 7.4, belly: 0, scrape: .45, brake: 1.36, grip: { hard: 1.1, grass: .95, rock: .93, mud: .74, sand: .745, snow: .85 }, drag: [1.3, 1.35], tread: 'road', ease: .85, wheel: [24.0, 24.0],
+    { id: 'moto', max: 700, gears: [.267, .417, .586, .749, .888, 1.03], power: 105, pull: [.5, .8, .97, 1, .92, .72], mass: 1.12, com: 19, agile: .93, steady: .3, stand: 7.4, belly: 0, scrape: .45, brake: 1.36, grip: { hard: 1.1, grass: .95, rock: .93, mud: .74, sand: .745, snow: .85 }, drag: [1.3, 1.35], tread: 'road', ease: .85, wheel: [24.0, 24.0], ears: { tyre: .8, skid: 1.1, stop: 1.1, brake: 1.2, wind: 1.05, tone: 1.1 },
       front: { mass: .08, travel: 265, rate: 265, pre: 20, compress: 24, rebound: 15, hold: 3, stop: [75, 9000, 210] },
       rear: { mass: .1, travel: 265, rate: 255, pre: 20, compress: 22, rebound: 14, hold: 2.6, stop: [75, 9000, 210], lever: [2.8, 2.4] },
       rider: { mass: .24, at: [-10, 44.5], up: 8 },
@@ -82,7 +83,7 @@ window.PHYS.fill = b => { const { sag = 8.4, damp = .42, stop = 11.5, ...n } = b
   const rider = { back: 13, fwd: 13, up: 10, pull: 12, tuck: 6, quick: 9, legs: [450, 50, 220, 240], arms: [700, 45, 330], mass: .27 / m, at: [-10, 44], ...b.rider }, tread = b.tread || 'dual', t = window.PHYS.TREADS[tread], hold = {}, help = { back: 21, fwd: 24, spin: 8.4, turn: 5.5, ease: 3, level: 8, ...b.help };
   // slip, slide, fade, dig, build, settle, roll on every ground
   for (const [k, g] of Object.entries(window.PHYS.TRACTION)) { const i = +['scree', 'mud', 'sand', 'bed'].includes(k), cut = v => +v.toFixed(3); hold[k] = [cut(g.slip * t.slip[i]), cut(Math.min(1, g.slide * t.slide[i])), g.fade, g.dig, t.build, t.settle, g.roll]; }
-  return { ...n, stand: b.stand ?? sag, rider, help, front: leg(b.front, .085), rear: leg(b.rear, .11), tyre: b.tyre || [Math.round(4000 * m), Math.round(40 * m), 50, 30000], wheel: b.wheel || [round(33 * m), round(33 * m)], tread, ease: b.ease ?? .6, hold }; };
+  return { ...n, ears: { tyre: 1, skid: 1, land: 1, spring: 1, stop: 1, brake: 1, wind: 1, tone: 1, ...b.ears }, stand: b.stand ?? sag, rider, help, front: leg(b.front, .085), rear: leg(b.rear, .11), tyre: b.tyre || [Math.round(4000 * m), Math.round(40 * m), 50, 30000], wheel: b.wheel || [round(33 * m), round(33 * m)], tread, ease: b.ease ?? .6, hold }; };
 window.PHYS.BIKES = window.PHYS.BIKES.map(window.PHYS.fill);
 // For the garage, from the numbers above: three bars (speed, power, grip; 0..1), and how well the bike does on hard ground, mud, sand, rock and snow (1 to 3 dots)
 for (const b of window.PHYS.BIKES) { const g = b.grip, n = v => +Math.max(.08, Math.min(1, v)).toFixed(2), dots = (v, two, three) => v >= three ? 3 : v >= two ? 2 : 1;

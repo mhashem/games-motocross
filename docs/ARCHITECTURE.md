@@ -17,6 +17,7 @@ weight.js      the rider's weight     -> WEIGHT
 telemetry.js   recorder for tuning    -> TELE
 engine.js      game core              -> makeEngine(api)
 sound.js       engine sounds           -> SOUND
+ears.js        sounds of the ride      -> EARS
 index.html     app: screens, input, sound, saving, codes, modes, main loop
 ```
 
@@ -34,7 +35,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 | `help(v)` | Changes the balance help during a run |
 | `photo(w, h, scale)` | Returns a canvas framed on the bike (end screen) |
 | `progress()` | 0..1 along the track; 0 on the endless road |
-| `sound()` | The engine at work (rpm, load, loudness) and the pop of its exhaust, for the engine sound |
+| `sound()` | The engine at work (rpm, load, loudness), the pop of its exhaust, and `ears`: how loud each sound of the ride is, and which landings and splashes there were |
 | `state()` | Position, angle, speed, flag, fall state and mud, for the HUD and ghosts |
 
 `step()` and `info()` are also returned, for the automatic rider in `tests/`.
@@ -53,7 +54,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 | `mark()` | Position of the best-distance flag |
 | `ghost()`, `hide()` | Ghost pose to draw; whether to hide the bike |
 | `star(value)`, `finish()`, `fall(soft)` | Coin taken, finish crossed, fall. `soft` is a rescue of a stuck bike, which costs no helmet |
-| `say()`, `crash()`, `thud()`, `splash()`, `boost(up)` | Message and sound events |
+| `say()`, `crash()`, `boost(up)` | Message and sound events. Landings and splashes come through `sound()` |
 
 ## Main loop
 
@@ -62,7 +63,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 1. Limit the frame time to 0.05 s. A crash plays at a quarter of normal speed for 0.42 s.
 2. Record a ghost sample every 0.2 s and update the mode (distance, helmets, camp).
 3. `E.update`: physics in fixed steps of 1/120 s, whatever the screen's refresh rate.
-4. `E.draw`, then the engine sound.
+4. `E.draw`, then the sounds.
 5. If 60 frames in a row average more than 23.5 ms, lower the canvas resolution one step. It is resized just before drawing, so the screen never flashes empty.
 
 ## Physics
@@ -109,6 +110,10 @@ A world with `peak` is drawn differently. `alt(y)` tells how high a place is: 0 
 One line in `KINDS` holds the whole character of an engine, and `sound:` on a bike in `bikes.js` picks it. A new engine needs its line here and in `Motor.java`, then `node tools/sounds.mjs`.
 
 The loops are computed one per frame on the first screen and start with a ride. When the ride stops they fade out and are removed. Everything passes one soft limit, so it cannot clip.
+
+## Sounds of the ride
+
+Tyres, skids, suspension, brakes, wind, landings and splashes follow the physics: `listen` in `engine.js` reads each step, `ears.js` says how loud everything is and makes the sounds. Explained in [SOUNDS.md](SOUNDS.md). `hush()` shuts everything within 15 ms at a pause, when the sound is turned off, and when the game leaves the screen.
 
 ## Saving
 

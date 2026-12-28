@@ -120,4 +120,4 @@ A rider who never leans still finishes levels 1 to 30 on every bike. A step of t
 - The curve and the help react within a few steps, so the length of a step matters more than before: with 240 instead of 120 steps a second a bike gets 2 to 7% further in the first two seconds of mud (v2: 0.4%). The game always uses 120.
 - The curves are judgement. Nobody has measured tyres in this game's units.
 - A wheel in a ditch between two slopes touches in two places. Both share one slip and one wind-up.
-- The engine's sound does not follow the slip on the ground yet; that is issue #24.
+- The engine's sound does not follow the slip; the tyres have sounds of their own since issue #24: see [SOUNDS.md](SOUNDS.md).

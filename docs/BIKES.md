@@ -57,6 +57,7 @@ The game is not a simulator: 50 px is a metre, gravity is 13.5 m/s² and the top
 | `com`, `agile`, `steady`, `scrape`, `brake` | Judgement (j), in the order that weight, seat height and the testers suggest. No measured centre of mass was found |
 | `grip`, `drag` | Judgement (j), from the kind of tyre: knobbly, dual purpose, road |
 | `tread`, `ease` | The kind of tyre from the makers' sheets [1] [4] [5] [7]; what it does to the curve, and how much the help against spinning takes, is judgement (j), found by riding. See [TYRES.md](TYRES.md) |
+| `ears` | How loud and how high the bike's own sounds are: judgement (j). Only heard, never felt. See [SOUNDS.md](SOUNDS.md) |
 | `wheel` | How hard a wheel is to turn: half of its old mass × radius² (c), the same as before; front and rear can now differ |
 
 ### Suspension

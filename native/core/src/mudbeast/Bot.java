@@ -12,7 +12,7 @@ public final class Bot implements Engine.Api {
   /** Four more pieces for the endless road, harder with distance. */
   public static String endless(double m, Pieces.Random R, ArrayList<String> last, Engine e) { double hard = Math.min(1.3, m / 2400); if (m > 0) e.help(Math.max(.12, 1 - m / 2400)); StringBuilder s = new StringBuilder(m > 0 ? "" : "flat 4"); for (int i = 0; i < 4; i++) { if (s.length() > 0) s.append('|'); s.append(Pieces.next(m > 0 || i > 0 ? Math.min(1.35, hard + i * .02) : 0, R, last, true)).append("|cp"); } return s.toString(); }
   @Override public double night() { return 0; } @Override public void star(int v) { coins += v; } @Override public void finish() { over = true; } @Override public void fall(boolean soft) { falls++; }
-  @Override public void say(String s) {} @Override public void crash() {} @Override public void thud(double v) {} @Override public void splash(double v) {} @Override public void boost(boolean up) {}
+  @Override public void say(String s) {} @Override public void crash() {} @Override public void boost(boolean up) {}
 
   private double R() { return (double) (q = q * 16807 % 2147483647L) / 2147483647L; }
   private boolean gas, brake, forced;
@@ -20,6 +20,7 @@ public final class Bot implements Engine.Api {
   private Ob near(String k, double a, double b) { double x = e.x(); for (Ob o : e.tr.obs) if (o.k.equals(k) && x > o.left() - a && x < o.right() + b) return o; return null; }
   /** Rides for the clock: near full speed, no stops. */ public boolean quick; /** For mountain trails: full gas on a climb, and the brake on a steep way down. */ public boolean climb; private double pv, pk, po; private int cp = -1; private Ob fan; private boolean was;
 
+  /** Called after every step, if set: to listen or to look. */ public Runnable each;
   public void start(Level l, long seed) { q = seed * 7919 + 17; road = Pieces.seeded(seed * 77 + 11); last.clear(); e.rnd = new java.util.Random(seed); e.build(l); falls = coins = 0; time = 0; over = false; cp = -1; hard.clear(); }
   /** Falls and rescues at each flag. */ public final java.util.TreeMap<Integer, Integer> hard = new java.util.TreeMap<Integer, Integer>();
   /** Gives up after so many falls at one flag; 0: never. */ public int most;
@@ -39,7 +40,7 @@ public final class Bot implements Engine.Api {
       ArrayList<Ob> ham = new ArrayList<Ob>(); for (Ob o : e.tr.obs) if (o.k.equals("hammer") && o.x > x - 40 && o.x < x + 430) ham.add(o);
       if (!ham.isEmpty() && e.dead <= 0) { if (clear(ham, x, y, v)) { gas = v < 7.5; brake = false; } else for (Ob o : ham) if (o.x > x + 40) { halt(Math.max(x, o.x - 118), false, 7); break; } forced = true; }
       double rel = U.wrap(e.angle() - Math.atan(e.tr.slope(x))), err = rel - (e.onGround() ? po : .06) + e.turn() * .16; if (Math.abs(err) > .3 / pk && R() < skill) lean = err > 0 ? 1 : -1; if (R() > skill + .04) { if (!forced) gas = R() < .7; lean = R() < .5 ? 1 : -1; }
-      e.key.gas = gas; e.key.brake = brake && !gas; e.key.back = lean < 0; e.key.fwd = lean > 0; for (int i = 0; i < 4 && !over; i++) { e.step(1 / 120.0, true); time += 1 / 120.0; }
+      e.key.gas = gas; e.key.brake = brake && !gas; e.key.back = lean < 0; e.key.fwd = lean > 0; for (int i = 0; i < 4 && !over; i++) { e.step(1 / 120.0, true); time += 1 / 120.0; if (each != null) each.run(); }
     }
     where = "x " + (int) e.x() + ", flag " + e.cpI + " of " + (e.tr.cps.size() - 1); return over;
   }

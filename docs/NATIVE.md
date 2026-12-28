@@ -39,9 +39,9 @@ Both games can record every step of the physics, and must ride the same rides al
 
 ## Engine sound
 
-`Motor.java` is the same code as `web/sound.js`, explained in [ARCHITECTURE.md](ARCHITECTURE.md). `node tools/sounds.mjs` writes `tests/data/sounds.txt` from the browser's version, and `Check sound` compares Java with it. Loops are made on a thread of their own, so neither drawing nor the loudspeaker waits; `Synth` mixes them with the other sounds.
+`Motor.java` is the same code as `web/sound.js`, explained in [ARCHITECTURE.md](ARCHITECTURE.md). `node tools/sounds.mjs` writes `tests/data/sounds.txt` from the browser's version, and `Check sound` compares Java with it. Loops are made on a thread of their own, so neither drawing nor the loudspeaker waits; `Synth` mixes them with the other sounds. `Ears.java` and `Grit.java` are the sounds of the ride, the browser's `web/ears.js`: see [SOUNDS.md](SOUNDS.md).
 
-`./gradlew :tests:run --args="sound out/wav"` measures the engines and writes a short ride of each to a WAV file (idle, all gears, gas shut, jump on the limiter, idle).
+`./gradlew :tests:run --args="sound out/wav"` measures the engines and writes a short ride of each to a WAV file (idle, all gears, gas shut, jump on the limiter, idle), a tour of all grounds and a ride through a level.
 
 The app icon is drawn by the game itself: `node tools/icon.mjs` writes it for Android, the Mac, the store and the browser.
 

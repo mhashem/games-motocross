@@ -31,7 +31,7 @@ public final class Engine {
   public interface Api {
     Bikes.Bike bike(); String more(double metres); double night();
     void star(int value); void finish(); /** soft: a rescue, which costs no helmet. */ void fall(boolean soft);
-    void say(String s); void crash(); void thud(double v); void splash(double v); void boost(boolean up);
+    void say(String s); void crash(); void boost(boolean up);
   }
   public static final class Keys { public boolean gas, brake, back, fwd; public void clear() { gas = brake = back = fwd = false; } }
   static final class Bit { char k; double x, y, vx, vy, r, t, m; }
@@ -65,7 +65,7 @@ public final class Engine {
     world = new World(VM(0, -W.grav)); world.setContactListener(new Touch()); bodies.clear(); earth.clear(); gnd = world.createBody(new BodyDef()); laid = 0; T = clock = 0; EdgeShape wall = new EdgeShape(); wall.set(V(30, hAt(30) - 50), V(30, hAt(30) + 900)); fix(gnd, wall, 0, 0, null).setFriction(0);
     lay(0, 0); parts.clear(); drops.clear(); ruts.clear(); dirt = 0; cpI = 0; dead = air = spin = stuck = down = farX = 0; flyer = null; done = hit = told = false; c = null; power(); chX = -1e9; chase(); spawn(tr.cps.get(0)); snapCam();
   }
-  private void power() { motor = new Motor(api.bike().sound, api.bike().ph.gears); }
+  private void power() { motor = new Motor(api.bike().sound, api.bike().ph.gears); ears = new Ears(api.bike().ph.ears); }
   /** Another bike, at the last flag. */
   public void swap() { power(); back(); }
   private void snapCam() { camX = px(c); camY = py(c); }
@@ -102,7 +102,7 @@ public final class Engine {
       default: }
   }
   private void spawn(double x) {
-    if (c != null) { world.destroyBody(c); world.destroyBody(a); world.destroyBody(b); }
+    ears.reset();     if (c != null) { world.destroyBody(c); world.destroyBody(a); world.destroyBody(b); }
     bk = api.bike(); L = bk.L; r = bk.r; vmax = bk.ph.max / U.PPM; Phys p = bk.ph; double mc = BODY * p.mass, mw = 1.15 * p.mass * Math.PI * M(r) * M(r); all = mc + 2 * mw; double ma = p.rear.mass * all, mb = p.front.mass * all; mc = all - ma - mb; best = strongest(p.pull); double ang = Math.atan(tr.slope(x + L / 2));
     // the wheels hang free at first. `stand`: how high above the axles' line of the drawing they are when the bike stands
     hang[0] = M(p.stand) - p.rear.rest(mc * 13.5 / 2); hang[1] = M(p.stand) - p.front.rest(mc * 13.5 / 2); double y = Math.max(hAt(x), Math.max(hAt(x + L), hAt(x + L / 2))) + r + 4 - Math.min(hang[0], hang[1]) * U.PPM;
@@ -123,7 +123,7 @@ public final class Engine {
   private WheelJoint joint(Body w) { WheelJointDef j = new WheelJointDef(); j.initialize(c, w, w.getPosition(), VM(0, 1)); j.enableMotor = true; j.frequencyHz = 1; j.dampingRatio = 1; return (WheelJoint) world.createJoint(j); }
   /** Radius a wheel rolls on, m: a loaded tyre is a little flat, and the ground pushes halfway into the flat. */ private double roll;
   Leg leg(int n) { return n == 0 ? bk.ph.rear : bk.ph.front; }
-  /** Of each leg in this step: force of the spring, of the rubber stops, and the damping of both, for the recorder. */ final double[][] now = new double[2][4];
+  /** Of each leg in this step: force of the spring, of the rubber stops, and the damping of both, for the recorder; then the speed of the travel and how much of the rubber is squeezed, for the sounds. */ final double[][] now = new double[2][6]; /** How deep each wheel stands in water in this step, 0..1.3. */ private final double[] wetNow = new double[2];
   /** How far the suspension is pushed in, m; 0: rear, 1: front. */
   public double travel(int n) { return c.getLocalPoint((n == 0 ? a : b).getPosition()).y - hang[n]; }
   /** How far the shock is pushed in from where the bikes are drawn (wheels level with the middle of the frame), px, for the picture. */
@@ -136,7 +136,7 @@ public final class Engine {
     Body w = n == 0 ? a : b; WheelJoint j = n == 0 ? ja : jb; Leg l = leg(n); double y = c.getLocalPoint(w.getPosition()).y, x = y - hang[n]; Vec2 vw = w.getLinearVelocity(), vc = c.getLinearVelocityFromWorldPoint(w.getPosition()), up = c.getWorldVector(VM(0, 1)), p = w.getPosition(), z = c.getWorldCenter();
     double v = (vw.x - vc.x) * up.x + (vw.y - vc.y) * up.y, spring = l.spring(x), stops = l.stops(x), damper = l.damper(x, v), rubber = l.rubber(x, h), damp = damper + rubber, k = damp / (2 * h), s = (p.x - z.x) * up.y - (p.y - z.y) * up.x, feels = c.m_invMass + w.m_invMass + c.m_invI * s * s, rate = Math.sqrt(k * feels);
     j.getLocalAnchorA().y = (float) (y - (spring + stops) / k); j.setSpringFrequencyHz((float) (rate / U.TAU)); j.setSpringDampingRatio((float) (damp / 2 * feels / (2 * rate)));
-    double[] q = now[n]; q[0] = spring; q[1] = stops; q[2] = damper; q[3] = rubber;
+    double[] q = now[n]; q[0] = spring; q[1] = stops; q[2] = damper; q[3] = rubber; q[4] = v; q[5] = l.press(x);
   }
 
   /**
@@ -163,7 +163,7 @@ public final class Engine {
 
   // ---- the engine
   private static final double BODY = 3.2, SPIN = 1.55, AIR = 1.1, /** What the clutch lets through at the start. */ CLUTCH = 24;
-  /** The engine at work: rpm and gear, for the pull and for the sound. */ public Motor motor; private double pops, best, all, trapped;
+  /** The engine at work: rpm and gear, for the pull and for the sound. */ public Motor motor; /** How loud all the other sounds of the ride are. */ public Ears ears; private double pops, best, all, trapped;
   /** The engine's pull at a share x of its top rpm. */
   static double pull(double[] p, double x) { double i = U.clamp(x, 0, 1) * 5; int j = Math.min(4, (int) i); return U.mix(p[j], p[j + 1], i - j); }
   private static double strongest(double[] p) { double m = 0; for (int i = 1; i <= 100; i++) m = Math.max(m, pull(p, i / 100.0) * i / 100); return m; }
@@ -189,6 +189,13 @@ public final class Engine {
   public Telemetry record(int steps, boolean ring) { return tele = steps > 0 ? new Telemetry(this, steps, ring) : null; }
   /** Name of the ground under a wheel. */
   String ground(Body q) { for (ContactEdge k = q.getContactList(); k != null; k = k.next) if (k.contact.isTouching() && ("wood".equals(k.contact.getFixtureA().getUserData()) || "wood".equals(k.contact.getFixtureB().getUserData()))) return "wood"; Track.Zone z = tr.zoneAt(px(q)); return z == null ? W.ground : z.t.equals("water") ? "bed" : z.t; }
+
+  // ---- what the sounds of the ride go by, read from what the step has just worked out. It changes nothing, and it takes no memory
+  void listen(double d, boolean braking) {
+    double[] I = ears.in; for (int n = 0; n < 2; n++) { int o = n * Ears.WHEEL; Body q = n == 0 ? a : b; Tyre t = q.m_tyre; I[o + Ears.LOAD] = t.load / d; I[o + Ears.GOING] = t.going; I[o + Ears.SKID] = t.skid; I[o + Ears.GROUND] = t.load > 0 ? TeleFields.ground(ground(q)) : 0; I[o + Ears.SLIP] = t.grip == null ? 0 : t.grip.slip; I[o + Ears.WET] = wetNow[n]; I[o + Ears.DIP] = now[n][4]; I[o + Ears.DEEP] = now[n][5];
+      I[o + Ears.BRAKE] = braking ? Math.abs((n == 0 ? ja : jb).getMotorTorque((float) (1 / d)) * (q.getAngularVelocity() - c.getAngularVelocity())) : 0; }
+    Vec2 v = c.getLinearVelocity(); I[Ears.SPEED] = Math.sqrt(v.x * v.x + v.y * v.y); I[Ears.WEIGHT] = all * 13.5; I[Ears.TOP] = vmax; ears.step(d);
+  }
 
   // ---- running
   private void chase() { chX = tr.cps.get(cpI) - 560; chW = 1.5; }
@@ -236,13 +243,13 @@ public final class Engine {
     ja.setMotorSpeed((float) w); ja.setMaxMotorTorque((float) (done ? 14 * ms : tq)); jb.setMaxMotorTorque((float) (done ? 10 * ms : bt)); jb.setMotorSpeed(0); sk = skid && ta ? 1 : 0;
     double slide = Math.abs(-a.getAngularVelocity() * roll - sp), om = c.getAngularVelocity();
     if (grounded) {
-      if (air > .32 && on) { double im = U.clamp(-lastV / 8, 0, 1.6); if (im > .45) { shake = im * .5; api.thud(im); for (int i = 0; i < 6 * im; i++) add('d', x + (rand() - .5) * L, hAt(x) + 4, (rand() - .5) * 160, 20 + rand() * 40, 16 + rand() * 14, .8); } if (Math.abs(spin) > 5.2 && Math.abs(rel) < 1) { api.star(5); api.say("شقلبة! +5"); } }
+      if (air > .32 && on) { double im = U.clamp(-lastV / 8, 0, 1.6); if (im > .45) { shake = im * .5; for (int i = 0; i < 6 * im; i++) add('d', x + (rand() - .5) * L, hAt(x) + 4, (rand() - .5) * 160, 20 + rand() * 40, 16 + rand() * 14, .8); } if (Math.abs(spin) > 5.2 && Math.abs(rel) < 1) { api.star(5); api.say("شقلبة! +5"); } }
       if (ta && tb || air > .1) spin = 0; air = lent = 0;
       if (on && ta && !tb && rel > .6) c.applyTorque((float) (ms * help * (-(rel - .6) * 30 - om * 3))); if (on && tb && !ta && rel < -.35) c.applyTorque((float) (ms * U.mix(.35, 1, help) * (-(rel + .35) * 46 - om * 4))); if (on && lean == 0) c.applyTorque((float) (-ms * ph.steady * 2.4 * om)); if (tele != null) tele.mark(Telemetry.BALANCE); if (lean != 0) c.applyTorque((float) (-lean * Math.max(0, ms * ph.agile * (lean < 0 ? ph.rider.helpBack : ph.rider.helpFwd) - mr * W.grav * Math.max(0, lean * man.dx)))); /* what his weight does not give yet */ if (tele != null) tele.mark(Telemetry.LEAN);
     } else { air += d; spin += om * d; lastV = v.y; if (on && air > .07) { Weight q = ph.rider; if (lean != 0) { double t = turns * AIR * (-lean * q.helpSpin * ph.agile - om) * q.helpTurn * ph.agile; c.applyTorque((float) t); lent += t * d; } else { c.applyTorque((float) (-lent * q.helpEase)); lent -= lent * q.helpEase * d; double e = U.wrap(Math.atan(tr.slope(x + v.x * 14)) * .75 - ang); double r = q.helpLevel * help * help; c.applyTorque((float) (turns * AIR * r * (U.clamp(e * .6 * r, -4.8, 4.8) + (gas ? 1.7 : br ? -2.2 : 0) * help - om))); } } if (tele != null) tele.mark(Telemetry.AIR); }
     // in the air nothing outside slows the turning of the bike and its wheels: only what they and the rider do to each other
     c.setLinearDamping(grounded ? .02f : 0); c.setAngularDamping(grounded ? .5f : 0); a.setAngularDamping(grounded ? .15f : 0); b.setAngularDamping(grounded ? .15f : 0);
-    ground(a, ta, slide, d); ground(b, tb, slide, d); if (tele != null) tele.mark(Telemetry.DRAG);
+    wetNow[0] = wetNow[1] = 0; ground(a, ta, slide, d); ground(b, tb, slide, d); if (tele != null) tele.mark(Telemetry.DRAG);
     if (ta && za == null && on && (skid || gas && slide > .6) && rand() < .5) { double X = px(a), Y = py(a); add('m', X - r * .7, Y - r * .6, -90 - rand() * 190, 60 + rand() * 190, 1 + rand() * 2.4, 1.1); if (rand() < .5) add('d', X - r, Y - r + 4, -50, 24, 12 + rand() * 12, 1); }
     // loose things that land in water float off and stop blocking the bike
     for (int i = 0; i < bodies.size(); i++) { Loose q = bodies.get(i); double Y = py(q.b); Track.Pool pool = tr.poolAt(px(q.b)); if (pool == null || Y > pool.l + 16) continue; if (!q.o.wet) { q.o.wet = true; q.b.getFixtureList().getFilterData().groupIndex = -1; q.b.getFixtureList().refilter(); } double m = q.b.getMass(); Vec2 u = q.b.getLinearVelocity(); push(q.b, -u.x * m * 1.6, m * (W.grav * U.clamp((pool.l + 12 - Y) / 14, 0, 2.2) - u.y * 3)); q.b.applyTorque((float) (-q.b.getAngularVelocity() * m * .12)); }
@@ -250,13 +257,13 @@ public final class Engine {
     special(d, on, x, py(c), v, sp, dir, grounded); if (tele != null) tele.mark(Telemetry.PARTS);
     suspend(0, d); suspend(1, d); hold(d, lean, gas); if (tele != null) tele.mark(Telemetry.LIMBS); if (c.isAwake()) { a.m_tyre.start(d); b.m_tyre.start(d); }
     if (tele != null) tele.go();
-    world.step((float) d, 8, 4); if (moved) go(d); if (tele != null) tele.write(); manX = manY = 0;
+    world.step((float) d, 8, 4); if (moved) go(d); if (tele != null) tele.write(); listen(d, br && !gas && w == 0); manX = manY = 0;
     // the drawn tyres flatten as the real ones do; on rough ground and in the air the rider stands up
     double quick = Math.min(1, d * 60); sqA += (a.m_tyre.depth * U.PPM / r - sqA) * quick; sqB += (b.m_tyre.depth * U.PPM / r - sqB) * quick; double vy = c.getLinearVelocity().y; rough += (Math.abs(vy - lastVy) / d - rough) * d * 2.5; lastVy = vy; // how rough the ground feels, m/s²
     stand += ((air > .12 ? .8 : U.clamp((rough - 14) / 16, 0, 1)) - stand) * Math.min(1, d * 7);
     if (!run) return;
     double nx = px(c), ny = py(c); Track.Pool pool = tr.poolAt(nx); boolean fell = false; for (int i = 0; i < tr.pits.size(); i++) { Track.Pit p = tr.pits.get(i); if (nx > p.a && nx < p.b && ny < p.y - 60) fell = true; }
-    if (on && (hit || fell || pool != null && pool.deep && ny < pool.l + 4)) { boolean wet = pool != null && pool.deep && !hit; dead = .62; api.say(wet ? "بلوووب! كمان مرة" : "أوبس! كمان مرة"); if (wet) api.splash(1); else api.crash(); api.fall(false); Vec2 hd = c.getWorldPoint(V(-6, 56)); flyer = new Flyer(); flyer.x = hd.x * U.PPM; flyer.y = hd.y * U.PPM; flyer.vx = v.x * 32; flyer.vy = Math.max(120, v.y * 20 + 190); flyer.a = -ang; flyer.w = 5; }
+    if (on && (hit || fell || pool != null && pool.deep && ny < pool.l + 4)) { boolean wet = pool != null && pool.deep && !hit; dead = .62; api.say(wet ? "بلوووب! كمان مرة" : "أوبس! كمان مرة"); if (wet) ears.splash(1, true); else api.crash(); api.fall(false); Vec2 hd = c.getWorldPoint(V(-6, 56)); flyer = new Flyer(); flyer.x = hd.x * U.PPM; flyer.y = hd.y * U.PPM; flyer.vx = v.x * 32; flyer.vy = Math.max(120, v.y * 20 + 190); flyer.a = -ang; flyer.w = 5; }
     if (lvl.chase > 0 && on && !done) { if (chW > 0) chW -= d; else chX = Math.max(chX + lvl.chase * d, nx - 1000); if (nx - chX < 520) shake = Math.max(shake, .11 * (1 - (nx - chX) / 520)); if (dead <= 0 && nx - L * .5 < chX) die(.62, "لحقك! كمان مرة"); }
     // lying over or standing on its nose: count it as a fall, even if the helmet touched nothing
     down = on && air < .5 && (Math.abs(rel) > 1.15 || c.getWorldVector(VM(0, 1)).y < .2) && Math.abs(v.x) < 4 ? down + d : 0; if (down > .8) { down = 0; die(.5, "أوبس! كمان مرة"); }
@@ -277,10 +284,10 @@ public final class Engine {
     else if (z.t.equals("sand")) { if (!t) return; push(q, -vv.x * Phys.PLOUGH_SAND * bk.ph.mass * bk.ph.drag[1] * Track.fade(z, X), 0); if (rand() < Math.abs(vv.x) * .03 + (rear ? slide * .06 : 0)) add('s', X - r * .7, Y - r + 3, vv.x * 14 - 40 - rand() * 60, 40 + rand() * 60, 9 + rand() * 9, .7); }
     else if (z.t.equals("scree")) { if (!t) return; push(q, -vv.x * Phys.PLOUGH_SCREE * bk.ph.mass * bk.ph.drag[1] * Track.fade(z, X), 0); if (rand() < Math.abs(vv.x) * .02 + (rear ? slide * .07 : 0)) add('g', X - r * .7, Y - r + 3, -40 - rand() * 150, 60 + rand() * 170, 1.3 + rand() * 2.6, 1.1); }
     else if (z.t.equals("ice")) { if (t && slide > 1.5 && rand() < .3) add('w', X - r * .7, Y - r, -60 - rand() * 120, 60 + rand() * 90, .8 + rand(), .6); }
-    else if (z.t.equals("water")) { Track.Pool pool = tr.poolAt(X); if (pool == null) return; double dep = U.clamp((pool.l - (Y - r)) / (2 * r), 0, 1.3); if (dep <= 0) return;
+    else if (z.t.equals("water")) { Track.Pool pool = tr.poolAt(X); if (pool == null) return; double dep = U.clamp((pool.l - (Y - r)) / (2 * r), 0, 1.3); if (dep <= 0) return; wetNow[rear ? 0 : 1] = dep;
       push(q, -vv.x * (.32 + Math.abs(vv.x) * .11) * dep, 5 / 13.5 * W.grav * dep - vv.y * .9 * dep); int i = (int) U.clamp((X - pool.a) / 9, 1, pool.n - 2); double k = Math.abs(vv.x) + Math.abs(vv.y), j = Math.min(26, k * 2.2) * dep * d * 60; pool.v[i] -= j * .16; pool.v[Math.min(pool.n - 1, i + 2)] += j * .12; dirt = Math.max(0, dirt - .005);
       if (rand() < k * .085 * Math.min(1, dep * 2)) for (int n = 0; n < 3; n++) { double s = rand(); add('w', X + (rand() - .3) * r * 2, pool.l + 2, vv.x * (12 + rand() * 38) + (rand() - .5) * 130, 70 + rand() * 38 * Math.min(9, k), .7 + s * s * s * 2.6, 1.3); } if (rand() < k * .012) add('i', X, pool.l + 12, vv.x * 18, 30 + rand() * 50, 18 + rand() * 20, .8);
-      if (!rear && k > 5 && T - wetT > .55) { wetT = T; api.splash(Math.min(1, k / 11)); if (k > 7) { lens(false, 7); shake = Math.max(shake, .16); for (int n = 0; n < 26; n++) { double s = rand(); add('w', X + (rand() - .5) * 40, pool.l, vv.x * 30 + (rand() - .4) * 330, 150 + rand() * 300, .8 + s * s * s * 3.4, 1.5); } for (int n = 0; n < 5; n++) add('i', X + (rand() - .5) * 70, pool.l + 16 + rand() * 26, vv.x * 20, 60 + rand() * 80, 22 + rand() * 22, .9); } } }
+      if (!rear && k > 5 && T - wetT > .55) { wetT = T; ears.splash(Math.min(1, k / 11), false); if (k > 7) { lens(false, 7); shake = Math.max(shake, .16); for (int n = 0; n < 26; n++) { double s = rand(); add('w', X + (rand() - .5) * 40, pool.l, vv.x * 30 + (rand() - .4) * 330, 150 + rand() * 300, .8 + s * s * s * 3.4, 1.5); } for (int n = 0; n < 5; n++) add('i', X + (rand() - .5) * 70, pool.l + 16 + rand() * 26, vv.x * 20, 60 + rand() * 80, 22 + rand() * 22, .9); } } }
   }
 
   // ---- special parts

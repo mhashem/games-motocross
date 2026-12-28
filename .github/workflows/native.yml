@@ -69,6 +69,13 @@ jobs:
         if: matrix.args == 'telemetry'
         run: node tests/tyres.mjs --game java --raw native/out/telemetry --rides native/out/tyres
         working-directory: .
+      - name: Rides for the sounds
+        if: matrix.args == 'telemetry'
+        run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="telemetry tests/sounds.txt native/out/sounds"
+      - name: The sounds of the ride start with what causes them, and agree with the browser
+        if: matrix.args == 'telemetry'
+        run: node tests/sounds.mjs --game java --raw native/out/telemetry --rides native/out/sounds
+        working-directory: .
   android:
     name: Android app
     runs-on: ubuntu-latest

@@ -40,6 +40,8 @@ Engine sounds, all made by our code. A bike picks one by name.
 | `scooter` (ليل) | 1500 / 8500 | belt drive | Quiet; rpm stays high on the gas |
 | `supermoto690` (شرار) | 1500 / 9000 | 6 | Deep and hard, more pops |
 
+Beside the engine the ride itself is heard: tyres on ten grounds, skids and wheelspin, suspension, brakes, wind, and one sound for each landing, by the ground and the real force. In the air the tyres are silent. The engine and the coin stay on top, and a pause silences everything at once. See [SOUNDS.md](SOUNDS.md).
+
 50 px is one metre. All bikes are open from the start.
 
 Paints, bought per bike: ناري 150, بحري 150, ليموني 250, بنفسجي 350, ليلي 500, دهبي 800 coins.

@@ -369,7 +369,7 @@ public class ContactSolver {
   private void bite(ContactVelocityConstraint vc, VelocityConstraintPoint vcp, boolean first, float load) {
     Tyre t = vc.tyre; Grip g = vc.grip; float h = m_step.dt, tx = vc.normal.y, ty = -vc.normal.x, wA = m_velocities[vc.indexA].w, wB = m_velocities[vc.indexB].w; Vec2 vA = m_velocities[vc.indexA].v, vB = m_velocities[vc.indexB].v;
     float turnA = -wA * vcp.rA.y * tx + wA * vcp.rA.x * ty, turnB = -wB * vcp.rB.y * tx + wB * vcp.rB.x * ty, over = (vB.x - vA.x) * tx + (vB.y - vA.y) * ty + turnB - turnA, face = first ? -turnA : turnB, fast = Math.max(Math.abs(face), Math.abs(over - face));
-    t.grip = g; if (!t.fresh) { t.fresh = true; t.h = h; t.now = -over / Math.max(fast, g.calm); t.slip = (t.slip - h * over / g.dig) / (1 + h * Math.max(fast, g.calm) / g.dig); }
+    t.grip = g; t.load += vcp.normalImpulse; if (!t.fresh) { t.fresh = true; t.h = h; t.now = -over / Math.max(fast, g.calm); t.going = over - face; t.skid = -over; t.slip = (t.slip - h * over / g.dig) / (1 + h * Math.max(fast, g.calm) / g.dig); }
     float K = vc.friction * load / (g.slip * g.build), worn = 1 / (1 + h * fast / g.build), D = K * worn * h + K * g.settle / (1 + fast * fast / (Grip.REST * Grip.REST));
     vc.holds = vc.friction * g.left(t.slip); vc.rolling = 0; vc.drag = g.roll * (first ? vcp.rA : vcp.rB).length();
     if (h * D < 1e-6f) { vc.slack = vc.wound = 0; vcp.tangentMass = 0; vcp.tangentImpulse = 0; vc.drag = 0; return; }
@@ -378,7 +378,7 @@ public class ContactSolver {
   /** One round of the solver for a tyre: first the load, then the push along the ground, which so never passes what this load can hold, then the rolling resistance, which only ever slows the wheel down. */
   private void solveTyre(ContactVelocityConstraint vc) {
     VelocityConstraintPoint p = vc.points[0]; float mA = vc.invMassA, mB = vc.invMassB, iA = vc.invIA, iB = vc.invIB, nx = vc.normal.x, ny = vc.normal.y, ax = p.rA.x, ay = p.rA.y, bx = p.rB.x, by = p.rB.y; Vec2 vA = m_velocities[vc.indexA].v, vB = m_velocities[vc.indexB].v; float wA = m_velocities[vc.indexA].w, wB = m_velocities[vc.indexB].w;
-    float dx = vB.x - wB * by - vA.x + wA * ay, dy = vB.y + wB * bx - vA.y - wA * ax, was = p.normalImpulse, now = Math.max(0, was - p.normalMass * (dx * nx + dy * ny - vc.push + vc.give * was)), l = now - was, Px = nx * l, Py = ny * l; p.normalImpulse = now; vc.tyre.could += vc.holds * l;
+    float dx = vB.x - wB * by - vA.x + wA * ay, dy = vB.y + wB * bx - vA.y - wA * ax, was = p.normalImpulse, now = Math.max(0, was - p.normalMass * (dx * nx + dy * ny - vc.push + vc.give * was)), l = now - was, Px = nx * l, Py = ny * l; p.normalImpulse = now; vc.tyre.could += vc.holds * l; vc.tyre.load += l;
     vA.x -= Px * mA; vA.y -= Py * mA; wA -= iA * (ax * Py - ay * Px); vB.x += Px * mB; vB.y += Py * mB; wB += iB * (bx * Py - by * Px);
     dx = vB.x - wB * by - vA.x + wA * ay; dy = vB.y + wB * bx - vA.y - wA * ax; was = p.tangentImpulse; float most = vc.holds * p.normalImpulse; now = MathUtils.clamp(was - p.tangentMass * (dx * ny - dy * nx - vc.wound + vc.slack * was), -most, most); l = now - was; Px = ny * l; Py = -nx * l; p.tangentImpulse = now; vc.tyre.pushed += l;
     vA.x -= Px * mA; vA.y -= Py * mA; wA -= iA * (ax * Py - ay * Px); vB.x += Px * mB; vB.y += Py * mB; wB += iB * (bx * Py - by * Px);
