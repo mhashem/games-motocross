@@ -50,7 +50,7 @@ In the air both tyres have no load, so they fall silent in at most 0.12 s, and o
 
 An endless sound is a loop of two seconds: hush in its colour, and grains laid over it by chance (always the same chance). Everything runs in a circle, so the end flows into the start. Then a soft clip, and what is under 170 Hz and over its `lid` is taken away. All loops are made equally loud, measured over 300 Hz, and `vol` says how loud each is played. A landing is a short knock, hush that dies away, and grains that fly up and come down.
 
-They are made at 22,050 samples a second, half of the engine's rate, because nothing here is higher than 7 kHz. 35 sounds take 4.5 MB. The browser makes one a frame on the first screen, after the engine's; Java makes them on a thread of their own.
+They are made at 22,050 samples a second, half of the engine's rate, because nothing here is higher than 7 kHz. 35 sounds take 4.5 MB. The browser makes one a frame on the first screen, after the engine's, and whoever starts a ride sooner waits for the rest behind the loading picture (at most 0.2 s on the machine this was written on); Java makes them on a thread of their own.
 
 ## Staying out of the way
 

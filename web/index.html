@@ -158,8 +158,9 @@ const thump=(d,f,v)=>{if(!ac||mute)return;const n=ac.createBufferSource(),b=ac.c
 // 14 loops (7 rpms, on the gas and off it) start together and change speed together, so every one is always at the same firing; only the nearest are loud
 const engine=(m,rpm)=>{const t=ac.currentTime+.02,v=ac.createGain();v.gain.value=0;v.connect(out());return{m,out:v,last:0,v:made[m].map((d,i)=>{const s=ac.createBufferSource(),g=ac.createGain(),b=ac.createBuffer(1,d.length,SND.RATE);b.getChannelData(0).set(d);s.buffer=b;s.loop=true;s.playbackRate.value=rpm/SND.rpmAt(SND.KINDS[m],i>>1);g.gain.value=0;s.connect(g).connect(v);s.start(t);return{s,g,w:0}})}};
 const engineOff=(e=eng)=>{for(const x of e.v){x.s.stop();x.s.disconnect()}e.out.disconnect();if(e===eng)eng=null};
-// the sounds of the ride. grit: all of them, made one a frame after the engine's. rus: the endless ones that are heard now; one that has been silent for a moment is taken away. live: the last landing, end of the travel and splash, which grow louder as long as the force does
-const grit=[],HITS=[[0,EAR.RULES.landing],[3,EAR.RULES.stopping],[5,EAR.RULES.splashing]];let rus={},live={},had=new Float64Array(7),heard=null,later=0;
+// the sounds of the ride. grit: all of them, made one a frame after the engine's, on the first screen; whoever starts a ride sooner waits for the rest behind the loading picture, not in the ride. rus: the endless ones that are heard now; one that has been silent for a moment is taken away. live: the last landing, end of the travel and splash, which grow louder as long as the force does
+const grit=[],HITS=[[0,EAR.RULES.landing],[3,EAR.RULES.stopping],[5,EAR.RULES.splashing]];let rus={},live={},had=new Float64Array(7),heard=null;
+const grind=()=>{const k=grit.length;grit.push(k<EAR.N?EAR.loop(k):EAR.hit(k-EAR.N))};
 const sample=k=>{const d=grit[k];if(!(d instanceof Float32Array))return d;const b=ac.createBuffer(1,d.length,EAR.RATE);b.getChannelData(0).set(d);return grit[k]=b};
 const source=(k,loop,v)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=sample(k);s.loop=loop;g.gain.value=v;out();s.connect(g).connect(loop?soft:fx);s.start();return{s,g,v,r:1,t:0}};
 const rustle=(e,on,t)=>{const h=e.hits,ready=on&&grit.length===EAR.N+EAR.HITS.length;if(e!==heard){heard=e;had.set(h);live={}}
@@ -167,8 +168,8 @@ const rustle=(e,on,t)=>{const h=e.hits,ready=on&&grit.length===EAR.N+EAR.HITS.le
  for(let k=0;k<EAR.N;k++){const w=ready?e.level[k]*EAR.RULES.mix:0,r=e.rate[k];let x=rus[k];if(!x){if(!w)continue;x=rus[k]=source(k,true,0);x.s.playbackRate.value=x.r=r}if(w!==x.v&&(!w||Math.abs(w-x.v)>.02*x.v)){x.g.gain.setTargetAtTime(x.v=w,t,.008);x.t=t}if(Math.abs(r-x.r)>.01)x.s.playbackRate.setTargetAtTime(x.r=r,t,.03);if(!w&&t-x.t>.25){x.s.stop();x.s.disconnect();x.g.disconnect();delete rus[k]}}};
 // a pause, sound off, or the game left the screen: everything fades out within 15 ms, so there is no click, and nothing goes on after it
 const hush=()=>{if(!fx)return;const o=fx,e=eng,l=rus,t=ac.currentTime;fx=eng=null;rus={};live={};o.gain.setValueAtTime(1,t);o.gain.linearRampToValueAtTime(0,t+.015);setTimeout(()=>{if(e)engineOff(e);for(const k in l)l[k].s.stop();o.disconnect()},60)};
-const noise=(dt,s)=>{const t0=EAR.N+EAR.HITS.length,m=DEFS[bi].sound,K=SND.KINDS[m],L=made[m]||(made[m]=[]);if(L.length<14){L.push(SND.loop(K,L.length>>1,L.length&1?0:1));return}// one loop a frame, on the first screen
- if(grit.length<t0&&(!run||++later%4===0)){const k=grit.length;grit.push(k<EAR.N?EAR.loop(k):EAR.hit(k-EAR.N))}
+const noise=(dt,s)=>{const m=DEFS[bi].sound,K=SND.KINDS[m],L=made[m]||(made[m]=[]);if(L.length<14){L.push(SND.loop(K,L.length>>1,L.length&1?0:1));return}// one loop a frame, on the first screen
+ if(grit.length<EAR.N+EAR.HITS.length)grind();
  if(!ac||ac.state!=='running')return;const on=run&&!mute&&!document.hidden&&(!eng||eng.m===m),t=ac.currentTime;bus.gain.setTargetAtTime(mute?0:.25,t,.02);rustle(s.ears,run&&!mute&&!document.hidden,t);
  if(!on){if(eng){if(!eng.last){eng.last=t;eng.out.gain.cancelScheduledValues(t);eng.out.gain.setTargetAtTime(0,t,.02)}else if(t-eng.last>.25)engineOff()}return}
  const o=s.m;if(s.pop)thump(.09,1100,.55*s.pop);// the engine's own rpm and load: the physics runs it
@@ -232,7 +233,7 @@ const climb=i=>{let gh=null;try{if(sv.h[i])gh=ghostDec(sv.h[i].g)}catch(e){}play
 let missAt=-1,missN=0;const offer=on=>{const e=$('offer');e.hidden=!on;e.innerHTML='';if(!on)return;const all=[...TR[cur.i].can].map(Number),some=all.length>3?[all[0],all[all.length>>1],all[all.length-1]]:all;for(const k of some){e.insertAdjacentHTML('beforeend',`<button aria-label="${DEFS[k].n}"><canvas width="168" height="112"></canvas><i class="fl"></i></button>`);const b=e.lastElementChild;b.querySelector('.fl').remove();small(b.firstChild,k);quick(b,()=>{bi=k;missN=0;offer();E.swap();save()})}};
 const missed=()=>{const f=E.state().cpI;missN=f===missAt?missN+1:1;missAt=f;if(missN>=3&&!can(cur.i)&&$('offer').hidden)offer(1)};
 /* runs */
-const load=(L,f)=>{$('load').hidden=false;requestAnimationFrame(()=>setTimeout(()=>{E.build(L);$('load').hidden=true;f&&f()},30))};
+const load=(L,f)=>{$('load').hidden=false;requestAnimationFrame(()=>setTimeout(()=>{E.build(L);while(f&&grit.length<EAR.N+EAR.HITS.length)grind();$('load').hidden=true;f&&f()},30))};
 const play=m=>{audio();cur=m;load(m.L,()=>{time=falls=rc=far=0;endT=0;shot=null;over=false;rec=[];recT=0;slow=wasDead=0;lives=3;campI=0;const e=m.k==='end',t=m.k==='mt';$('hp').hidden=!e;$('track').hidden=e;const u=m.k==='up';$('ht').hidden=!u;$('ht').lastElementChild.textContent='0 م';$('info').classList.toggle('up',u);missAt=-1;missN=0;offer();$('cn').textContent=0;hearts();view('game');if(t){time=0;campI=sv.mt.c;E.goCp(campI)}run=true;say(m.ch?'اسبق '+m.gh.t+' ثانية!':e?'لوين بتوصل؟':t?'مخيم '+(m.p*MT.camps+campI):m.k==='lv'&&news(m.i)||m.L.n);if(m.k==='lv'&&news(m.i))msgT=2.4;last=performance.now();if(m.k==='lv'&&!sv.tip)tips();if(document.hidden)pause()})};
 const lvl=(i,x)=>({k:'lv',i,L:{...LV[i],n:(i+1)+'. '+LV[i].n},...x}),start=i=>{li=i;let gh=null;try{if(sv.g[i])gh=ghostDec(sv.g[i])}catch(e){}play(lvl(i,{gh}))};
 const endless=()=>{lastP=[];play({k:'end',L:{n:'بلا نهاية',w:Math.random()*8|0,help:1,t:0,endless:1,seed:Math.random()*9999|0}})};
