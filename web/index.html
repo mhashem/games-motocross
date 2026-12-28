@@ -101,7 +101,7 @@ h1,h2,h3{font-family:Lalezar,Cairo,sans-serif;font-weight:400;line-height:1.05;m
 #eb{width:100%;max-width:460px;display:grid;gap:14px;justify-items:center;margin:auto}
 #et{font-size:46px;text-shadow:0 3px 0 #0006;text-align:center}
 #ph{background:#fff;padding:10px 10px 12px;border-radius:6px;box-shadow:0 10px 26px #0009;transform:rotate(-2.500deg);width:min(100%,400px);color:var(--ink);animation:snap .45s cubic-bezier(.2,1.500,.5,1)}@keyframes snap{from{transform:rotate(9deg) scale(1.500);opacity:0}}
-#ph canvas{width:100%;display:block;border-radius:3px;background:#8fd0f2;aspect-ratio:8/5}#ph div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;font-size:15px}#ph b{font:28px/1 Lalezar,Cairo,sans-serif}
+#ph canvas{width:100%;display:block;border-radius:3px;background:#8fd0f2;aspect-ratio:8/5}#ph div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;font-size:15px}#ph b{font:28px/1 Lalezar,Cairo,sans-serif;white-space:nowrap;flex:none}
 #em3{display:flex;gap:14px;direction:ltr}#em3 .star{width:56px;height:56px}#em3 .star:nth-child(2){margin-top:-8px}#em3 .star.no{background:#fff6e640}
 #es{display:grid;gap:6px;text-align:center;font-size:17px}#ec1{display:flex;gap:8px;justify-content:center;align-items:center;font-size:22px}#ec1 .coin{width:26px;height:26px}
 #ea{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 12px;width:100%;color:var(--ink)}#ea .pri{flex:1 0 100%;min-height:66px;border-radius:22px;font:27px/1 Lalezar,Cairo,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px}#ea .sq{width:66px;height:66px;border-radius:22px;background:var(--sand);display:grid;place-content:center;box-shadow:0 5px 0 #d0b287;flex:none}#ea .sq svg.i{width:32px;height:32px}
@@ -161,7 +161,7 @@ const take=s=>{if(!s||typeof s!=='object')return;if(s.d&&!s.v){s.d=moved(s.d);s.
  sv.d=good(s.d,(x,i)=>LV[i]&&x.m&7&&{m:x.m&7,t:num(x.t)||599.9});sv.g=good(s.g,text);sv.h=good(s.h,(x,i)=>TR[i]&&num(x.t)&&DEFS[x.b]&&{t:x.t,b:+x.b,g:text(x.g)||''});sv.o=good(s.o,()=>1);sv.r=[0,1,2].map(i=>text((s.r||[])[i])||'');sv.k=whole(s.k,2);sv.y=num(y.d)&&num(y.t)&&text(y.g)?y:{};
  sv.c=whole(s.c);sv.e={m:whole((s.e||{}).m)};sv.mt={p:whole(m.p,MT.parts),c:whole(m.c,MT.camps),f:whole(m.f),t:Math.max(0,num(m.t))};sv.x=s.x?1:0;sv.tip=s.tip?1:0;sv.u=whole(s.u,LV.length-1);sv.b=DEFS[s.b]?+s.b:0;sv.p=DEFS.map((b,i)=>!b.quad&&PT[(s.p||[])[i]]?+s.p[i]:0)};// saves from the games with three and with eight bikes grow
 sv.p=DEFS.map(()=>0);try{take(JSON.parse(localStorage.mudbeast||'{}'));bi=sv.b}catch(e){}
-const save=()=>{try{localStorage.mudbeast=JSON.stringify({...sv,b:bi,q:mute})}catch(e){}};
+const save=()=>{if(cur&&cur.k==='end'&&far>sv.e.m)sv.e={m:Math.floor(far)};/* the best distance is kept at every pause too, because the game may be closed there */try{localStorage.mudbeast=JSON.stringify({...sv,b:bi,q:mute})}catch(e){}};
 const size=()=>{const d=Math.min(devicePixelRatio||1,DQ);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);Z=Math.min(1.25,Math.max(.62,Math.min(W/800,H/520)))};addEventListener('resize',size);size();
 const say=s=>{$('msg').textContent=s;msgT=1.3};
 sv.p.forEach((c,i)=>{if(c)BIKES.repaint(i,c)});
@@ -254,13 +254,13 @@ const missed=()=>{const f=E.state().cpI;missN=f===missAt?missN+1:1;missAt=f;if(m
 const load=(L,f)=>{$('load').hidden=false;requestAnimationFrame(()=>setTimeout(()=>{E.build(L);while(f&&grit.length<EAR.N+EAR.HITS.length)grind();$('load').hidden=true;f&&f()},30))};
 const play=m=>{audio();cur=m;load(m.L,()=>{time=falls=rc=far=0;endT=0;shot=null;over=false;rec=[];recT=0;slow=wasDead=0;lives=3;campI=0;const e=m.k==='end',t=m.k==='mt';$('hp').hidden=!e;$('track').hidden=e;const u=m.k==='up';$('ht').hidden=!u;$('ht').lastElementChild.textContent='0 م';$('info').classList.toggle('up',u);missAt=-1;missN=0;offer();$('cn').textContent=0;hearts();show4();view('game');if(t){time=0;campI=sv.mt.c;E.goCp(campI)}run=true;say(m.ch?'اسبق '+m.gh.t+' ثانية!':e?'لوين بتوصل؟':t?'مخيم '+(m.p*MT.camps+campI):m.k==='lv'&&news(m.i)||m.L.n);if(m.k==='lv'&&news(m.i))msgT=2.4;last=performance.now();if(m.k==='lv'&&!sv.tip)tips();if(document.hidden)pause()})};
 const lvl=(i,x)=>({k:'lv',i,L:{...LV[i],n:(i+1)+'. '+LV[i].n},...x}),start=i=>{li=i;let gh=null;try{if(sv.g[i])gh=ghostDec(sv.g[i])}catch(e){}play(lvl(i,{gh}))};
-// the best distance is kept at every pause too, because the game may be closed there. best: the one from before this ride
-const keepFar=()=>{if(cur&&cur.k==='end'&&far>sv.e.m)sv.e={m:Math.floor(far)}},endless=()=>{keepFar();save();lastP=[];play({k:'end',best:sv.e.m,L:{n:'بلا نهاية',w:Math.random()*8|0,help:1,t:0,endless:1,seed:Math.random()*9999|0}})};
+// best: the record from before this ride; save() may move sv.e.m on in the middle of it
+const endless=()=>{save();lastP=[];play({k:'end',best:sv.e.m,L:{n:'بلا نهاية',w:Math.random()*8|0,help:1,t:0,endless:1,seed:Math.random()*9999|0}})};
 const mount=()=>{if(sv.mt.p>=MT.parts){sv.mt={p:0,c:0,f:0,t:0};save()}play({k:'mt',p:sv.mt.p,L:MT.level(sv.mt.p)})};
 const day=()=>{const d=dayKey();let gh=null;try{if(sv.y.d===d)gh=ghostDec(sv.y.g)}catch(e){}play({k:'day',d,L:dayLevel(d),gh})};
 let mw=innerWidth;addEventListener('resize',()=>{if(innerWidth===mw)return;mw=innerWidth;if(seen==='levels')menu()});
 const TIPS={gas:'بنزين',brake:'فرام ورجوع',back:'ميّل لورا',fwd:'ميّل لقدّام'},tips=()=>{document.querySelectorAll('.tip').forEach(e=>e.remove());for(const k in TIPS){const e=document.createElement('span');e.className='tip';e.textContent=TIPS[k];$(k).append(e)}for(const k of has4()?['gas']:['gas','back'])$(k).querySelector('.tip').style.bottom='calc(100% + 48px)';/* on the quad the 4x4 button is up there */setTimeout(()=>document.querySelectorAll('.tip').forEach(e=>e.remove()),9000)},hint=k=>{const e=$(k).querySelector('.tip');if(e){e.remove();if(k==='gas'){sv.tip=1;save()}}};
-const pause=()=>{if(!run||endT)return;view('stop');hush();keepFar();save();$('sp').textContent=cur.L.n+(cur.L.t?' · الهدف '+cur.L.t+' ثانية':cur.k==='mt'?' · تقدّمك محفوظ':'');$('go2').hidden=cur.k==='end';$('go3').hidden=cur.k==='mt'};// the finger that pressed pause must not also press what appears under it
+const pause=()=>{if(!run||endT)return;view('stop');hush();save();$('sp').textContent=cur.L.n+(cur.L.t?' · الهدف '+cur.L.t+' ثانية':cur.k==='mt'?' · تقدّمك محفوظ':'');$('go2').hidden=cur.k==='end';$('go3').hidden=cur.k==='mt'};// the finger that pressed pause must not also press what appears under it
 const shield=()=>{const e=$('stop');e.style.pointerEvents='none';setTimeout(()=>{e.style.pointerEvents=''},250)};const resume=()=>{view('game');run=true;last=performance.now()};
 const back=()=>cur.k==='lv'?menu(cur.i):cur.k==='up'?(trails(cur.i),trail(cur.i)):cur.own?drawOpen():cur.k==='day'||cur.k==='tr'?mine():home(),again=()=>cur.k==='lv'&&!cur.ch?start(cur.i):cur.k==='up'&&!cur.ch?climb(cur.i):cur.k==='end'?endless():cur.k==='mt'?mount():play(cur);
 /* the end: snapshot, result, coins */
@@ -275,7 +275,7 @@ const finish=()=>{snap1();const t=Math.round(time*10)/10;[520,660,790,1050].forE
  else if(cur.own&&!cur.ch){okT[cur.code]=mine;o.rows=['الطريق بينلعب. فيك تبعته هلق!',f]}
  if(cur.ch){const w=t<cur.gh.t;title=w?'سبقت رفيقك!':'رفيقك أسرع!';o.rows=[`وقته ${fmt(cur.gh.t)}`,f]}
  ending(title,fmt(t),cur.L.n,o)};
-const gameOver=()=>{const m=Math.floor(far),was=cur.best,b=m>was;keepFar();ending(b&&was?'رقم جديد!':'خلصت الخوذات!',m+' م',DEFS[bi].n,{rows:[b?was?`كان رقمك ${was} م`:'أول رقم إلك!':`رقمك ${was} م، ناقصك ${was-m+1} م`]})};
+const gameOver=()=>{const m=Math.floor(far),was=cur.best,b=m>was;ending(b&&was?'رقم جديد!':'خلصت الخوذات!',m+' م',DEFS[bi].n,{rows:[b?was?`كان رقمك ${was} م`:'أول رقم إلك!':`رقمك ${was} م، ناقصك ${was-m+1} م`]})};
 /* sharing */
 const okT={},copy=(txt,btn)=>{const done=()=>{if(btn)btn.textContent='انتسخ! الزقه لرفيقك';else toast('انتسخ! الزقه لرفيقك')},fail=()=>{view('code');$('ch').textContent='انسخ الكود';$('ct').value=txt;$('cm').textContent='';$('ct').select()};try{navigator.clipboard.writeText(txt).then(done,fail)}catch(e){fail()}};
 const chCode=(o=cur)=>{const cur=o,h=cur.k==='lv'?'M'+e6(cur.i,2):cur.k==='up'?'P'+e6(cur.i,2):cur.k==='day'?'D'+e6(cur.d,5):'T'+cur.code+'.';return 'وحش الوحل: فيك تسبق وقتي؟\nWW1:'+h+'~'+cur.last+':'};
