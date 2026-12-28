@@ -13,12 +13,13 @@ public final class Synth {
   private Motor.Kind asked; private double toRpm, toLoad, toVol; private boolean want; private double rpm, load, loud, fire; private float[][] loops; private Motor.Kind kind; private final double[] was = new double[N * 2], now = new double[N * 2];
 
   // the sounds of the ride: how loud each endless one should be and is, how fast it runs, and where it is
-  private static final int G = Ears.N, HITS = 7; /** Loudness of a landing, of the end of the travel, of a splash. */ private static final double LAND = .85, KNOCK = .5, SPLASH = .6; private final double[] toLevel = new double[G], toRate = new double[G], level = new double[G], rate = new double[G], place = new double[G]; private final int[] seen = new int[HITS]; private Ears heard; private boolean riding;
+  private static final int G = Ears.N, HITS = 7; /** Loudness of a landing, of the end of the travel, of a splash. */ private static final double LAND = .85, KNOCK = .5, SPLASH = .6; private final double[] toLevel = new double[G], toRate = new double[G], level = new double[G], rate = new double[G], place = new double[G]; private final int[] seen = new int[HITS]; private Ears heard; private boolean riding; /** Samples left in which a coin or another tone rings; the endless sounds step back for it, so it stays easy to hear. */ private int ring; private double back = 1;
   /** Everything that sounds now is fading out, quickly, and is then forgotten. */ private boolean closing; private double gate = 1;
 
   /** A tone sliding from one pitch to another. */
-  public void beep(double from, double to, double d, boolean saw) { Voice v = new Voice(); v.f0 = from; v.f1 = to; v.d = d; v.saw = saw; v.v = .06; add(v); }
+  public void beep(double from, double to, double d, boolean saw) { Voice v = new Voice(); v.f0 = from; v.f1 = to; v.d = d; v.saw = saw; v.v = .06; add(v); ring(d); }
   public void later(double f, double wait) { Voice v = new Voice(); v.f0 = v.f1 = f; v.d = .2; v.v = .06; v.t = -wait; add(v); }
+  private synchronized void ring(double d) { ring = Math.max(ring, (int) ((d + .04) * RATE)); }
   /** A burst of noise: low for a thud, high for a splash. */
   public void thump(double d, double f, double loud) { Voice v = new Voice(); v.noise = true; v.d = d; v.f0 = f; v.f1 = f * .18; v.v = loud; add(v); }
   private synchronized void add(Voice v) { if (!mute && on.size() < 24) on.add(v); }
@@ -28,7 +29,7 @@ public final class Synth {
   /** Called once a frame with what the physics says about the other sounds, and whether they should be heard. */
   public void ride(Ears e, boolean playing) { if (Grit.made() == null) Grit.prepare(); listen(e, playing && !mute); }
   private synchronized void listen(Ears e, boolean playing) {
-    boolean fresh = e != heard; heard = e; riding = playing; double[] h = e.hits; for (int k = 0; k < G; k++) { toLevel[k] = e.level[k]; toRate[k] = e.rate[k]; }
+    boolean fresh = e != heard; heard = e; riding = playing; double[] h = e.hits; for (int k = 0; k < G; k++) { toLevel[k] = e.level[k] * EarsData.MIX; toRate[k] = e.rate[k]; }
     for (int k = Ears.LANDS; k <= Ears.SPLASHES; k += k == Ears.LANDS ? Ears.STOPS : 2) { int n = (int) h[k]; double v = k == Ears.LANDS ? h[Ears.HARD] * LAND : h[k + 1] * (k == Ears.STOPS ? KNOCK : SPLASH);
       if (n != seen[k] && !fresh && playing && Grit.made() != null) { Voice q = new Voice(); q.made = Grit.made()[G + (k == Ears.LANDS ? (int) h[Ears.WHERE] : k == Ears.STOPS ? 10 : 11)]; q.kind = k; q.nth = n; q.v = v; add(q); } seen[k] = n;
       for (int i = 0; i < on.size(); i++) { Voice q = on.get(i); if (q.made != null && q.kind == k && q.nth == n) q.to = v; } }
@@ -59,8 +60,8 @@ public final class Synth {
   }
   /** A few samples of the ride's endless sounds, each sliding from the loudness it had to the one it should have. */
   private void ground(float[] out, int from, int n) {
-    float[][] made = Grit.made(); if (made == null) return; boolean go = riding && !mute; double c = n / (double) RATE;
+    float[][] made = Grit.made(); if (made == null) return; boolean go = riding && !mute; double c = n / (double) RATE, was = back; back += ring > 0 ? (EarsData.RING - back) * c / .008 : (1 - back) * c / .02; ring = Math.max(0, ring - n); double turn = (back - was) / n;
     for (int k = 0; k < G; k++) { double g = level[k], to = go ? toLevel[k] : 0; if (g == 0) { if (to == 0) continue; rate[k] = toRate[k]; } double now = g + (to - g) * c / .008; if (to == 0 && now < 1e-3) now = 0; level[k] = now; rate[k] += (toRate[k] - rate[k]) * c / .03;
-      float[] l = made[k]; double add = (now - g) / n, by = rate[k] * Grit.RATE / RATE, at = place[k]; int len = l.length; for (int j = 0; j < n; j++) { int q = (int) at; float a = l[q], b = l[q + 1 == len ? 0 : q + 1]; g += add; out[from + j] += (float) ((a + (b - a) * (at - q)) * g); at += by; if (at >= len) at -= len; } place[k] = at; }
+      float[] l = made[k]; double add = (now - g) / n, by = rate[k] * Grit.RATE / RATE, at = place[k]; int len = l.length; double w = was; for (int j = 0; j < n; j++) { int q = (int) at; float a = l[q], b = l[q + 1 == len ? 0 : q + 1]; g += add; w += turn; out[from + j] += (float) ((a + (b - a) * (at - q)) * g * w); at += by; if (at >= len) at -= len; } place[k] = at; }
   }
 }

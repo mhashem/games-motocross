@@ -1,4 +1,6 @@
 // Checks on the level data alone, with no browser: fast enough to run on every save.
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -78,6 +80,22 @@ test('the new bikes have the sizes of their class, and drawing steps that both g
     close(b.L * mm, 1475, 1490, 'wheelbase'); if (!road) assert.ok(b.rf > b.rr, 'the front wheel is the larger one'); close(b.rf * mm * 2, road ? 590 : 680, road ? 620 : 710, 'front wheel'); close(b.rr * mm * 2, road ? 610 : 655, road ? 640 : 685, 'rear wheel');
     for (const id in BOX) { let open = 0; for (const op of b.parts[id]) { const [k, d, paint, ...more] = op.split('|'), at = `${b.id} ${id}: ${op.slice(0, 50)}`; assert.ok({ f: [0], l: [1, 3], c: [0], e: [0], p: [2] }[k].includes(more.length), at); if (k === 'c') open++; if (k === 'e') open--; assert.ok(open === 0 || (open === 1 && k !== 'p'), at + ': one cut-out at a time'); if (k !== 'e') { assert.match(d, /^M[-\d. MLCZ]+$/, at); const [x, y, w, h] = BOX[id], n = d.match(/-?\d+(\.\d+)?/g).map(Number); if (!open) n.forEach((v, i) => assert.ok(i % 2 ? v > y - 4 && v < y + h + 4 : v > x - 4 && v < x + w + 4, at + ': outside its picture')); } if (k !== 'c' && k !== 'e') { const q = paint.split(' '); assert.ok(q.length === 1 || (q.length > 5 && q.length < 13), at); (q.length > 1 ? q.slice(4) : q).forEach(c => assert.ok(colour(c), `${at}: ${c}`)); } } assert.equal(open, 0, id); } }
 });
+
+test('sounds of the ride: every ground has its own colour over 300 Hz, no clicks, nothing shrill, and listening takes no memory', () => {
+  load('physics.js'); load('sound.js'); load('ears.js'); const Y = window.EARS, n = 32768, colours = new Map();
+  const power = l => { const re = new Float64Array(n), im = new Float64Array(n); for (let i = 0; i < n; i++) re[i] = l[i % l.length] * (.5 - .5 * Math.cos(2 * Math.PI * i / n)); for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) [re[i], re[j]] = [re[j], re[i]]; }
+    for (let h = 1; h < n; h *= 2) for (let k = 0; k < h; k++) { const c = Math.cos(Math.PI * k / h), s = -Math.sin(Math.PI * k / h); for (let i = k; i < n; i += 2 * h) { const x = re[i + h] * c - im[i + h] * s, y = re[i + h] * s + im[i + h] * c; re[i + h] = re[i] - x; im[i + h] = im[i] - y; re[i] += x; im[i] += y; } } return re.slice(0, n / 2).map((v, i) => v * v + im[i] * im[i]); };
+  const sum = (p, a, b) => { let s = 0; for (let i = Math.round(a * n / Y.RATE); i < Math.min(p.length, Math.round(b * n / Y.RATE)); i++) s += p[i]; return s; };
+  const all = [...Y.SPECS.map((_, k) => Y.loop(k)), ...Y.ONES.map((_, k) => Y.hit(k))], ids = [...Y.IDS, ...Y.HITS];
+  all.forEach((l, k) => { const p = power(l), whole = sum(p, 1, 11025), loop = k < Y.N, top = l.reduce((m, v) => Math.max(m, Math.abs(v)), 0); let most = 0; for (let i = 1; i < l.length; i++) most = Math.max(most, Math.abs(l[i] - l[i - 1]));
+    assert.ok(sum(p, 300, 11025) / whole > (loop ? .75 : .45), ids[k] + ': too deep for a phone'); assert.ok(sum(p, 7000, 11025) / whole < .1, ids[k] + ': shrill'); assert.ok(top <= .92, ids[k] + ': too high a peak'); assert.ok(loop ? Math.abs(l[0] - l.at(-1)) < most * .8 : Math.abs(l[0]) < .01 && Math.abs(l.at(-1)) < .001, ids[k] + ': a click at its ends');
+    const o = Array.from({ length: 14 }, (_, i) => sum(p, 315 * 2 ** (i / 3 - 1 / 6), 315 * 2 ** (i / 3 + 1 / 6))), t = o.reduce((a, b) => a + b); colours.set(ids[k], o.map(v => Math.max(-30, 10 * Math.log10(v / t)))); });
+  // in one band an ear notices about 1.5 dB; asked is twice that as the mean over all bands. The two most alike are 3.6 dB apart
+  for (const kind of ['roll', 'tear', 'land']) for (const a of Y.GROUNDS) for (const b of Y.GROUNDS) if (a < b) { const p = colours.get(`${kind} ${a}`), q = colours.get(`${kind} ${b}`), d = Math.sqrt(p.reduce((s, v, i) => s + (v - q[i]) ** 2, 0) / 14); assert.ok(d > 3, `${kind}: ${a} and ${b} sound alike, ${d.toFixed(1)} dB`); }
+  // an old bike entry has no `ears`: everything as loud as usual
+  const { bars, likes, ears, ...old } = window.PHYS.BIKES[3]; assert.deepEqual(window.PHYS.fill(old).ears, { tyre: 1, skid: 1, land: 1, spring: 1, stop: 1, brake: 1, wind: 1, tone: 1 }); assert.deepEqual(window.PHYS.fill({ ...old, ears: { wind: .5 } }).ears.wind, .5);
+  setFlagsFromString('--expose-gc'); const gc = runInNewContext('gc'), e = Y.ears(ears); e.in[18] = 9; e.in[19] = 56; e.in[20] = 13; e.in[0] = e.in[9] = 28; e.in[1] = e.in[10] = 9; for (let i = 0; i < 20000; i++) { e.in[0] = 20 + i % 17; e.step(1 / 120); }
+  gc(); const before = process.memoryUsage().heapUsed; for (let i = 0; i < 20000; i++) { e.in[0] = 20 + i % 17; e.step(1 / 120); } const took = process.memoryUsage().heapUsed - before; assert.ok(took < 200000, `20000 steps of listening took ${took} bytes`); });
 
 test('every bike has an engine sound, and the Java copy is compared with the current one', async () => {
   load('sound.js'); const { stale } = await import('../tools/sounds.mjs'), used = [...readFileSync(new URL('../web/bikes.js', import.meta.url), 'utf8').matchAll(/sound: '(\w+)'/g)].map(m => m[1]).concat(window.BIKEART.BIKES.map(b => b.sound));

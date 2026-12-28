@@ -37,18 +37,18 @@ const MORE = {
   wind: { hush: 1, bands: [[520, .8, 1], [1150, .9, .5]], lump: .5, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 2200, vol: .24 } };
 // Sounds that happen once. len: seconds. thump: [Hz at the start, Hz at the end, ms, strength]. fade: ms in which the hush dies away. grains as above, most of them early: what flies up and falls down again
 const LAND = {
-  hard: { len: .42, thump: [250, 130, 55, 1], hush: 1, bands: [[480, 1.2, 1], [1200, 1.2, .5]], fade: 45, grains: [70, 1100, 2400, 4, .5, .5, 1, 0], lid: 3000 },
-  grass: { len: .4, thump: [210, 110, 60, 1], hush: 1, bands: [[900, .9, .7], [2300, .9, .7]], fade: 60, grains: [20, 600, 1200, 8, .4, 1, .8, 0], lid: 3600 },
-  snow: { len: .42, thump: [190, 110, 60, .8], hush: .7, bands: [[700, 1.5, 1], [1300, 1.6, .6]], fade: 75, grains: [170, 620, 1250, 8, .8, .8, .8, 0], lid: 2300 },
-  rock: { len: .4, thump: [300, 190, 40, .9], hush: .9, bands: [[900, 2, 1], [2100, 2, .8]], fade: 26, grains: [60, 1100, 2900, 10, 1, .15, 1, 0], lid: 4800 },
-  scree: { len: .55, thump: [260, 150, 45, .8], hush: .6, bands: [[1500, 1, 1]], fade: 35, grains: [190, 1600, 4300, 6, 1, .3, 1, 0], lid: 5600 },
-  mud: { len: .5, thump: [230, 95, 85, 1], hush: .9, bands: [[420, 1.4, 1], [850, 1.8, .6]], fade: 80, grains: [70, 340, 850, 26, .9, .1, 1.9, 0], lid: 1900 },
-  sand: { len: .42, thump: [200, 110, 60, .8], hush: 1, bands: [[1800, .7, .8], [3600, .8, .8]], fade: 85, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 5200 },
-  ice: { len: .42, thump: [330, 230, 35, .8], hush: .6, bands: [[2300, 3, 1], [3600, 4, .8]], fade: 28, grains: [60, 2300, 4600, 18, .7, 0, 1, 0], lid: 5600 },
-  bed: { len: .6, thump: [220, 120, 55, .7], hush: 1, bands: [[900, .8, 1], [2300, .8, .9]], fade: 120, grains: [110, 480, 1600, 20, .8, 0, 1.7, 0], lid: 4800 },
-  wood: { len: .42, thump: [240, 200, 75, 1], hush: .7, bands: [[330, 5, 1.2], [560, 6, 1], [1050, 5, .6]], fade: 50, grains: [12, 420, 900, 24, .8, .2, .9, 0], lid: 2600 } };
+  hard: { len: .42, thump: [340, 210, 50, .8], hush: 1, bands: [[480, 1.2, 1], [1200, 1.2, .5]], fade: 45, grains: [70, 1100, 2400, 4, .5, .5, 1, 0], lid: 3000 },
+  grass: { len: .4, thump: [300, 180, 55, .7], hush: 1, bands: [[900, .9, 1], [1900, .9, .6]], fade: 60, grains: [20, 600, 1200, 8, .5, 1, .8, 0], lid: 2900 },
+  snow: { len: .42, thump: [290, 190, 50, .5], hush: .8, bands: [[1400, 1.6, 1]], fade: 75, grains: [150, 1400, 2500, 9, 1, .3, .75, 0], lid: 3400 },
+  rock: { len: .4, thump: [420, 300, 32, .7], hush: .9, bands: [[900, 2, 1], [2100, 2, .8]], fade: 26, grains: [60, 1100, 2900, 10, 1, .15, 1, 0], lid: 4800 },
+  scree: { len: .55, thump: [330, 220, 40, .6], hush: .6, bands: [[1500, 1, 1]], fade: 35, grains: [190, 1600, 4300, 6, 1, .3, 1, 0], lid: 5600 },
+  mud: { len: .5, thump: [360, 170, 75, .9], hush: .9, bands: [[420, 1.4, 1], [850, 1.8, .6]], fade: 80, grains: [70, 340, 850, 26, .9, .1, 1.9, 0], lid: 1900 },
+  sand: { len: .42, thump: [280, 180, 50, .6], hush: 1, bands: [[1800, .7, .8], [3600, .8, .8]], fade: 85, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 5200 },
+  ice: { len: .42, thump: [460, 340, 30, .5], hush: .6, bands: [[2300, 3, 1], [3600, 4, .8]], fade: 28, grains: [60, 2300, 4600, 18, .7, 0, 1, 0], lid: 5600 },
+  bed: { len: .6, thump: [320, 200, 50, .5], hush: 1, bands: [[900, .8, 1], [2300, .8, .9]], fade: 120, grains: [110, 480, 1600, 20, .8, 0, 1.7, 0], lid: 4800 },
+  wood: { len: .42, thump: [430, 330, 60, .9], hush: .7, bands: [[330, 5, 1.2], [560, 6, 1], [1050, 5, .6]], fade: 50, grains: [12, 420, 900, 24, .8, .2, .9, 0], lid: 2600 } };
 const ONCE = {
-  stop: { len: .2, thump: [480, 330, 28, 1], hush: .6, bands: [[620, 5, 1], [1350, 6, .7]], fade: 16, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 2800 },
+  stop: { len: .2, thump: [520, 380, 28, 1], hush: .6, bands: [[620, 5, 1], [1350, 6, .7]], fade: 16, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 2800 },
   splash: { len: .8, thump: [260, 150, 40, .4], hush: 1, bands: [[950, .7, 1], [2500, .7, .9]], fade: 190, grains: [130, 480, 1800, 20, .7, 0, 1.7, 0], lid: 5200 } };
 
 // How loudness follows the physics. Speeds in m/s. Loads count against the weight of the whole bike, so a heavy bike is not louder for being heavy
@@ -61,7 +61,7 @@ const RULES = {
   dip: .35, quick: 1.8, // suspension: silent below `dip`, full at `quick`
   heat: .35, // brakes: work, of weight x top speed, at which they are at full loudness
   calm: 4, gale: 14, // wind: none below `calm`, `vol` at `gale`; grows with the square
-  most: .5, // all endless sounds together never pass this, so the engine stays on top
+  most: .5, mix: .65, ring: .3, // all endless sounds together never pass `most`; `mix` is what is played of them, so the engine stays on top, and `ring` what is left while a coin or another tone rings
   up: .01, down: .025, // seconds to swell and to fade
   jump: .15, again: .4, long: .3, peak: 15, hear: .09, // a landing: both wheels free for `jump` s; the next one not before `again` s, or after a real jump of `long` s. Full loudness at a force of `peak` times the weight; it follows the force for `hear` s
   knock: .3, rest: .3, // end of the travel: heard when so much of the rubber is squeezed, once in `rest` s

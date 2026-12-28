@@ -11,7 +11,7 @@ import java.util.List;
 /** Nobody listens in a test, so the engine sounds are measured: same as the browser's, no clicks, no clipping, pitch follows the engine and the resonances stay. */
 final class Sound {
   private static final int R = Synth.RATE;
-  static void all(String folder) throws Exception { same("native/tests/data/sounds.txt"); for (Motor.Kind k : Motor.KINDS) { long t = System.nanoTime(); k.make(); double ms = (System.nanoTime() - t) / 1e6; loops(k); steady(k); ride(k, folder); System.out.printf("     loops made in %.0f ms%n", ms); } Play.sound(); }
+  static void all(String folder) throws Exception { same("native/tests/data/sounds.txt"); for (Motor.Kind k : Motor.KINDS) { long t = System.nanoTime(); k.make(); double ms = (System.nanoTime() - t) / 1e6; loops(k); steady(k); ride(k, folder); System.out.printf("     loops made in %.0f ms%n", ms); } Tour.all(folder); Play.sound(); }
 
   // ---- the script every kind rides, the same as in tools/sounds.mjs: idle, pull through the gears, shut the gas, jump with the gas held, land, idle
   static final double LONG = 9.3; static boolean gas(double t) { return t >= 1.3 && t < 5 || t >= 6.2 && t < 7.6; } static boolean ground(double t) { return t < 6.6 || t >= 7.9; }
@@ -73,10 +73,10 @@ final class Sound {
     if (peak > .97) Check.fail(k.n + ": clips, " + peak); if (start > .02) Check.fail(k.n + ": starts with a click, " + start); if (jump > most * 1.6) Check.fail(k.n + ": a click, step of " + jump + " against " + most); if (rest != 0) Check.fail(k.n + ": still sounds after the ride, " + rest); if (cuts < 4 && k.gears.length > 0) Check.fail(k.n + ": the limiter does not stutter");
     if (folder != null) { new File(folder).mkdirs(); wav(folder + "/" + k.n + ".wav", all, f * frames + R / 10); }
   }
-  private static void wav(String name, float[] s, int n) throws Exception { ByteBuffer b = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN); b.put("RIFF".getBytes("US-ASCII")).putInt(36 + n * 2).put("WAVEfmt ".getBytes("US-ASCII")).putInt(16).putShort((short) 1).putShort((short) 1).putInt(R).putInt(R * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes("US-ASCII")).putInt(n * 2); for (int i = 0; i < n; i++) b.putShort((short) Math.round(s[i] * 32767)); ByteArrayOutputStream o = new ByteArrayOutputStream(); o.write(b.array()); Files.write(Paths.get(name), o.toByteArray()); }
+  static void wav(String name, float[] s, int n) throws Exception { ByteBuffer b = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN); b.put("RIFF".getBytes("US-ASCII")).putInt(36 + n * 2).put("WAVEfmt ".getBytes("US-ASCII")).putInt(16).putShort((short) 1).putShort((short) 1).putInt(R).putInt(R * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes("US-ASCII")).putInt(n * 2); for (int i = 0; i < n; i++) b.putShort((short) Math.round(s[i] * 32767)); ByteArrayOutputStream o = new ByteArrayOutputStream(); o.write(b.array()); Files.write(Paths.get(name), o.toByteArray()); }
 
   /** Power at each frequency of 2^bits samples from a place on, going round if the sound is shorter. */
-  private static double[] power(float[] s, int from, int bits) {
+  static double[] power(float[] s, int from, int bits) {
     int n = 1 << bits; double[] re = new double[n], im = new double[n]; for (int i = 0; i < n; i++) { int j = Integer.reverse(i) >>> 32 - bits; re[j] = s[(from + i) % s.length] * (.5 - .5 * Math.cos(2 * Math.PI * i / n)); }
     for (int h = 1; h < n; h *= 2) { double wr = Math.cos(Math.PI / h), wi = -Math.sin(Math.PI / h); for (int i = 0; i < n; i += h * 2) { double cr = 1, ci = 0; for (int j = i; j < i + h; j++) { double xr = re[j + h] * cr - im[j + h] * ci, xi = re[j + h] * ci + im[j + h] * cr; re[j + h] = re[j] - xr; im[j + h] = im[j] - xi; re[j] += xr; im[j] += xi; double c = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = c; } } }
     double[] p = new double[n / 2]; for (int i = 0; i < n / 2; i++) p[i] = re[i] * re[i] + im[i] * im[i]; return p;
