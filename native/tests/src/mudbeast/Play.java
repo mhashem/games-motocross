@@ -48,8 +48,22 @@ final class Play {
       if (!p.game.open("WW1:P" + Codes.e(9, 2) + "~" + s.str("hi.ghost.9") + ":")) Check.fail("code of a trail" + at); p.run(.3); if (!p.game.run) Check.fail("a friend's trail does not start" + at); if (p.game.open("WW1:P__:")) Check.fail("a trail that does not exist" + at); p.game.back(); p.frozen("a trail" + at); }
     System.out.println("mountain trails: list, card, bikes, offer, summit and code");
   }
+  /** The 4x4 button of the quad: size and place at every screen, several fingers, sliding over it, none on a motorcycle, the keyboard, kept in the save; one colour in the garage. */
+  private static void four() {
+    for (double[] z : new double[][] {{390, 844}, {844, 390}, {320, 568}, {820, 1180}}) { String at = " at " + (int) z[0] + "x" + (int) z[1]; Play p = new Play(z[0], z[1]); Game q = p.game; q.start(2); p.run(.2); double[] r = q.pad4(); double X = r[0] + r[2] / 2, Y = r[1] + r[3] / 2;
+      if (q.has4()) Check.fail("a motorcycle has the 4x4 button" + at); p.tap(5, X, Y); q.flip4(); if (q.e.want4 || new Save(p.saved).get("four") != 0) Check.fail("4x4 on a motorcycle" + at);
+      p.saved = p.saved.replaceAll("bike=\\d+\n", "") + "bike=8\n"; p.open(); q = p.game; q.start(2); p.run(.2); r = q.pad4(); X = r[0] + r[2] / 2; Y = r[1] + r[3] / 2; if (!q.has4() || q.e.want4) Check.fail("the quad does not start with two driven wheels" + at);
+      for (int i = 0; i < 4; i++) { double[] b = q.pad(i); double d = Math.hypot(Math.max(Math.max(b[0] - r[0] - r[2], 0), r[0] - b[0] - b[2]), Math.max(Math.max(b[1] - r[1] - r[3], 0), r[1] - b[1] - b[3])); if (d < 30) Check.fail("the 4x4 button is only " + d + " from another" + at); } if (r[1] < 64 || r[0] < 0 || Math.min(r[2], r[3]) < 48) Check.fail("the 4x4 button is in a bad place" + at);
+      double[] gas = p.pad(0), back = p.pad(2), fwd = p.pad(3); q.touch(1, 0, gas[0], gas[1]); q.touch(2, 0, X, Y); p.run(DT); p.keys("g", "4x4 with the gas held" + at); if (!q.e.want4) Check.fail("4x4 not at the first touch" + at); q.touch(2, 2, X, Y); p.run(.5); if (!q.e.want4 || q.e.in4 < 1) Check.fail("4x4 did not stay" + at);
+      q.touch(2, 0, back[0], back[1]); q.touch(3, 0, X, Y); p.keys("gl", "three fingers" + at); q.touch(3, 2, X, Y); if (q.e.want4) Check.fail("the second touch did not switch back" + at); q.touch(2, 2, back[0], back[1]); q.touch(2, 0, fwd[0], fwd[1]); q.touch(2, 1, X, Y); p.keys("gr", "slid over the 4x4 button" + at); if (q.e.want4) Check.fail("sliding over it switched" + at); q.touch(2, 2, X, Y);
+      q.touch(2, 0, X, Y); q.touch(2, 1, back[0], back[1]); p.keys("g", "slid off the 4x4 button" + at); q.touch(2, 2, back[0], back[1]); if (!q.e.want4) Check.fail("4x4 lost" + at); q.touch(1, 2, gas[0], gas[1]); p.run(.1); q.back(); p.frozen("4x4 paused" + at); boolean was = q.e.want4; q.flip4(); p.tap(4, X, Y); if (q.seen.equals("stop") && q.e.want4 != was) Check.fail("4x4 switched on the pause card" + at);
+      p.open(); p.game.start(3); p.run(.2); if (!p.game.e.want4) Check.fail("4x4 is not kept" + at); if (new Save(p.saved).get("paint.8") != 0) Check.fail("a painted quad" + at); }
+    // a save of the game with eight bikes opens as it was
+    Play p = new Play(390, 844); p.saved = "bike=7\npaint.7=2\nown.7.2=1\nghost.0=7ABCAAAAAAAA\nstar.0=7\ntime.0=20\n"; p.open(); p.run(.3); if (!p.game.bike().n.equals("شرار")) Check.fail("a save with eight bikes opens on " + p.game.bike().n); p.game.start(0); p.run(.3); if (p.game.has4()) Check.fail("4x4 on the bike of an old save");
+    System.out.println("the 4x4 button: four screens, up to three fingers, motorcycles, pause and saves");
+  }
   static void all() {
-    bikes(); trails(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
+    bikes(); trails(); four(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
     for (double[] z : sizes) { Play p = new Play(z[0], z[1]); double[] stop = {35, 33};
       for (int i : new int[] {0, 3, 12, 27, 44, 55, 77, 99}) for (double wait : new double[] {.5, 2.5}) { p.game.start(i); p.run(.1); p.game.touch(1, 0, p.pad(0)[0], p.pad(0)[1]); p.run(wait); p.tap(2, stop[0], stop[1]); p.frozen("level " + (i + 1)); p.keys("", "paused with the gas held"); p.game.back(); if (!p.game.run) Check.fail("does not go on after a pause"); p.game.touch(1, 2, 0, 0); n++; }
       p.game.start(4); p.run(.1); p.game.e.jump(p.game.e.tr.end - 90); p.game.key(0, true); p.run(.15); p.game.back(); p.frozen("just before the finish"); p.game.key(0, false); p.game.back(); n++;

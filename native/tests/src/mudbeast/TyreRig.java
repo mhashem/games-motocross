@@ -36,6 +36,6 @@ final class TyreRig {
     double[] MU = {Phys.HARD, Phys.GRASS, Phys.SNOW, Phys.ROCK, Phys.SCREE, Phys.MUD, Phys.SAND, Phys.ICE, Phys.BED, Phys.WOOD}; List<String> l = Files.readAllLines(Paths.get(file)); String[] z = l.get(0).split(" "); double worst = 0; String where = ""; int n = 0;
     for (int i = 1; i < l.size(); i++) { String[] p = l.get(i).split(" "); Phys b = null; for (Phys q : Phys.BIKES) if (q.id.equals(p[0])) b = q; int g = TeleFields.ground(p[1]);
       for (int j = 2; j < p.length; j++) { double got = hold(b, g, MU[g], Double.parseDouble(z[j]), 6, 240), off = Math.abs(got - Double.parseDouble(p[j])) / MU[g]; n++; if (off > worst) { worst = off; where = p[0] + " on " + p[1] + ", slip " + z[j]; } if (off > .01) Check.fail(String.format(Locale.ROOT, "tyre: %s on %s at slip %s holds %.4f here and %s in the browser", p[0], p[1], z[j], got, p[j])); if (most > MU[g] * 1.0001) Check.fail("tyre: " + p[0] + " on " + p[1] + " pushes " + most + " times its load, the ground holds " + MU[g]); } }
-    if (n != 8 * 10 * (z.length - 2)) Check.fail("tyre: only " + n + " places in " + file); System.out.printf(Locale.ROOT, "%d slips on every ground agree with the browser; the furthest apart is %.3f%% of the grip: %s%n", n, worst * 100, where);
+    if (n != Bikes.COUNT * 10 * (z.length - 2)) Check.fail("tyre: only " + n + " places in " + file); System.out.printf(Locale.ROOT, "%d slips on every ground agree with the browser; the furthest apart is %.3f%% of the grip: %s%n", n, worst * 100, where);
   }
 }

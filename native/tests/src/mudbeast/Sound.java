@@ -27,7 +27,7 @@ final class Sound {
       else if (p[0].equals("loop")) { float[] l = Motor.loop(k, Integer.parseInt(p[2]), p[3].equals("1")); if (l.length != Integer.parseInt(p[4])) { Check.fail("loop length differs: " + w.substring(0, 40)); continue; } for (int i = 5; i < p.length; i++) off = Math.max(off, Math.abs(l[(int) ((i - 5) * 7919L % l.length)] - Double.parseDouble(p[i]))); }
       else { Motor m = new Motor(k); int at = 2; for (int i = 0; i < LONG * 60; i++) { double t = i / 60.0; m.go(1 / 60.0, road(t), wheel(t), gas(t), ground(t), false); if (i % 6 == 0) { double[] g = {m.rpm / 10000, m.load, m.vol, m.gear}; for (double v : g) off = Math.max(off, Math.abs(v - Double.parseDouble(p[at++]))); } } }
       worst = Math.max(worst, off); if (off > 2e-5) Check.fail("differs from the browser by " + off + ": " + w.substring(0, Math.min(40, w.length()))); n++; }
-    System.out.printf("%d sounds and rides compared with the browser, largest difference %.7f%n", n, worst); if (n != Motor.KINDS.length * 15 + EarsData.SPECS.length + EarsData.ONES.length + 3) Check.fail("compared only " + n);
+    System.out.printf("%d sounds and rides compared with the browser, largest difference %.7f%n", n, worst); if (n != Motor.KINDS.length * 15 + EarsData.SPECS.length + EarsData.ONES.length + 4) Check.fail("compared only " + n);
   }
 
   /** Numbers as the physics could give them, but wilder. The same in tools/sounds.mjs. */

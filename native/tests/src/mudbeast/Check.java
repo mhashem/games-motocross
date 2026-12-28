@@ -6,15 +6,15 @@ import java.util.List;
 
 /**
  * Tests with no screen: tracks match the browser game, and an automatic rider can finish them.
- *   java -cp ... mudbeast.Check tracks | levels [shard/of] [seeds] | mountain | endless | extra | long [1/1] [seeds] | trails [shard/of] [seeds] | fair [shard/of] | bench | tyre | play | sound [folder for WAV files] | telemetry [scenarios] [folder for recordings]
+ *   java -cp ... mudbeast.Check tracks | levels [shard/of] [seeds] | fit [shard/of] [tries] | climb | mountain | endless | extra | long [1/1] [seeds] | trails [shard/of] [seeds] | fair [shard/of] | bench | tyre | play | sound [folder for WAV files] | telemetry [scenarios] [folder for recordings]
  */
 public final class Check {
   static int bad; static void fail(String s) { bad++; System.out.println((System.getenv("GITHUB_ACTIONS") != null ? "::error::" : "FAIL  ") + s); }
-  static final Bikes BIKES = new Bikes(null);
+  static final Bikes BIKES = new Bikes(null); /** The motorcycles, which must finish everything. The quad after them has a table of what suits it: Fit. */ static final int EIGHT = 8;
 
   public static void main(String[] a) throws Exception {
     String m = a.length > 0 ? a[0] : "tracks"; int[] sh = {1, 1}; if (a.length > 1 && !m.equals("sound") && !m.equals("telemetry")) { String[] p = a[1].split("/"); sh = new int[] {Integer.parseInt(p[0]), Integer.parseInt(p[1])}; } int seeds = a.length > 2 && !m.equals("telemetry") ? Integer.parseInt(a[2]) : 2;
-    if (m.equals("tracks")) tracks(a.length > 3 ? a[3] : "native/tests/data/golden.txt"); else if (m.equals("levels")) levels(sh, seeds); else if (m.equals("mountain")) mountain(sh); else if (m.equals("endless")) endless(seeds); else if (m.equals("extra")) extra(); else if (m.equals("long")) longRide(a.length > 2 ? seeds : 1); else if (m.equals("play")) Play.all(); else if (m.equals("fair")) fair(sh); else if (m.equals("trails")) trails(sh, seeds); else if (m.equals("tyre")) TyreRig.all(a.length > 3 ? a[3] : "native/tests/data/tyres.txt"); else if (m.equals("bench")) Bench.all(a.length > 3 ? a[3] : "native/tests/data/bench.txt"); else if (m.equals("telemetry")) Tele.all(a.length > 1 ? a[1] : Tele.current(), a.length > 2 ? a[2] : "native/out/telemetry"); else if (m.equals("sound")) Sound.all(a.length > 1 ? a[1] : null); else { System.err.println("unknown: " + m); System.exit(2); }
+    if (m.equals("tracks")) tracks(a.length > 3 ? a[3] : "native/tests/data/golden.txt"); else if (m.equals("levels")) levels(sh, seeds); else if (m.equals("mountain")) mountain(sh); else if (m.equals("climb")) Climb.all(a.length > 3 ? a[3] : "native/tests/data/climb.txt"); else if (m.equals("fit")) fit(sh, a.length > 2 ? seeds : Fit.TRIES); else if (m.equals("endless")) endless(seeds); else if (m.equals("extra")) extra(); else if (m.equals("long")) longRide(a.length > 2 ? seeds : 1); else if (m.equals("play")) Play.all(); else if (m.equals("fair")) fair(sh); else if (m.equals("trails")) trails(sh, seeds); else if (m.equals("tyre")) TyreRig.all(a.length > 3 ? a[3] : "native/tests/data/tyres.txt"); else if (m.equals("bench")) Bench.all(a.length > 3 ? a[3] : "native/tests/data/bench.txt"); else if (m.equals("telemetry")) Tele.all(a.length > 1 ? a[1] : Tele.current(), a.length > 2 ? a[2] : "native/out/telemetry"); else if (m.equals("sound")) Sound.all(a.length > 1 ? a[1] : null); else { System.err.println("unknown: " + m); System.exit(2); }
     System.out.println(bad == 0 ? "all good" : bad + " problems"); System.exit(bad == 0 ? 0 : 1);
   }
 
@@ -36,17 +36,32 @@ public final class Check {
       for (int i = 0; i < 28; i++) most = Math.max(most, Math.abs(all[i / 2][i % 2] - Double.parseDouble(w[3 + i]))); n++; }
     System.out.printf("%d poses of the rider compared, at most %.4f px apart%n", n, most); if (n < 200 || most > .002) fail("the rider is drawn in another way than in the browser: run node tools/poses.mjs, and change web/rider.js and Rider.java together"); }
 
+  /** The letter for so many tries: see web/fit.js. */
+  private static char letter(int ok, int all, double falls) { return ok < all * Fit.NO ? 'n' : ok >= all * Fit.YES && falls <= Fit.CALM ? 'y' : 'h'; }
+  /** Measures again how the quad suits every level and every part of the mountain, and compares it with the table. */
+  static void fit(int[] sh, int tries) {
+    StringBuilder now = new StringBuilder(), far = new StringBuilder(); int k = Bikes.QUAD; long stars = 0;
+    for (int i = 0; i < 100; i++) { if (i % sh[1] != sh[0] - 1) { now.append('.'); continue; } int ok = 0, falls = 0; double t = 0, best = 1e9; java.util.TreeMap<Integer, Integer> hard = new java.util.TreeMap<Integer, Integer>();
+      for (int n = 0; n < tries; n++) { Bot b = new Bot(BIKES.all[k]); b.most = Fit.FALLS; b.start(Data.LEVELS[i].copy(), n * 31 + i * 7 + k + 1); if (b.ride(Fit.TIME)) { ok++; falls += b.falls; t += b.time; best = Math.min(best, b.time); } for (java.util.Map.Entry<Integer, Integer> h : b.hard.entrySet()) hard.put(h.getKey(), h.getValue() + (hard.containsKey(h.getKey()) ? hard.get(h.getKey()) : 0)); }
+      double f = falls / (double) Math.max(1, ok); char c = letter(ok, tries, f); now.append(c); judge("level " + (i + 1) + " (" + Data.LEVELS[i].n + ")", Fit.QUAD_LEVELS.charAt(i), ok, tries, f); if (best <= Data.LEVELS[i].t) stars++; if (c != 'y' || Fit.QUAD_LEVELS.charAt(i) != 'y') System.out.printf(java.util.Locale.ROOT, "level %3d  %c  %d/%d finished, %.1f falls, %.0f s, best %.1f of %d; falls at flag: %s%n", i + 1, c, ok, tries, f, t / Math.max(1, ok), best, Data.LEVELS[i].t, hard); }
+    for (int p = 0; p < 8; p++) { if (p % sh[1] != sh[0] - 1) { far.append('.'); continue; } int ok = 0, falls = 0, all = Math.min(tries, 4), flags = 1; for (int n = 0; n < all; n++) { Bot b = new Bot(BIKES.all[k]); b.most = Fit.FALLS; b.start(Pieces.mountain(p), n * 31 + p * 7 + k + 1); flags = b.e.tr.cps.size(); if (b.ride(6000)) { ok++; falls += b.falls; } else System.out.println("mountain part " + (p + 1) + ": " + b.where); }
+      double f = falls / (double) Math.max(1, ok) / flags; far.append(letter(ok, all, f)); System.out.printf(java.util.Locale.ROOT, "mountain part %d  %d/%d finished, %.1f falls a camp%n", p + 1, ok, all, f); judge("mountain part " + (p + 1), Fit.QUAD_MOUNTAIN.charAt(p), ok, all, f); }
+    System.out.println("levels:   " + now + "\nmountain: " + far + "\n" + stars + " levels finished within the target time by a rider who does not hurry");
+  }
+  /** A table made from 20 tries must not fail on the luck of the tries, but it must fail when the vehicle has become another: y at least 7 of 10 and at most twice the falls; n at most half; h neither all of them with few falls nor none at all. */
+  private static void judge(String what, char said, int ok, int all, double falls) { boolean good = said == 'y' ? ok >= all * .7 && falls <= Fit.CALM * 2 : said == 'n' ? ok <= all * .5 : ok > 0 && (ok < all || falls > Fit.CALM / 2); if (!good) fail(what + ": the table in web/fit.js says " + said + " for the quad, but " + ok + " of " + all + " tries finished, with " + String.format("%.1f", falls) + " falls"); }
+
   /** The first three bikes ride every seed. The five newer ones ride once, and again only if they did not finish. */
   static void levels(int[] sh, int seeds) {
     for (int i = 0; i < 100; i++) { if (i % sh[1] != sh[0] - 1) continue; int ok = 0, all = 0; StringBuilder falls = new StringBuilder(); double best = 1e9;
-      for (int k = 0; k < Bikes.COUNT; k++) { int mine = 0; String at = ""; for (int n = 0; n < seeds && (k < 3 || mine == 0); n++) { Bot b = new Bot(BIKES.all[k]); b.start(Data.LEVELS[i].copy(), n * 31 + i * 7 + k + 1); boolean f = b.ride(420); all++; if (f) { ok++; mine++; best = Math.min(best, b.time); } else at += b.where + " / "; falls.append(b.falls).append(','); } if (mine == 0) fail("level " + (i + 1) + " (" + Data.LEVELS[i].n + "), bike " + k + " never finished: " + at); }
+      for (int k = 0; k < EIGHT; k++) { int mine = 0; String at = ""; for (int n = 0; n < seeds && (k < 3 || mine == 0); n++) { Bot b = new Bot(BIKES.all[k]); b.start(Data.LEVELS[i].copy(), n * 31 + i * 7 + k + 1); boolean f = b.ride(420); all++; if (f) { ok++; mine++; best = Math.min(best, b.time); } else at += b.where + " / "; falls.append(b.falls).append(','); } if (mine == 0) fail("level " + (i + 1) + " (" + Data.LEVELS[i].n + "), bike " + k + " never finished: " + at); }
       System.out.printf("%3d  %d/%d finished  falls %s  best %.1f (target %d)  %s%n", i + 1, ok, all, falls, best, Data.LEVELS[i].t, Data.LEVELS[i].n); if (ok < all * .6) fail("level " + (i + 1) + ": only " + ok + " of " + all + " finished"); if (best > Data.LEVELS[i].t * 1.7) fail("level " + (i + 1) + ": target time is out of reach, best " + best); }
   }
   /** The star for the time must be within reach of most bikes: a rider in a hurry gets up to 60 tries on each. */
   static void fair(int[] sh) {
-    int[] miss = new int[Bikes.COUNT]; for (int i = 0; i < 100; i++) { if (i % sh[1] != sh[0] - 1) continue; int T = Data.LEVELS[i].t, ok = 0; StringBuilder no = new StringBuilder();
-      for (int k = 0; k < Bikes.COUNT; k++) { boolean done = false; for (int n = 0; n < 60 && !done; n++) { Bot b = new Bot(BIKES.all[k]); b.quick = true; b.start(Data.LEVELS[i].copy(), 500 + n * 31 + i * 7 + k); done = b.ride(T) && b.time <= T; } if (done) ok++; else { miss[k]++; no.append(' ').append(BIKES.all[k].ph.id); } }
-      if (no.length() > 0) System.out.println("level " + (i + 1) + ", target " + T + ": not in 60 tries with" + no); if (ok < 5) fail("level " + (i + 1) + ": only " + ok + " of " + Bikes.COUNT + " bikes beat the target time of " + T); }
+    int[] miss = new int[EIGHT]; for (int i = 0; i < 100; i++) { if (i % sh[1] != sh[0] - 1) continue; int T = Data.LEVELS[i].t, ok = 0; StringBuilder no = new StringBuilder();
+      for (int k = 0; k < EIGHT; k++) { boolean done = false; for (int n = 0; n < 60 && !done; n++) { Bot b = new Bot(BIKES.all[k]); b.quick = true; b.start(Data.LEVELS[i].copy(), 500 + n * 31 + i * 7 + k); done = b.ride(T) && b.time <= T; } if (done) ok++; else { miss[k]++; no.append(' ').append(BIKES.all[k].ph.id); } }
+      if (no.length() > 0) System.out.println("level " + (i + 1) + ", target " + T + ": not in 60 tries with" + no); if (ok < 5) fail("level " + (i + 1) + ": only " + ok + " of " + EIGHT + " bikes beat the target time of " + T); }
     System.out.println("levels where a bike did not get the star for the time: " + java.util.Arrays.toString(miss));
   }
   /** The ground decides which bikes get up a mountain trail: those shown as able finish at least 4 of 5 rides, the others none in as many honest tries (20 falls at one flag). */
