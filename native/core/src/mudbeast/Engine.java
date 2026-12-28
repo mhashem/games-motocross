@@ -317,11 +317,17 @@ public final class Engine {
         default: } }
   }
 
+  /** The flag of the quad, for Bikes: explained at flutter() in web/engine.js. It only looks at the ride and never touches it. */ final double[] flag = new double[8];
+  private void flutter(double dt) {
+    double[] q = flag; Vec2 v = c.getLinearVelocity(); double a = c.getAngle(), co = Math.cos(a), s = Math.sin(a); boolean far = Math.hypot(v.x - q[5], v.y - q[6]) > 12; double ax = far ? 0 : U.clamp((v.x - q[5]) / dt, -90, 90), ay = far ? 0 : U.clamp((v.y - q[6]) / dt, -90, 90); q[5] = v.x; q[6] = v.y; q[7] += (Math.hypot(v.x, v.y) - q[7]) * Math.min(1, dt * 6); double w = q[7], G = W.grav;
+    double push = 2.1 * (ax * co + (ay + G) * s + .4 * (ay * co - ax * s) * (q[0] < 0 ? -1 : 1) + .06 * v.x * Math.abs(v.x)), d = dt / 4; for (int i = 0; i < 4; i++) { q[4] += (push - 300 * q[0] - 5.5 * q[4]) * d; q[0] = U.clamp(q[0] + q[4] * d, -.75, .75); }
+    double k = 13.5 / 12 * w; q[1] += U.wrap(Math.atan2(G + v.y * k, v.x * k + G * .45) - a - q[1]) * Math.min(1, dt * 9); q[2] += (U.clamp(.25 + w / 8, 0, 1) - q[2]) * Math.min(1, dt * 5); q[3] = (q[3] + dt * (1.6 + w * 3)) % (U.TAU * 100);
+  }
   private void waves(double d) { for (Track.Pool p : tr.pools) { if (Math.abs((p.a + p.b) / 2 - camX) > 1500) continue; for (int k = 0; k < 2; k++) { for (int i = 1; i < p.n - 1; i++) p.v[i] += ((p.y[i - 1] + p.y[i + 1] - 2 * p.y[i]) * 190 - p.y[i] * 22 - p.v[i] * 1.5) * d / 2; for (int i = 1; i < p.n - 1; i++) p.y[i] = U.clamp(p.y[i] + p.v[i] * d / 2, -20, 34); } } }
 
   /** Moves everything on by dt seconds, in fixed physics steps whatever the screen's speed. */
   public void update(double dt, boolean run) {
-    T += dt; acc = Math.min(acc + dt, .08); while (acc >= 1 / 120.0) { step(1 / 120.0, run); acc -= 1 / 120.0; } waves(dt); shake = Math.max(0, shake - dt * 1.6);
+    T += dt; acc = Math.min(acc + dt, .08); while (acc >= 1 / 120.0) { step(1 / 120.0, run); acc -= 1 / 120.0; } waves(dt); if (bk.ph.four && dt > 0) flutter(dt); shake = Math.max(0, shake - dt * 1.6);
     int n = 0; for (int i = 0; i < parts.size(); i++) { Bit p = parts.get(i); p.t -= dt; if (p.k == 'd' || p.k == 'i' || p.k == 's') { p.vx *= 1 - 1.8 * dt; p.vy *= 1 - 1.2 * dt; p.r += 26 * dt; } else p.vy -= 640 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if ((p.k == 'm' || p.k == 'w') && p.vy < 0) { Track.Pool q = tr.poolAt(p.x); if (p.y < hAt(p.x) || q != null && p.y < q.l) { if (q != null) q.v[(int) U.clamp((p.x - q.a) / 9, 1, q.n - 2)] += 3; p.t = 0; } } if (p.t > 0) parts.set(n++, p); } while (parts.size() > n) parts.remove(parts.size() - 1);
     for (int i = drops.size() - 1; i >= 0; i--) { Drop q = drops.get(i); q.t -= dt; q.y += dt * (q.mud ? .015 : .07); if (q.t <= 0) drops.remove(i); }
     if (flyer != null) { Flyer f = flyer; f.t += dt; f.vy -= 640 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += f.w * dt; double g = hAt(f.x) + 12; if (f.y < g) { f.y = g; f.vy *= -.3; f.vx *= .7; f.w *= .6; f.a += ((Math.floor(f.a / Math.PI) + .5) * Math.PI - f.a) * Math.min(1, dt * 9); } }

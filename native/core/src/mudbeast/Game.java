@@ -231,7 +231,7 @@ public final class Game implements Engine.Api {
   private boolean rows() { return !wide && H >= 700 && W < H; }
   int made() { return bikes.made(); }
   private double miniH() { return wide ? 50 : rows() ? 128 : 66; }
-  private void needMini() { int n = Bikes.COUNT; double k = Math.min(3, Math.max(1, dpr)); for (int i = 0; i < n; i++) if (mini[i] == null || miniPaint[i] != paint(i)) { if (mini[i] != null) mini[i].free(); mini[i] = g.make((int) (84 * k), (int) (56 * k)); miniPaint[i] = paint(i); small.noRider = true; bikes.need(i); G p = mini[i].pen(); p.save(); p.scale(k, k); p.translate(41.5, 39.5); p.scale(.68, .68); bikes.paint(p, i, small.at(bikes.all[i], .3)); p.restore(); mini[i].done(); break; } }
+  private void needMini() { int n = Bikes.COUNT; double k = Math.min(3, Math.max(1, dpr)); for (int i = 0; i < n; i++) if (mini[i] == null || miniPaint[i] != paint(i)) { if (mini[i] != null) mini[i].free(); mini[i] = g.make((int) (84 * k), (int) (56 * k)); miniPaint[i] = paint(i); small.noRider = small.bare = true; bikes.need(i); G p = mini[i].pen(); p.save(); p.scale(k, k); p.translate(41.5, 39.5); p.scale(.68, .68); bikes.paint(p, i, small.at(bikes.all[i], .3)); p.restore(); mini[i].done(); break; } }
   private void minis(double x, double y, double w) {
     int n = Bikes.COUNT; boolean two = rows(); double gap = wide ? 6 : 8, cw = two ? Math.min(92, (w - gap * (ROW - 1)) / ROW) : wide ? 62 : 76, ch = wide ? 44 : 54, tot = (two ? ROW : n) * (cw + gap) - gap, lim = Math.max(0, tot - w);
     needMini();
