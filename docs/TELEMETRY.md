@@ -11,7 +11,7 @@ In normal play there is no recorder. The engine then only asks a few times per s
 | `web/telemetry.js` | the fields (the one source of their names, order, units and signs), the recorder, the overlay |
 | `native/core/.../Telemetry.java`, `TeleView.java` | the same recorder and overlay in Java, by hand: change both. `TeleFields.java` is made by `node tools/export-data.mjs` |
 | `telemetry/scenarios.txt` | the rides: track, start, inputs, seeds |
-| `telemetry/v0/`, `v1/`, `v2/`, `v3/` | the baselines, never to be changed: v0 is the physics before the four issues, v1 the one with the [suspension](SUSPENSION.md) of #21, v2 the one with the [moving rider](RIDER.md) of #22, v3 the one with the [tyres that slip](TYRES.md) of #23 |
+| `telemetry/v0/`, `v1/`, `v2/`, `v3/`, `v4/` | the baselines, never to be changed: v0 is the physics before the four issues, v1 the one with the [suspension](SUSPENSION.md) of #21, v2 the one with the [moving rider](RIDER.md) of #22, v3 the one with the [tyres that slip](TYRES.md) of #23, v4 adds the [quad](BIKES.md#the-quad) of #37 and changes nothing for the others |
 | `telemetry/CURRENT`, `telemetry/LOCK` | which baseline the physics must equal now; a checksum for each baseline |
 | `telemetry/tolerance.json` | how far Java and the browser may be apart |
 | `tools/telemetry.mjs` | all the commands |
@@ -40,7 +40,7 @@ node tools/telemetry.mjs baseline v4 --why "what changed"
 
 Units are metres, seconds, newtons, joules (50 px is 1 m). Masses are the game's own, not real ones: the 450 with its rider is 3.2 kg plus the wheels, and gravity is 13.5 m/s². So forces and energies are right among themselves, but a hundred times smaller than on a real motorcycle.
 
-Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the tyres' squash and energy and the travel of the shock itself at the end. Version 3 (#22) added the rider's place, his push and work, and the turning of everything together. Version 4 (#23) added slip, wind-up and rolling resistance of the tyres, and what the help against spinning takes. A new field goes to the end and raises it; a field never changes its meaning.
+Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the tyres' squash and energy and the travel of the shock itself at the end. Version 3 (#22) added the rider's place, his push and work, and the turning of everything together. Version 4 (#23) added slip, wind-up and rolling resistance of the tyres, and what the help against spinning takes. Version 5 (#37) added the front axle of a machine with four driven wheels. A new field goes to the end and raises it; a field never changes its meaning.
 
 <!-- fields -->
 | Field | Unit | What it is, and its sign | How it is obtained | Rounding |
@@ -169,7 +169,7 @@ To be kept in mind when reading:
 
 ## The rides
 
-`telemetry/scenarios.txt` holds them with a sentence each: rest, one bump, a row of bumps, a row of low waves (since v1), drops from 0.3, 1, 2 and 4 m, landings on the nose and the tail, hard start, full brake, rolling back, spinning in the air, rocks, long climbs on hard ground, mud, sand and loose stones, a jump with lean, 14 s of level 8 and 14 s of a mountain trail. All eight bikes ride all of them.
+`telemetry/scenarios.txt` holds them with a sentence each: rest, one bump, a row of bumps, a row of low waves (since v1), drops from 0.3, 1, 2 and 4 m, landings on the nose and the tail, hard start, full brake, rolling back, spinning in the air, rocks, long climbs on hard ground, mud, sand and loose stones, a jump with lean, 14 s of level 8 and 14 s of a mountain trail. All nine vehicles ride all of them. Since v4 there are five more that only the quad rides (`only quad`): the climbs in mud, sand and stones with four driven wheels, switching while riding, and a step. In the inputs `x` says that its switch stands on four.
 
 The inputs are fixed: the same buttons at the same step, whatever the bike does. For climbs, rocks and the two real tracks a simple rider made them once for each bike (`inputs`), because without leaning most bikes fall over. A ride ends early at a fall.
 
@@ -199,6 +199,7 @@ Both workflows ride everything again (`Telemetry` in CI, `Java ride telemetry` i
 1. No file of a baseline has changed.
 2. The physics is the current baseline, to the last bit. If a machine rounds a sine differently, two units of the stored rounding are allowed.
 3. Java agrees with the browser within the tolerances below; ground, bikes and inputs are identical.
+3a. The eight motorcycles also still ride as in v3, over all fields that v3 had, to the last bit. The quad must not have changed them. Whoever changes their physics on purpose takes `EIGHT` out of `tools/telemetry.mjs`.
 4. No force is missing from the energy (`e_miss`), and no number is broken.
 5. In Java: a ride is the same to the last bit with and without the recorder.
 

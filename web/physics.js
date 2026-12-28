@@ -96,7 +96,7 @@ window.PHYS.BIKES = window.PHYS.BIKES.map(window.PHYS.fill);
 // For the garage, from the numbers above: three bars (speed, power, grip; 0..1), and how well the bike does on hard ground, mud, sand, rock and snow (1 to 3 dots)
 for (const b of window.PHYS.BIKES) { const g = b.grip, n = v => +Math.max(.08, Math.min(1, v)).toFixed(2), dots = (v, two, three) => v >= three ? 3 : v >= two ? 2 : 1;
   b.bars = [n((b.max - 590) / 110), n((b.power - 50) / 58), n(((g.hard + g.grass + g.rock + g.mud + g.sand + g.snow) / 6 - .8) / .24)];
-  b.likes = [dots(g.hard, .9, 1.1), dots(g.mud / b.drag[0], .7, .9), dots(g.sand / b.drag[1], .7, .9), dots(g.rock + b.belly * .02, .86, 1), dots(g.snow, .9, 1)]; }
+  b.likes = [dots(g.hard, .9, 1.1), dots(g.mud / b.drag[0], .7, .9), dots(g.sand / b.drag[1], .7, .9), dots(g.rock + (b.four ? -2 : b.belly) * .02 /* the quad's belly is measured from another drawing: it hangs 2 px lower than that of the 450s */, .86, 1), dots(g.snow, .9, 1)]; }
 // Small pictures of these five grounds, 32 x 20: [path, colour] on a light sky
 window.PHYS.LOOKS = [
   [['M0 11H32V20H0Z', '#c08a55'], ['M0 11H32V13H0Z', '#e8bb86'], ['M3 16H9V17.5H3ZM13 16H19V17.5H13ZM23 16H29V17.5H23Z', '#8a5a30']],

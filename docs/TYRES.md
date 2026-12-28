@@ -49,6 +49,8 @@ The tyre is worked out inside the libraries' contact solver, in the same eight r
 - **Below 2 m/s** the slip counts against 2 m/s. Otherwise the first turn of the wheel at a start would be "100% slip".
 - **Rolling resistance** turns the wheel back with at most its share of the load times the radius, and can only slow a wheel down.
 
+With four driven wheels each axle has its share of the engine, and the help against spinning looks at each tyre for itself.
+
 So the wheel's speed comes from four things: engine or brake (the motor of the wheel's joint), the push of the ground, rolling resistance, and how hard the wheel is to turn (`wheel`). Each acts once. The old friction of the libraries is no longer used for wheels; everything else in the world still has it.
 
 The top speed is a speed over the ground. A pulling tyre slips by a few percent, so the wheel may turn that much faster than before; otherwise every bike would lose its slip from its top speed.

@@ -21,7 +21,7 @@ native/
 
 ## One source for levels
 
-`web/levels.js` is still the source. `node tools/export-data.mjs` writes `core/.../Data.java`; CI fails if they differ. `tests/data/golden.txt` holds 152 tracks as the browser builds them, and the Java tracks must match them point by point. `web/rider.js` is the source of the rider's drawing in the same way: the same command writes `RiderArt.java`. The poses are in `Rider.java`, by hand. `web/bikeart.js` becomes `BikeArt.java` too; `Art.java` draws the steps of both. `web/physics.js`, how each bike rides, becomes `Phys.java`. The bikes' moving parts are in `ride()` of `web/bikes.js` and again in `Bikes.java`: change both.
+`web/levels.js` is still the source. `node tools/export-data.mjs` writes `core/.../Data.java`; CI fails if they differ. `tests/data/golden.txt` holds 152 tracks as the browser builds them, and the Java tracks must match them point by point. `web/rider.js` is the source of the rider's drawing in the same way: the same command writes `RiderArt.java`. The poses are in `Rider.java`, by hand. `web/bikeart.js` becomes `BikeArt.java` too; `web/quadart.js` becomes `QuadArt.java` and `web/fit.js` becomes `Fit.java` in the same way; `quad()` and `flag()` live twice, in `web/bikes.js` and `Bikes.java`: change both. `Art.java` draws the steps of all of them. `web/physics.js`, how each bike rides, becomes `Phys.java`. The bikes' moving parts are in `ride()` of `web/bikes.js` and again in `Bikes.java`: change both.
 
 After changing a track rule in `web/engine.js`, make the same change in `Track.java` and run `node tools/golden.mjs`.
 

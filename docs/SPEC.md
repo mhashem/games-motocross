@@ -22,6 +22,7 @@ Every number of every bike is in [`web/physics.js`](../web/physics.js); [BIKES.m
 | رعد (450 motocross, orange) | Lightest: turns fastest in the air | Mild at low rpm |
 | قرش (450 motocross, blue) | Pulls out of corners | Less at the top |
 | شرار (690 supermoto) | Hard ground: speed, start, braking | Mud, sand, loose climbs |
+| فهد (4x4 quad, black) | In 4x4 steeper up mud, sand and stones than anything else; calm | Slowest; heavy to turn in the air; pushes loose crates before it |
 
 The four 450s climb best on mud, sand and rock. The garage shows speed, power and grip as bars, and for five grounds (hard, mud, sand, rock, snow) a small picture with one to three dots; both are computed from the numbers.
 
@@ -29,7 +30,9 @@ Pull comes from the engine's rpm and gear, the same ones that are heard. Each wo
 
 The five newer bikes: their drawing keeps the sizes of the real class at 18.5 mm a pixel (wheelbase 1480 mm): 21 inch front and 19 inch rear knobbly wheels, seat about 950 mm, clearance about 330 mm; the supermoto has 17 inch road wheels, seat about 900 mm, clearance about 285 mm. The physics uses one wheel size per bike (18.4 px, supermoto 16.5 px). The first three bikes are older drawings and stand taller.
 
-Bikes are numbered 0 to 7 in this order in saves, ghosts and codes. Never change the order; add at the end.
+**The quad** has a button of its own above the lean buttons: two driven wheels or four, switched while riding (keyboard: `4` or `F`). It shows both axles, a light when the front one is in (the machine has the same green light), and blinks when the machine is held up in two-wheel drive. The game starts with two and then keeps the choice. The quad comes in black only and does not have to suit every level: [BIKES.md](BIKES.md#the-quad).
+
+Bikes are numbered 0 to 8 in this order in saves, ghosts and codes. Never change the order; add at the end.
 
 Engine sounds, all made by our code. A bike picks one by name.
 
@@ -39,12 +42,13 @@ Engine sounds, all made by our code. A bike picks one by name.
 | `scrambler` (غزال) | 1350 / 8200 | 5 | Deeper, softer |
 | `scooter` (ليل) | 1500 / 8500 | belt drive | Quiet; rpm stays high on the gas |
 | `supermoto690` (شرار) | 1500 / 9000 | 6 | Deep and hard, more pops |
+| `utility675` (فهد) | 1300 / 6900 | 3, automatic | Slow, deep, muffled |
 
 Beside the engine the ride itself is heard: tyres on ten grounds, skids and wheelspin, suspension, brakes, wind, and one sound for each landing, by the ground and the real force. In the air the tyres are silent. The engine and the coin stay on top, and a pause silences everything at once. See [SOUNDS.md](SOUNDS.md).
 
 50 px is one metre. All bikes are open from the start.
 
-Paints, bought per bike: ناري 150, بحري 150, ليموني 250, بنفسجي 350, ليلي 500, دهبي 800 coins.
+Paints, bought per bike (not for the quad): ناري 150, بحري 150, ليموني 250, بنفسجي 350, ليلي 500, دهبي 800 coins.
 
 ## Levels
 
@@ -87,27 +91,29 @@ Seven levels have something chasing the rider, and some are dark or rainy. The f
 Twelve trails that climb all the way, in the tab طرقات. All are open from the start. They have nothing to do with the mode جبل الوحش above.
 
 - **The ground decides which bike gets up**, through grip, power and weight. There is no lock: a pale bike may be tried. Each trail has one or more places that stop the others (last column).
-- **Before the start** the card shows all eight bikes: those that get up are bright with a green flag, the others pale. One tap changes the bike.
+- **Before the start** the card shows all nine vehicles: those that get up are bright with a green flag, the others pale. One tap changes the bike.
 - **After three failed tries at one flag** on a bike that cannot get up, up to three that can are offered as pictures. A tap goes on from that flag, with nothing lost. The record then belongs to the bike that reached the top.
 - The bar shows the metres climbed, next to the progress.
 - Kept per trail: best time, the bike it was done on, its ghost. Coins once, the first time at the top. A finished trail can be sent as a challenge.
 
 Seconds of the test rider in the Java game, average of five rides, falls included; – means no finish in five rides.
 
-| # | Trail | Up | سهم | غزال | ليل | جمر | ديب | رعد | قرش | شرار | What stops the others |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | درب الزعتر | 91 m | 40 | 40 | 44 | 40 | 40 | 41 | 41 | 40 | — |
-| 2 | طلعة الأرز | 113 m | 53 | 55 | 60 | 52 | 52 | 53 | 51 | 52 | — |
-| 3 | ضهر الجمل | 125 m | 50 | 51 | 57 | 49 | 50 | 50 | 49 | 51 | — |
-| 4 | الزحليطة | 117 m | 60 | 71 | 81 | 62 | 59 | 62 | 59 | – | Wet mud, 21 degrees |
-| 5 | درج الجن | 173 m | 61 | 67 | – | 60 | 61 | 64 | 63 | 69 | A split across a slab, 224 px at 35 degrees |
-| 6 | خرم الإبرة | 185 m | 76 | 88 | – | 73 | 75 | 78 | 74 | – | Sand, 29 degrees; a split across a slab |
-| 7 | حفّة الغيم | 188 m | 71 | 119 | – | 68 | 67 | 69 | 67 | – | Mud, 22 degrees; a split across a climb |
-| 8 | رمل السما | 180 m | 81 | – | – | 78 | 78 | 85 | 76 | – | Sand, 33 degrees |
-| 9 | البحص الهربان | 205 m | 86 | – | – | 82 | 79 | 89 | 76 | – | Loose stones, 39 degrees |
-| 10 | شير النسر | 227 m | – | – | – | 95 | 110 | 130 | 137 | – | A split across loose stones, 336 px |
-| 11 | نَفَس واحد | 248 m | – | – | – | 82 | 68 | 81 | – | 77 | A long hard climb with a split of 434 and one of 462 px |
-| 12 | سقف الدني | 260 m | – | – | – | 153 | 178 | 166 | – | – | Mud and loose stones; a split of 462 px after a long climb |
+| # | Trail | Up | سهم | غزال | ليل | جمر | ديب | رعد | قرش | شرار | فهد | What stops the others |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | درب الزعتر | 91 m | 40 | 40 | 44 | 40 | 40 | 41 | 41 | 40 | QT1 | — |
+| 2 | طلعة الأرز | 113 m | 53 | 55 | 60 | 52 | 52 | 53 | 51 | 52 | QT2 | — |
+| 3 | ضهر الجمل | 125 m | 50 | 51 | 57 | 49 | 50 | 50 | 49 | 51 | QT3 | — |
+| 4 | الزحليطة | 117 m | 60 | 71 | 81 | 62 | 59 | 62 | 59 | – | QT4 | Wet mud, 21 degrees |
+| 5 | درج الجن | 173 m | 61 | 67 | – | 60 | 61 | 64 | 63 | 69 | – | A split across a slab, 224 px at 35 degrees |
+| 6 | خرم الإبرة | 185 m | 76 | 88 | – | 73 | 75 | 78 | 74 | – | – | Sand, 29 degrees; a split across a slab |
+| 7 | حفّة الغيم | 188 m | 71 | 119 | – | 68 | 67 | 69 | 67 | – | – | Mud, 22 degrees; a split across a climb |
+| 8 | رمل السما | 180 m | 81 | – | – | 78 | 78 | 85 | 76 | – | QT8 | Sand, 33 degrees |
+| 9 | البحص الهربان | 205 m | 86 | – | – | 82 | 79 | 89 | 76 | – | QT9 | Loose stones, 39 degrees |
+| 10 | شير النسر | 227 m | – | – | – | 95 | 110 | 130 | 137 | – | – | A split across loose stones, 336 px |
+| 11 | نَفَس واحد | 248 m | – | – | – | 82 | 68 | 81 | – | 77 | – | A long hard climb with a split of 434 and one of 462 px |
+| 12 | سقف الدني | 260 m | – | – | – | 153 | 178 | 166 | – | – | – | Mud and loose stones; a split of 462 px after a long climb |
+
+فهد rides with its button, as a player would. With two driven wheels alone it does not get up trail 9; the splits stop it either way.
 
 The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. The table also stayed the same with 1.5% more or less grip, and with 2% more or less power, on all bikes (tried by hand with the physics of issue #23, not in CI). The thinnest place is ديب on trail 12: with 2% less power it got up in two of three tries in the browser, in all in Java. With 3% the table begins to change: with less grip غزال no longer gets up trail 6.
 

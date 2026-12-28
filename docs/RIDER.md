@@ -42,6 +42,8 @@ Telemetry shows each: `h_lean`, `h_balance`, `h_air` in joules, `spin_help` as t
 
 Without help, the gas in the air still lifts the nose and the brake drops it, because a wheel that speeds up or stops turns the bike the other way. The brake does more: two wheels stop.
 
+The quad's rider sits on a wide seat with his feet on boards: he moves 9 px instead of 13, and his 50 kg are 13% of everything. Its helmet circle has a place of its own (`head`), because he sits lower.
+
 ## Before and after
 
 Browser, the same buttons on the same roads, range over the eight bikes. Everything: `node tests/rider.mjs --print`.
