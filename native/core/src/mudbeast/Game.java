@@ -37,7 +37,7 @@ public final class Game implements Engine.Api {
 
   // ================= platform side
   /** A new drawing surface: at the start, and again if the phone took the graphics away. */
-  public void surface(G g) { this.g = ui.g = g; View.lost(); bikes = new Bikes(g); for (int i = 0; i < Bikes.COUNT; i++) if (paint(i) > 0) bikes.repaint(i, paint(i)); mini = new G.Img[Bikes.COUNT]; view = new View(g, bikes, e); drawn = false; shot = null; if (e.lvl != null) { view.reset(); } else dirtyArt = true; }
+  public void surface(G g) { this.g = ui.g = g; View.lost(); bikes = new Bikes(g); for (int i = 0; i < Bikes.COUNT; i++) if (paint(i) > 0) bikes.repaint(i, paint(i)); mini = new G.Img[Bikes.COUNT]; view = new View(g, bikes, e); drawn = false; fresh = true; shot = null; if (e.lvl != null) { view.reset(); } else dirtyArt = true; }
   private int paint(int k) { return (int) U.clamp(sv.get("paint." + k), 0, Bikes.PAINT.length - 1); }
   /** Which control each finger holds: finger id, control. */
   private final java.util.LinkedHashMap<Integer, Integer> fingers = new java.util.LinkedHashMap<Integer, Integer>(); private int menuFinger = -1;
@@ -84,7 +84,7 @@ public final class Game implements Engine.Api {
   public void trails(int i) { show("trails"); climb = i; trailTo = i; }
   private void daily() { int d = host.today(); Run r = new Run('d', Pieces.daily(d)); r.i = d; if (sv.get("day.date") == d) r.gh = ghost(sv.str("day.ghost")); play(r); }
   private int loading;
-  private final Slice slice = new Slice(); private boolean drawn;
+  private final Slice slice = new Slice(); private boolean drawn, fresh;
   /** Seconds a frame may go on making pictures before it lets the phone have its say; then the title is shown, and the next frame goes on. Without it everything is made at once. */ public void slice(double most) { slice.most = most; }
   /** The phone waits for the drawing thread, or no longer: while it does, a frame ends after the piece of a picture at hand. From any thread. */ public void hurry(boolean on) { slice.asked = on; }
   /** Nothing is being made or loaded: what is asked now happens at once. */
@@ -140,7 +140,8 @@ public final class Game implements Engine.Api {
   public void frame(G g, double w, double h, double left, double top, double right, double bottom, double dt, double dpr) {
     this.g = ui.g = g; W = w; H = h; sl = left; st = top; sr = right; sb = bottom; this.dpr = dpr; wide = h < 480 && w > h; dt = Math.min(.05, dt); double real = dt; clock += dt;
     slice.begin(); if (loading > 0) { splash(); if (--loading == 0) { begin(); if (away) pause(); } ui.endFrame(); return; }
-    if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); }
+    if (fresh) { fresh = false; if (slice.over() || slice.most < 5) { splash(); ui.endFrame(); return; } } // getting the graphics chip ready was enough for one frame
+    if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); if (slice.over()) { splash(); ui.endFrame(); return; } }
     if (!drawn) { view.bike = bike; if (!view.ready(w, h, zoom(), dpr, slice) || !bikes.ready(bike, slice)) { splash(); ui.endFrame(); return; } drawn = true; }
     if (run) dt = ride(dt, real); if (msgT > 0 && (msgT -= real) <= 0) msg = "";
     if (later != null && (wait -= real) <= 0) { Runnable r = later; later = null; r.run(); }
