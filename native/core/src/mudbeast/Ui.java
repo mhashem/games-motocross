@@ -47,6 +47,6 @@ final class Ui {
       default: for (String[] i : ICONS) if (i[0].equals(name)) { g.svg(i[1]); g.stroke(); if (name.equals("map")) { g.disc(5, 20, 2.4); g.disc(19, 4, 2.4); } } }
     g.round(false); g.restore();
   }
-  /** A small bike tilted back or forward, with an arrow. */
-  void lean(double cx, double cy, double size, boolean back) { g.save(); g.translate(cx, cy); double s = size / 48; g.scale(back ? s : -s, s); g.translate(-24, -20); g.ink(INK); g.width(3.2); g.round(true); g.save(); g.translate(24, 25); g.rotate(-.42); if (!back) g.scale(-1, 1); g.translate(-24, -25); g.begin(); g.circle(12, 29, 6); g.stroke(); g.begin(); g.circle(36, 29, 6); g.stroke(); g.svg("M12 29l8-9h11l5 9M29 20l4-6h4M20 20l4-6"); g.stroke(); g.disc(25, 9.5, 5); g.restore(); g.svg("M9 13A17 17 0 0 0 4 23M9 13l-6.5 1M9 13l1 6.3"); g.stroke(); g.round(false); g.restore(); }
+  /** A small bike, or quad, tilted back or forward, with an arrow. */
+  void lean(double cx, double cy, double size, boolean back, boolean quad) { g.save(); g.translate(cx, cy); double s = size / 48; g.scale(back ? s : -s, s); g.translate(-24, -20); g.ink(INK); g.width(3.2); g.round(true); g.save(); g.translate(24, 25); g.rotate(-.42); if (!back) g.scale(-1, 1); g.translate(-24, -25); if (quad) { g.disc(12, 30, 7.4); g.disc(36, 30, 7.4); g.svg("M8 21H15M32 20H39M14 24C17 19 20 19 23 19H31L35 23M30 19L33 13H37M21 18L24 14"); g.stroke(); } else { g.begin(); g.circle(12, 29, 6); g.stroke(); g.begin(); g.circle(36, 29, 6); g.stroke(); g.svg("M12 29l8-9h11l5 9M29 20l4-6h4M20 20l4-6"); g.stroke(); } g.disc(25, 9.5, 5); g.restore(); g.svg("M9 13A17 17 0 0 0 4 23M9 13l-6.5 1M9 13l1 6.3"); g.stroke(); g.round(false); g.restore(); }
 }

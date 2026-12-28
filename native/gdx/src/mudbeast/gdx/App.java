@@ -17,26 +17,33 @@ public final class App extends InputAdapter implements ApplicationListener, Game
   /** What libGDX has no call for. */
   public interface Platform { void share(String text); }
 
-  private final Platform platform; private volatile String message; private Preferences prefs; private Game game; private Stage stage; private volatile boolean sound, open; private double unit = 1;
+  private final Platform platform; private volatile String message; private Preferences prefs; private volatile Game game; private volatile boolean asked; private Stage stage; private volatile boolean sound, open; private double unit = 1;
   public App(Platform platform) { this.platform = platform; }
 
   /** Opens a message a friend sent. May be called from any thread, even before the game is up. */
   public void challenge(String text) { message = text; }
 
   @Override public void create() {
-    prefs = Gdx.app.getPreferences("mudbeast"); game = new Game(this);
+    prefs = Gdx.app.getPreferences("mudbeast"); Game g = new Game(this); g.slice(1); game = g; if (asked) g.hurry(true); born = System.nanoTime();
     stage = new Stage(game, new Stage.Files() { @Override public InputStream open(String name) { return Gdx.files.internal(name).read(); } });
     Gdx.input.setInputProcessor(this); Gdx.input.setCatchKey(Input.Keys.BACK, true); open = sound = true; listen(game.synth);
   }
   @Override public void render() {
-    int w = Gdx.graphics.getBackBufferWidth(), h = Gdx.graphics.getBackBufferHeight(); unit = Math.max(1, Gdx.graphics.getDensity()) * Math.max(1, w / (double) Math.max(1, Gdx.graphics.getWidth())); if (Math.min(w, h) / unit < 320) unit = Math.min(w, h) / 320.0;
-    stage.frame(w, h, unit, Gdx.graphics.getSafeInsetLeft(), Gdx.graphics.getSafeInsetTop(), Gdx.graphics.getSafeInsetRight(), Gdx.graphics.getSafeInsetBottom(), Gdx.graphics.getDeltaTime()); String m = message; if (m != null) { message = null; if (!game.open(m)) game.say("ما في كود كامل بالرسالة"); }
+    long began = System.nanoTime(); int w = Gdx.graphics.getBackBufferWidth(), h = Gdx.graphics.getBackBufferHeight(); unit = Math.max(1, Gdx.graphics.getDensity()) * Math.max(1, w / (double) Math.max(1, Gdx.graphics.getWidth())); if (Math.min(w, h) / unit < 320) unit = Math.min(w, h) / 320.0;
+    stage.frame(w, h, unit, Gdx.graphics.getSafeInsetLeft(), Gdx.graphics.getSafeInsetTop(), Gdx.graphics.getSafeInsetRight(), Gdx.graphics.getSafeInsetBottom(), Gdx.graphics.getDeltaTime()); String m = message; if (m != null && game.ready()) { message = null; if (!game.open(m)) game.say("ما في كود كامل بالرسالة"); } time(began);
   }
+  private long born, longest; private int frames, which; private boolean told;
+  /** Writes down once how long opening took, and the longest time the drawing thread was busy with one frame of it: Android closes the game if that comes near four seconds. The phone test prints it. */
+  private void time(long began) { if (told) return; long now = System.nanoTime(); frames++; if (now - began > longest) { longest = now - began; which = frames; } if (game.ready()) { told = true; Gdx.app.log("mudbeast", "open after " + (now - born) / 1000000 + " ms, longest frame " + longest / 1000000 + " ms (number " + which + " of " + frames + ")"); } }
   @Override public void resize(int w, int h) { }
   @Override public void pause() { sound = false; if (game != null) game.hidden(); }
   /** If the phone threw our pictures away meanwhile, Stage notices and draws them again. */
-  @Override public void resume() { sound = true; if (game != null) game.shown(); }
+  @Override public void resume() { sound = true; asked = false; if (game != null) game.hurry(false); if (game != null) game.shown(); }
   @Override public void dispose() { open = false; }
+  /** For Android, before it waits for the drawing thread: stop making pictures as soon as you can. */
+  public void leaving() { asked = true; Game g = game; if (g != null) g.hurry(true); }
+  /** For Android: the screen is away, and the drawing thread stands still. If that came while the game was opening, pause() was never called, and the loudspeaker would run on. */
+  public void away() { sound = false; }
 
   /** Feeds the loudspeaker from its own thread, so a slow frame is never heard. */
   private void listen(final Synth s) {

@@ -7,6 +7,8 @@ final class Art {
   private static int hue(String s, int[] pal, String order) { int k = order.indexOf(s.charAt(0)); if (k < 0) return U.c(s); int c = pal[k]; if (s.length() == 1) return c; double t = Integer.parseInt(s.substring(s.charAt(1) == '+' ? 2 : 1)) / 100.0; return 0xff000000 | tone(c >> 16 & 255, t) << 16 | tone(c >> 8 & 255, t) << 8 | tone(c & 255, t); }
   private static double d(String s) { return Double.parseDouble(s); }
   private static void ink(G g, String s, int[] pal, String order) { String[] q = s.split(" "); if (q.length < 6) { g.ink(hue(s, pal, order)); return; } int[] c = new int[q.length - 4]; for (int i = 0; i < c.length; i++) c[i] = hue(q[i + 4], pal, order); if (q[0].equals("r")) g.radial(d(q[1]), d(q[2]), d(q[3]), c, G.even(c.length)); else g.linear(d(q[0]), d(q[1]), d(q[2]), d(q[3]), c); }
+  /** Reads the outlines, so draw() finds them read. On any thread. */
+  static void read(String[] ops) { for (String op : ops) { int a = op.indexOf('|') + 1, b = op.indexOf('|', a); if (a > 0) G.parse(op.substring(a, b < 0 ? op.length() : b)); } }
   static void draw(G g, String[] ops, int[] pal, String order) {
     g.round(true);
     for (String op : ops) { String[] o = op.split("\\|"); char k = o[0].charAt(0);

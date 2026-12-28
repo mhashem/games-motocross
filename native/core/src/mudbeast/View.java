@@ -3,6 +3,9 @@ package mudbeast;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import org.jbox2d.dynamics.Body;
 
 /** Paints the ride. Reads the engine and never changes it. World units are pixels with y up, so heights are drawn negated. */
@@ -15,17 +18,42 @@ public final class View {
 
   // ================= pictures made once per world
   private static final class Art { G.Img[] trees = new G.Img[5], bushes = new G.Img[3]; G.Img dirt, trail, mud, rock, ice, sand, wave, waveD, far, near, f1, f2, dust, mist; /** Mountains only. */ G.Img alps, crag, sea, cliff, scree, grass, snow; final G.Img[] rocks = new G.Img[3];
-    void free() { for (G.Img i : trees) i.free(); for (G.Img i : bushes) i.free(); for (G.Img i : new G.Img[] {dirt, trail, mud, rock, ice, sand, wave, waveD, far, near, f1, f2, dust, mist}) i.free(); if (alps != null) { for (G.Img i : rocks) i.free(); for (G.Img i : new G.Img[] {alps, crag, sea, cliff, scree, grass, snow}) i.free(); } } }
-  /** The road or the world changed: forget the painted ground. */
-  public void reset() { for (Chunk c : chunks.values()) c.img.free(); chunks.clear(); W = Data.WORLDS[e.lvl.w]; tr = e.tr; if (artW == e.lvl.w) return; if (art != null) art.free(); artW = e.lvl.w; art = make(); }
-  private Art make() {
-    Art a = new Art(); for (int i = 0; i < 5; i++) a.trees[i] = W.tree.equals("pine") ? conifer(i + 1) : plant(W.tree, i + 1); for (int i = 0; i < 3; i++) a.bushes[i] = bush(i + 1);
-    a.dirt = soil(W.soil[0], W.soil[1], 60); a.trail = soil(W.trail[0], W.trail[1], W.snow ? 6 : 34); a.mud = soil(new int[] {38, 24, 14}, new int[] {84, 56, 34}, 10); a.rock = soil(new int[] {74, 70, 64}, new int[] {150, 144, 132}, 90); a.ice = soil(new int[] {150, 200, 226}, new int[] {236, 250, 255}, 0); a.sand = soil(new int[] {196, 146, 84}, new int[] {250, 214, 146}, 0);
-    a.wave = puff(W.wave, 1); a.waveD = puff(W.wave, .68); a.dust = puff(new int[] {190, 160, 124}, 1); a.mist = puff(new int[] {240, 248, 250}, 1);
-    a.far = ridge(800, 220, 11, .7, 92, W.far[0], W.far[1], .3); a.near = ridge(860, 220, 14, .72, 74, W.near[0], W.near[1], .18); a.f1 = forest(a.trees, 1300, 250, (int) Math.round(74 * W.dense), .22, .36, .5); a.f2 = forest(a.trees, 1500, 420, (int) Math.round(44 * W.dense), .5, .82, .16);
-    if (W.peak) { a.alps = alps(1400, 460, 15, 170, 430, W.far[0], W.far[1], W.snow ? .52 : .46, .1, 321); a.crag = alps(1300, 351, 17, 110, 300, W.near[0], W.near[1], W.snow ? .4 : 0, .04, 331); a.sea = cloudSea(1000, 260); a.cliff = cliff(W.soil[0], W.soil[1]); for (int i = 0; i < 3; i++) a.rocks[i] = boulder(i + 1);
-      a.scree = soil(ints(U.mix3(W.soil[0], new int[] {90, 86, 82}, .5)), ints(U.mix3(W.soil[1], new int[] {190, 184, 174}, .5)), 420); a.grass = soil(ints(U.mix3(W.grass[0], W.trail[0], .3)), ints(U.mix3(W.grass[1], W.trail[1], .25)), 8); a.snow = soil(new int[] {206, 220, 238}, new int[] {255, 255, 255}, 0); }
-    return a;
+    void free() { for (G.Img[] a : new G.Img[][] {trees, bushes, rocks, {dirt, trail, mud, rock, ice, sand, wave, waveD, far, near, f1, f2, dust, mist, alps, crag, sea, cliff, scree, grass, snow}}) for (G.Img i : a) if (i != null) i.free(); } }
+  /** The road or the world changed: forget the painted ground. The pictures of a new world are made by ready(), or at the latest by draw(). */
+  public void reset() { while (part > 0) make(); if (half != null) { half.img.free(); half = null; } for (Chunk c : chunks.values()) c.img.free(); chunks.clear(); W = Data.WORLDS[e.lvl.w]; tr = e.tr; if (artW == e.lvl.w) return; if (art != null) art.free(); artW = e.lvl.w; art = new Art(); step = 0; sums = new ArrayList<FutureTask<int[]>>(); }
+
+  // Making the pictures takes seconds on a slow phone, and Android closes a game whose drawing thread does not answer within four. So it is cut into short pieces, and between two of them the phone may pause, turn or leave the game
+  /** The next piece, the next part of a picture made in several, and how many pieces there are. */ private int step, part; private static final int PLAIN = 20, HIGH = 30; private Chunk half; private int halfI;
+  /** The dots of pictures that are only sums. A second thread works ahead on them while the drawing thread draws. */ private ArrayList<FutureTask<int[]>> sums = new ArrayList<FutureTask<int[]>>();
+  private boolean made() { return step >= (W.peak ? HIGH : PLAIN); }
+  /** Makes what draw() needs for these numbers, until the slice of time is over; at least one piece. True when nothing is missing. */
+  public boolean ready(double w, double h, double Z, double dpr, Slice time) {
+    if (step == 0 && part == 0) { ahead(); final int first = bike; if (time.most < 5) { final ArrayList<FutureTask<int[]>> all = new ArrayList<FutureTask<int[]>>(sums); Thread t = new Thread("pictures") { @Override public void run() { for (FutureTask<int[]> f : all) f.run(); bikes.read(first); } }; t.setDaemon(true); t.start(); } }
+    while (!made()) { make(); if (time.over()) return false; }
+    double z = Z * e.camZ, q = sharp(z, dpr), x0 = e.camX - w * .34 / z - 30, x1 = e.camX + (w - w * .34) / z + 30; for (int i = (int) Math.floor(x0 / CW); i <= x1 / CW; i++) while (!chunks.containsKey(i)) { slice(i, q); if (time.over()) return false; }
+    return true;
+  }
+  /** What to compute, in the order make() asks for it. */
+  private void ahead() {
+    final World w = W; soilAhead(w.soil[0], w.soil[1]); soilAhead(w.trail[0], w.trail[1]); soilAhead(new int[] {38, 24, 14}, new int[] {84, 56, 34}); soilAhead(new int[] {74, 70, 64}, new int[] {150, 144, 132}); soilAhead(new int[] {150, 200, 226}, new int[] {236, 250, 255}); soilAhead(new int[] {196, 146, 84}, new int[] {250, 214, 146});
+    sums.add(new FutureTask<int[]>(new Callable<int[]>() { @Override public int[] call() { return ridge(w, 800, 220, 11, .7, 92, w.far[0], w.far[1], .3); } })); sums.add(new FutureTask<int[]>(new Callable<int[]>() { @Override public int[] call() { return ridge(w, 860, 220, 14, .72, 74, w.near[0], w.near[1], .18); } }));
+    if (w.peak) { soilAhead(ints(U.mix3(w.soil[0], new int[] {90, 86, 82}, .5)), ints(U.mix3(w.soil[1], new int[] {190, 184, 174}, .5))); soilAhead(ints(U.mix3(w.grass[0], w.trail[0], .3)), ints(U.mix3(w.grass[1], w.trail[1], .25))); soilAhead(new int[] {206, 220, 238}, new int[] {255, 255, 255}); }
+  }
+  private void soilAhead(final int[] dark, final int[] light) { sums.add(new FutureTask<int[]>(new Callable<int[]>() { @Override public int[] call() { return soil(dark, light); } })); }
+  /** The next of them: computed here if the other thread has not begun it, else waited for. */
+  private int[] sum() { if (sums.isEmpty()) ahead(); FutureTask<int[]> f = sums.remove(0); f.run(); try { return f.get(); } catch (InterruptedException x) { throw new IllegalStateException(x); } catch (ExecutionException x) { throw new IllegalStateException(x); } }
+  /** One piece. */
+  private void make() {
+    Art a = art; boolean more = false; int i = step;
+    if (i < 5) a.trees[i] = W.tree.equals("pine") ? conifer(i + 1) : plant(W.tree, i + 1); else if (i < 8) a.bushes[i - 5] = bush(i - 4); else if (i > 26) a.rocks[i - 27] = boulder(i - 26); else switch (i) {
+      case 8: a.dirt = soil(60); break; case 9: a.trail = soil(W.snow ? 6 : 34); break; case 10: a.mud = soil(10); break; case 11: a.rock = soil(90); break; case 12: a.ice = soil(0); break; case 13: a.sand = soil(0); break;
+      case 14: a.wave = puff(W.wave, 1); a.waveD = puff(W.wave, .68); break; case 15: a.dust = puff(new int[] {190, 160, 124}, 1); a.mist = puff(new int[] {240, 248, 250}, 1); break;
+      case 16: a.far = ridge(800, 220); break; case 17: a.near = ridge(860, 220); break;
+      case 18: if (part == 0) a.f1 = top.make(1300, 250); more = forest(a.f1, a.trees, (int) Math.round(74 * W.dense), .22, .36, .5); break; case 19: if (part == 0) a.f2 = top.make(1500, 420); more = forest(a.f2, a.trees, (int) Math.round(44 * W.dense), .5, .82, .16); break;
+      // mountains only
+      case 20: if (part == 0) a.alps = top.make(1400, 460); more = alps(a.alps, 15, 170, 430, W.far[0], W.far[1], W.snow ? .52 : .46, .1, 321); break; case 21: if (part == 0) a.crag = top.make(1300, 351); more = alps(a.crag, 17, 110, 300, W.near[0], W.near[1], W.snow ? .4 : 0, .04, 331); break;
+      case 22: a.sea = cloudSea(1000, 260); break; case 23: a.cliff = cliff(W.soil[0], W.soil[1]); break; case 24: a.scree = soil(420); break; case 25: a.grass = soil(8); break; default: a.snow = soil(0); }
+    if (more) part++; else { part = 0; step++; }
   }
   // ---- mountains: the same pictures as in web/engine.js
   private static int[] ints(double[] c) { return new int[] {(int) c[0], (int) c[1], (int) c[2]}; }
@@ -47,11 +75,11 @@ public final class View {
     for (int i = 1; i < m; i += 2) poly(g, blend(light, new int[] {206, 222, 246}, .9), pts(M[i], new double[] {U.mix(M[i + 1][0], Q[i + 1][0], .55), M[i + 1][1]}, M[i + 1]));
   }
   private static void edge(java.util.List<double[]> to, double[][] A, double[][] B, int m, double H, int id) { for (int n = 1; n <= 6; n++) to.add(new double[] {U.mix(A[m][0], B[m][0], n / 7.0), A[m][1] + (n % 2 == 1 ? 1 : -.7) * H * (.05 + jag(id, n + A[m][0]) * .07)}); }
-  /** A range of summits, tall ones behind; haze at the foot. */
-  private G.Img alps(int w, int h, int n, double low, double tall, int[] light, int[] dark, double snow, double haze, int id) {
-    G.Img c = top.make(w, h); G g = c.pen(); g.layer(0, 0, w, h, 1, 1);
-    for (int i = 0; i < n; i++) { double t = i / (n - 1.0), x = (i * .618 + U.hash(i, id) * .12) % 1 * w, H = U.mix(tall, low, t) * (.86 + U.hash(i, id + 1) * .24), a = H * (.62 + U.hash(i, id + 2) * .5), b = H * (.62 + U.hash(i, id + 3) * .5), f = .34 * (1 - t); for (int o = -w; o <= w; o += w) if (x + o > -b && x + o < w + a) summit(g, x + o, h - H, H, a, b, blend(dark, W.fog, f), blend(light, W.fog, f), snow * (.6 + .4 * H / tall), i + id); }
-    g.mode(G.ATOP); g.linear(0, h - tall, 0, h, new int[] {U.rgb(W.fog, haze), U.rgb(W.fog, haze + .1), U.rgb(W.fog, 1)}, new float[] {0, .45f, 1}); g.rect(0, 0, w, h); g.mode(G.OVER); g.endLayer(); c.done(); return c;
+  /** A range of summits, tall ones behind; haze at the foot. Four summits at a time; true if there are more. */
+  private boolean alps(G.Img c, int n, double low, double tall, int[] light, int[] dark, double snow, double haze, int id) {
+    int w = c.w, h = c.h, to = Math.min(n, part * 4 + 4); G g = c.pen(); if (part == 0) g.layer(0, 0, w, h, 1, 1);
+    for (int i = part * 4; i < to; i++) { double t = i / (n - 1.0), x = (i * .618 + U.hash(i, id) * .12) % 1 * w, H = U.mix(tall, low, t) * (.86 + U.hash(i, id + 1) * .24), a = H * (.62 + U.hash(i, id + 2) * .5), b = H * (.62 + U.hash(i, id + 3) * .5), f = .34 * (1 - t); for (int o = -w; o <= w; o += w) if (x + o > -b && x + o < w + a) summit(g, x + o, h - H, H, a, b, blend(dark, W.fog, f), blend(light, W.fog, f), snow * (.6 + .4 * H / tall), i + id); }
+    if (to < n) return true; g.mode(G.ATOP); g.linear(0, h - tall, 0, h, new int[] {U.rgb(W.fog, haze), U.rgb(W.fog, haze + .1), U.rgb(W.fog, 1)}, new float[] {0, .45f, 1}); g.rect(0, 0, w, h); g.mode(G.OVER); g.endLayer(); c.done(); return false;
   }
   /** The top of a sea of clouds. */
   private G.Img cloudSea(int w, int h) {
@@ -80,16 +108,18 @@ public final class View {
     double sea = U.clamp((A - .16) / .2, 0, 1), ys = h * (.5 + (A - .45) * .46); if (sea > 0) { g.alpha(sea * .92); for (int n = 0; n < 2; n++) { double k = n == 0 ? 1.1 : 1.5, W1 = 1000 * s * k, y = ys + n * 70 * s, x = -((e.camX * (n == 0 ? .045 : .09) + T * 5) % W1); for (; x < w; x += W1) g.image(art.sea, x, y, W1 + 1, 260 * s * k); } below(g, ys + 458 * s, w, h, haze); g.alpha(1); }
   }
   private static void below(G g, double y, double w, double h, int c) { if (y < h) { g.ink(c); g.rect(0, y, w, h - y); } }
-  private G.Img soil(int[] dark, int[] light, int stones) {
-    int n = 256; G.Img c = top.make(n, n); int[] d = new int[n * n]; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { double v = U.clamp(U.fb(x / 32.0, y / 32.0, 8, 4) * 1.5 - .3 + (U.hash(x + y * n, 0) - .5) * .28, 0, 1); d[y * n + x] = U.rgb(U.mix3(dark, light, v)); } c.pixels(d); G g = c.pen();
+  private static int[] soil(int[] dark, int[] light) { int n = 256; int[] d = new int[n * n]; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { double v = U.clamp(U.fb(x / 32.0, y / 32.0, 8, 4) * 1.5 - .3 + (U.hash(x + y * n, 0) - .5) * .28, 0, 1); d[y * n + x] = U.rgb(U.mix3(dark, light, v)); } return d; }
+  private G.Img soil(int stones) {
+    int n = 256; G.Img c = top.make(n, n); c.pixels(sum()); G g = c.pen();
     for (int i = 0; i < stones; i++) { double x = 10 + U.hash(i, 1) * 236, y = 10 + U.hash(i, 2) * 236, r = 1.5 + Math.pow(U.hash(i, 3), 3) * 8, s = 90 + U.hash(i, 4) * 70; g.ink("rgba(20,12,6,.5)"); g.begin(); g.ellipse(x + 1, y + 1.6, r * 1.15, r * .85, 0); g.fill(); g.linear(x, y - r, x, y + r, U.rgb(s + 40, s + 32, s + 20), U.rgb(s * .55, s * .5, s * .42)); g.begin(); g.ellipse(x, y, r, r * .72, U.hash(i, 5) * 3); g.fill(); }
     c.done(); return c;
   }
-  private G.Img ridge(int w, int h, int p, double base, double amp, int[] light, int[] dark, double f0) {
+  private static int[] ridge(World W, int w, int h, int p, double base, double amp, int[] light, int[] dark, double f0) {
     int[] d = new int[w * h]; double[] t = new double[w + 1]; for (int x = 0; x <= w; x++) { double n = U.fb(x / (double) w * p, 3.3, p, 4), r = 1 - Math.abs(2 * n - 1); t[x] = h * base - amp * (r * .75 + n * .4); }
     for (int x = 0; x < w; x++) { double sl = t[(x + 2) % w] - t[(x - 2 + w) % w]; for (int y = Math.max(0, (int) Math.floor(t[x])); y < h; y++) { double q = (y - t[x]) / (h - t[x]), u = U.fb(x / (double) w * p * 4 + q * .8, y / (double) h * 9, p * 4, 3), l = U.clamp(.42 + sl * .07 + (u - .5) * 2.1, 0, 1), f = U.clamp(f0 + (1 - f0) * Math.pow(Math.max(0, q), 1.3), 0, 1); double[] c = U.mix3(dark, light, l); d[y * w + x] = U.rgb(U.mix(c[0], W.fog[0], f), U.mix(c[1], W.fog[1], f), U.mix(c[2], W.fog[2], f), U.clamp(y - t[x], 0, 1)); } }
-    G.Img c = top.make(w, h); c.pixels(d); c.done(); return c;
+    return d;
   }
+  private G.Img ridge(int w, int h) { G.Img c = top.make(w, h); c.pixels(sum()); c.done(); return c; }
   /** Repeatable random numbers for one drawing. */
   private static final class Seq { int i; final int k; Seq(int i, int k) { this.i = i; this.k = k; } double n() { return U.hash(i++, k); } }
   private int leaf(double t) { return U.rgb(U.mix3(W.leaf[0], W.leaf[1], U.clamp(t, 0, 1))); }
@@ -105,10 +135,11 @@ public final class View {
     else for (int n = 0; n < 420; n++) { double a = R.n() * Math.PI, r = Math.sqrt(R.n()), x = w / 2 + Math.cos(a) * r * 56, y = h - 4 - Math.sin(a) * r * 68, l = (1 - y / h) * .8 + x / w * .35 - .2 + (R.n() - .5) * .5; g.ink(leaf(l)); double rx = 2 + R.n() * 4, ry = 1.4 + R.n() * 1.6; g.begin(); g.ellipse(x, y, rx, ry, R.n() * 3); g.fill(); }
     c.done(); return c;
   }
-  private G.Img forest(G.Img[] trees, int w, int h, int n, double s0, double s1, double fog) {
-    G.Img c = top.make(w, h); G g = c.pen(); g.layer(0, 0, w, h, 1, 1); g.ink(W.under); g.begin(); g.move(0, h); for (int x = 0; x <= w; x += 8) g.line(x, h * .74 - 26 * Math.sin(x / (double) w * TAU * 2) - 12 * Math.sin(x / (double) w * TAU * 5)); g.line(w, h); g.fill();
-    for (int i = 0; i < n; i++) { double x = (i + U.hash(i, 21) * .9) / n * w, s = U.mix(s0, s1, U.hash(i, 22)), y = h * .8 - 26 * Math.sin(x / w * TAU * 2) + 16 * U.hash(i, 23); G.Img t = trees[i % 5]; for (int o = -w; o <= w; o += w) g.image(t, x + o - t.w * s / 2, y - t.h * s, t.w * s, t.h * s); }
-    g.mode(G.ATOP); g.linear(0, 0, 0, h, U.rgb(W.fog, fog), U.rgb(W.fog, Math.min(1, fog + .3))); g.rect(0, 0, w, h); g.mode(G.OVER); g.endLayer(); c.done(); return c;
+  /** Ten trees at a time; true if there are more. */
+  private boolean forest(G.Img c, G.Img[] trees, int n, double s0, double s1, double fog) {
+    int w = c.w, h = c.h, to = Math.min(n, part * 10 + 10); G g = c.pen(); if (part == 0) { g.layer(0, 0, w, h, 1, 1); g.ink(W.under); g.begin(); g.move(0, h); for (int x = 0; x <= w; x += 8) g.line(x, h * .74 - 26 * Math.sin(x / (double) w * TAU * 2) - 12 * Math.sin(x / (double) w * TAU * 5)); g.line(w, h); g.fill(); }
+    for (int i = part * 10; i < to; i++) { double x = (i + U.hash(i, 21) * .9) / n * w, s = U.mix(s0, s1, U.hash(i, 22)), y = h * .8 - 26 * Math.sin(x / w * TAU * 2) + 16 * U.hash(i, 23); G.Img t = trees[i % 5]; for (int o = -w; o <= w; o += w) g.image(t, x + o - t.w * s / 2, y - t.h * s, t.w * s, t.h * s); }
+    if (to < n) return true; g.mode(G.ATOP); g.linear(0, 0, 0, h, U.rgb(W.fog, fog), U.rgb(W.fog, Math.min(1, fog + .3))); g.rect(0, 0, w, h); g.mode(G.OVER); g.endLayer(); c.done(); return false;
   }
   private G.Img puff(int[] col, double k) { G.Img c = top.make(64, 64); G g = c.pen(); for (int i = 0; i < 9; i++) { g.radial(32 + (U.hash(i, 31) - .5) * 26, 32 + (U.hash(i, 32) - .5) * 26, 18, new int[] {U.rgb(col[0] * k, col[1] * k, col[2] * k, .32), U.rgb(col[0] * k, col[1] * k, col[2] * k, 0)}, G.even(2)); g.rect(0, 0, 64, 64); } c.done(); return c; }
   /** Plants for each world, 190 x 350 with the foot at the bottom centre. */
@@ -130,7 +161,7 @@ public final class View {
   private void branch(G g, Seq R, double x, double y, double a, double l, double t) { double X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; g.ink(leaf(.15 + R.n() * .5)); g.width(t); seg(g, x, y, X, Y); if (t > 1.6) for (int n = 0; n < (t > 9 ? 3 : 2); n++) { double q = a + (R.n() - .5) * 1.5; branch(g, R, X, Y, q, l * (.62 + R.n() * .2), t * .62); } }
 
   // ================= the ground, in painted slices
-  private static final class Chunk { G.Img img; double x, y, w, h; }
+  private static final class Chunk { G.Img img; double x, y, w, h, hi, lo; }
   private final LinkedHashMap<Integer, Chunk> chunks = new LinkedHashMap<Integer, Chunk>();
   private double hAt(double x) { return tr.hAt(x); }
   private void edge(G g, double a, double b, double off, double s) { for (double x = a; x <= b; x += s) g.line(x, -hAt(x) - off); }
@@ -140,26 +171,36 @@ public final class View {
   private ArrayList<double[]> solid(double a, double b) { ArrayList<double[]> o = new ArrayList<double[]>(); if (W.peak) for (Track.Pit p : tr.pits) { if (p.b <= a || p.a >= b) continue; if (p.a + 5 > a) o.add(new double[] {a, p.a + 5}); a = p.b - 3; } if (a < b) o.add(new double[] {a, b}); return o; }
   private G.Img face(String t) { switch (t) { case "rock": return art.rock; case "ice": return art.ice; case "sand": return art.sand; case "scree": return art.scree; case "grass": return art.grass; case "snow": return art.snow; default: return art.mud; } }
   private void tuft(G g, double x, double y, int n, double s, double lit, int k) { for (int j = 0; j < n; j++) { double r = U.hash(x * 3.1 + j, k), l = (5 + U.hash(x + j, k + 1) * 15) * s, X = x + (U.hash(j, x) - .5) * 9; g.ink(U.rgb(U.mix3(W.grass[0], W.grass[1], r * lit))); g.width(.9 + U.hash(x + j, k + 2) * 1.1); g.begin(); g.move(X, y); g.quad(X + (r - .5) * 4, y - l * .6, X + (r - .5) * 13, y - l); g.stroke(); } }
-  private Chunk chunk(int i, double q) {
-    Chunk k = chunks.get(i); if (k != null) return k; double x0 = i * CW - 2, x1 = x0 + CW + 4, hi = -1e9, lo = 1e9; for (double x = x0 - 20; x <= x1 + 20; x += 7) { double y = hAt(x); hi = Math.max(hi, y); lo = Math.min(lo, y); } hi += 56; lo -= 330;
-    k = new Chunk(); k.x = x0; k.y = -hi; k.w = x1 - x0; k.h = hi - lo; k.img = top.make((int) Math.ceil(k.w * q), (int) Math.ceil(k.h * Math.min(q, 2040 / k.h))); G g = k.img.pen(); g.scale(k.img.w / k.w, k.img.h / k.h); g.translate(-x0, hi); g.round(false); for (double[] s : solid(x0 - 24, x1 + 24)) paint(g, s[0], s[1], hi, lo);
-    k.img.done(); chunks.put(i, k); if (chunks.size() > 14) { Map.Entry<Integer, Chunk> old = chunks.entrySet().iterator().next(); old.getValue().img.free(); chunks.remove(old.getKey()); } return k;
+  private static double sharp(double z, double dpr) { double q = Math.min(2.2, Math.max(1.1, z * dpr * .8)); return q > 1.7 ? 2 : q > 1.3 ? 1.6 : 1.1; }
+  private Chunk chunk(int i, double q) { while (!chunks.containsKey(i)) slice(i, q); return chunks.get(i); }
+  /** The next piece of a slice of ground. */
+  private void slice(int i, double q) {
+    if (half != null && halfI != i) while (half != null) slice(halfI, q);
+    double x0 = i * CW - 2, x1 = x0 + CW + 4; Chunk k = half; if (k == null) { double hi = -1e9, lo = 1e9; for (double x = x0 - 20; x <= x1 + 20; x += 7) { double y = hAt(x); hi = Math.max(hi, y); lo = Math.min(lo, y); } hi += 56; lo -= 330; halfI = i; halfPart = 0;
+      k = half = new Chunk(); k.x = x0; k.hi = hi; k.lo = lo; k.y = -hi; k.w = x1 - x0; k.h = hi - lo; k.img = top.make((int) Math.ceil(k.w * q), (int) Math.ceil(k.h * Math.min(q, 2040 / k.h))); G g = k.img.pen(); g.scale(k.img.w / k.w, k.img.h / k.h); g.translate(-x0, hi); g.round(false); }
+    ArrayList<double[]> all = solid(x0 - 24, x1 + 24); if (halfPart < all.size() * PAINTS) { double[] s = all.get(halfPart / PAINTS); paint(k.img.pen(), s[0], s[1], k.hi, k.lo, halfPart % PAINTS); halfPart++; if (halfPart < all.size() * PAINTS) return; }
+    half = null; k.img.done(); chunks.put(i, k); if (chunks.size() > 14) { Map.Entry<Integer, Chunk> old = chunks.entrySet().iterator().next(); old.getValue().img.free(); chunks.remove(old.getKey()); }
   }
-  private void paint(G g, double a, double b, double hi, double lo) {
-    for (double x = Math.ceil(a / 5) * 5; x < b; x += 5) if (U.hash(x, 71) < clear(x) * .9) tuft(g, x, -hAt(x) - 10, 4, 1, .95, 72);
+  private int halfPart; private static final int PAINTS = 5;
+  /** The earth from a to b. Five parts, one after the other. */
+  private void paint(G g, double a, double b, double hi, double lo, int part) { switch (part) {
+    case 0: for (double x = Math.ceil(a / 5) * 5; x < b; x += 5) if (U.hash(x, 71) < clear(x) * .9) tuft(g, x, -hAt(x) - 10, 4, 1, .95, 72);
     band(g, a, b, 12, -7); g.pattern(art.trail, .6); g.fill(); band(g, a, b, 12, 5); g.ink("rgba(255,232,190,.16)"); g.fill();
-    for (Track.Zone z : tr.zones) { double u = Math.max(a, z.a), w = Math.min(b, z.b); if (u >= w) continue; band(g, u, w, 12, -7); g.pattern(face(z.t), .6); g.fill(); }
+    for (Track.Zone z : tr.zones) { double u = Math.max(a, z.a), w = Math.min(b, z.b); if (u >= w) continue; band(g, u, w, 12, -7); g.pattern(face(z.t), .6); g.fill(); } break;
     // cut face of the earth
-    g.save(); g.begin(); edge(g, a, b, -6, 6); g.line(b, -lo); g.line(a, -lo); g.close(); g.clip(); g.pattern(W.peak ? art.cliff : art.dirt, 1); g.rect(a, -hi, b - a, hi - lo);
+    case 1: g.save(); g.begin(); edge(g, a, b, -6, 6); g.line(b, -lo); g.line(a, -lo); g.close(); g.clip(); g.pattern(W.peak ? art.cliff : art.dirt, 1); g.rect(a, -hi, b - a, hi - lo);
     if (!W.peak) for (int j = 0; j < 9; j++) { g.begin(); for (double x = a; x <= b; x += 10) g.line(x, -hAt(x) + 34 + j * 30 + 12 * Math.sin(x * .011 + j * 2) + 5 * Math.sin(x * .05 + j)); g.ink(j % 2 == 1 ? "rgba(28,16,8,.28)" : "rgba(224,178,124,.14)"); g.width(5 + U.hash(j, 81) * 9); g.stroke(); }
-    if (!W.peak) for (double n = Math.floor(a / 26); n < b / 26; n++) { double x = n * 26 + U.hash(n, 82) * 20, y = -hAt(x) + 26 + Math.pow(U.hash(n, 83), 1.6) * 190, r = 3 + Math.pow(U.hash(n, 84), 2) * 15, s = 82 + U.hash(n, 85) * 60; g.ink("rgba(16,8,4,.45)"); g.begin(); g.ellipse(x + 1, y + 2, r * 1.32, r * .92, 0); g.fill(); g.linear(x, y - r, x, y + r, U.rgb(s + 52, s + 42, s + 28), U.rgb(s * .4, s * .35, s * .28)); g.begin(); for (int j = 0; j < 9; j++) { double t = j / 9.0 * TAU, m = r * (.82 + U.hash(n * 9 + j, 86) * .3); g.line(x + Math.cos(t) * m * 1.25, y + Math.sin(t) * m * .85); } g.close(); g.fill(); }
-    g.begin(); edge(g, a, b, -6, 6); g.ink("rgba(18,9,4,.5)"); g.width(16); g.stroke();
+      break;
+    case 2: if (!W.peak) for (double n = Math.floor(a / 26); n < b / 26; n++) { double x = n * 26 + U.hash(n, 82) * 20, y = -hAt(x) + 26 + Math.pow(U.hash(n, 83), 1.6) * 190, r = 3 + Math.pow(U.hash(n, 84), 2) * 15, s = 82 + U.hash(n, 85) * 60; g.ink("rgba(16,8,4,.45)"); g.begin(); g.ellipse(x + 1, y + 2, r * 1.32, r * .92, 0); g.fill(); g.linear(x, y - r, x, y + r, U.rgb(s + 52, s + 42, s + 28), U.rgb(s * .4, s * .35, s * .28)); g.begin(); for (int j = 0; j < 9; j++) { double t = j / 9.0 * TAU, m = r * (.82 + U.hash(n * 9 + j, 86) * .3); g.line(x + Math.cos(t) * m * 1.25, y + Math.sin(t) * m * .85); } g.close(); g.fill(); }
+      break;
+    case 3: g.begin(); edge(g, a, b, -6, 6); g.ink("rgba(18,9,4,.5)"); g.width(16); g.stroke();
     for (double x = Math.ceil(a / 6) * 6; x < b; x += 6) { double l = U.clamp(-tr.slope(x) * 1.4, -.5, .5), y = -hAt(x), o = Math.abs(l) * (l > 0 ? .3 : .4); int c = l > 0 ? 0xffd696 : 0; g.linear(0, y, 0, y + 80, U.alpha(c, o), U.alpha(c, 0)); g.rect(x, y + 6, 6, 80); }
-    for (int j = 0; j < 15; j++) { if (W.peak) g.ink(U.alpha(W.deep, .08)); else g.ink("rgba(20,11,6,.17)"); g.begin(); edge(g, a, b, -(56 + j * 17), 6); g.line(b, -lo); g.line(a, -lo); g.close(); g.fill(); } g.restore();
+      break;
+    default: for (int j = 0; j < 15; j++) { if (W.peak) g.ink(U.alpha(W.deep, .08)); else g.ink("rgba(20,11,6,.17)"); g.begin(); edge(g, a, b, -(56 + j * 17), 6); g.line(b, -lo); g.line(a, -lo); g.close(); g.fill(); } g.restore();
     // snow left lying on bare ground, high up
     if (W.peak) { g.ink("#f4f9ff"); for (double x = Math.ceil(a / 7) * 7; x < b - 7; x += 7) { Track.Zone z = tr.zoneAt(x); if (z != null && !z.t.equals("rock") && !z.t.equals("scree") || e.alt(hAt(x)) + (U.hash(Math.floor(x / 90), 271) - .5) * .4 < .76) continue; double X = x + 7.6; g.begin(); g.move(x, -hAt(x) - 13); g.line(X, -hAt(X) - 13); g.line(X, drift(X)); g.line(x, drift(x)); g.close(); g.fill(); } }
     g.begin(); edge(g, a, b, -5, 6); g.ink("rgba(255,226,178,.32)"); g.width(1.6); g.stroke(); for (double x = Math.ceil(a / 7) * 7; x < b; x += 7) if (U.hash(x, 91) < clear(x) * .5) tuft(g, x, -hAt(x) + 9, 4, .62, .8, 92);
-  }
+  } }
 
   private double drift(double x) { return -hAt(x) - 3 + 3 * Math.sin(x * .05) + 3 * Math.sin(x * .131); }
 
@@ -183,7 +224,7 @@ public final class View {
 
   /** Zoom: screen units per world pixel before the camera's own zoom. dpr: dots per screen unit. */
   public void draw(G g, double w, double h, double Z, double dpr) {
-    T = e.T; double z = Z * e.camZ, X0 = w * .34, Y0 = h * (w < h ? .55 : .6), sx = e.shake > 0 ? Math.sin(T * 71) * e.shake * 14 : 0, sy = e.shake > 0 ? Math.cos(T * 83) * e.shake * 12 : 0, cx = e.camX, cy = e.camY;
+    while (!made()) make(); T = e.T; double z = Z * e.camZ, X0 = w * .34, Y0 = h * (w < h ? .55 : .6), sx = e.shake > 0 ? Math.sin(T * 71) * e.shake * 14 : 0, sy = e.shake > 0 ? Math.cos(T * 83) * e.shake * 12 : 0, cx = e.camX, cy = e.camY;
     double up = W.peak ? e.alt(cy) : 0; int[] sky = W.sky; if (W.peak) { sky = new int[3]; for (int i = 0; i < 3; i++) sky[i] = U.rgb(blend(rgb(W.sky[i]), rgb(W.high[i]), up)); }
     g.linear(0, 0, 0, h * .7, sky, new float[] {0, .55f, 1}); g.rect(0, 0, w, h); if (W.stars) stars(g, w, h);
     double SX = w * .8, SY = h * .2; if (W.sun > 0) { g.alpha(W.sun); g.radial(SX, SY, Math.max(w, h) * .5, U.cs("rgba(255,252,232,1)", "rgba(255,244,206,.85)", "rgba(255,236,190,.3)", "rgba(255,236,190,0)"), new float[] {0, .07f, .3f, 1}); g.rect(0, 0, w, h); g.alpha(1); }
@@ -215,7 +256,7 @@ public final class View {
     if (W.peak) { for (double[] s : solid(x0, x1)) { g.begin(); g.move(s[0], e.camY + 2000); for (double x = s[0]; x < s[1]; x += 12) g.line(x, -hAt(x) - 34 - 10 * Math.sin(x * .02)); g.line(s[1], -hAt(s[1]) - 34); g.line(s[1], e.camY + 2000); g.close(); g.fill(); } } else { g.begin(); for (double x = x0; x <= x1; x += 24) g.line(x, -hAt(x) - 34 - 10 * Math.sin(x * .02)); g.line(x1, e.camY + 2000); g.line(x0, e.camY + 2000); g.close(); g.fill(); }
     for (Track.Prop p : tr.props) { if (p.x < x0 - 130 || p.x > x1 + 130) continue; double al = W.peak ? e.alt(hAt(p.x)) + (U.hash(p.x, 281) - .5) * .16 : 0; if (W.peak && U.hash(p.x, 282) < .35) continue; boolean stone = al > .56 || W.peak && U.hash(p.x, 283) < .25; G.Img c = stone ? art.rocks[p.i % 3] : p.tree ? art.trees[p.i] : art.bushes[p.i]; double m = p.s * (W.peak && p.tree && !stone ? .74 - al * .5 : 1), w = c.w * m, k = c.h * m; g.image(c, p.x - w / 2, -hAt(p.x) - 2 - k, w, k); }
     for (Track.Pool p : tr.pools) { if (p.b <= x0 || p.a >= x1) continue; g.linear(0, -p.l - 14, 0, -p.l + 60, W.lava ? U.cs("#ffe27a", "#ff8a1f", "#a3220a") : U.cs("#cfe0dd", "#7fa3a0", "#3f5a52"), new float[] {0, .35f, 1}); g.begin(); for (double x = p.a; x <= p.b; x += 9) g.line(x, -surf(p, x) - 9); for (double x = p.b; x >= p.a; x -= 14) g.line(x, -Math.min(hAt(x) - 4, p.l)); g.close(); g.fill(); }
-    double q = Math.min(2.2, Math.max(1.1, z * dpr * .8)); q = q > 1.7 ? 2 : q > 1.3 ? 1.6 : 1.1; for (int i = (int) Math.floor(x0 / CW); i <= x1 / CW; i++) { Chunk k = chunk(i, q); g.image(k.img, k.x, k.y, k.w, k.h); if (W.peak) for (double[] s : solid(k.x, k.x + k.w)) { g.pattern(art.cliff, 1); g.rect(s[0], k.y + k.h - 2, s[1] - s[0], 1600); g.ink(U.alpha(W.deep, .71)); g.rect(s[0], k.y + k.h - 2, s[1] - s[0], 1600); } else { g.ink("#170c07"); g.rect(k.x, k.y + k.h - 2, k.w, 1600); } }
+    double q = sharp(z, dpr); for (int i = (int) Math.floor(x0 / CW); i <= x1 / CW; i++) { Chunk k = chunk(i, q); g.image(k.img, k.x, k.y, k.w, k.h); if (W.peak) for (double[] s : solid(k.x, k.x + k.w)) { g.pattern(art.cliff, 1); g.rect(s[0], k.y + k.h - 2, s[1] - s[0], 1600); g.ink(U.alpha(W.deep, .71)); g.rect(s[0], k.y + k.h - 2, s[1] - s[0], 1600); } else { g.ink("#170c07"); g.rect(k.x, k.y + k.h - 2, k.w, 1600); } }
     double low = 1e9; for (double x = x0; x < x1; x += 60) low = Math.min(low, hAt(x)); if (!W.peak) { g.ink("#150c07"); g.rect(x0, -low + 325, x1 - x0, 1400); }
     for (double[] r : e.ruts) if (r[1] > x0 && r[0] < x1) { g.begin(); edge(g, Math.max(r[0], x0), Math.min(r[1], x1), 1, 6); g.ink("rgba(56,34,18,.5)"); g.width(4); g.stroke(); }
     behind(g, x0, x1); fixed(g, x0, x1); moving(g, x0, x1); posts(g, x0, x1);
