@@ -1,0 +1,113 @@
+# Rides for tests/feel.mjs: small mistakes that the bike forgives and big ones that it does not. Written as telemetry/scenarios.txt.
+# help .12 is the least help in the game, that of level 100. World 5 is hard ground with ordinary gravity, world 9 the Moon.
+terrain 1
+
+scenario crookup
+about thrown up 30 degrees nose up and turning further, no buttons
+track flat 60 0|flat 240 0
+world 5
+help .12
+start 1500 2 30 8 3 1.5
+steps 300
+hits 1
+drive -300
+
+scenario crookdown
+about thrown up 30 degrees nose down and turning further, no buttons
+track flat 60 0|flat 240 0
+world 5
+help .12
+start 1500 2 -30 8 3 -1.5
+steps 300
+hits 1
+drive -300
+
+scenario crookmoon
+about the same on the Moon
+track flat 60 0|flat 240 0
+world 9
+help .12
+start 1500 2 -30 8 3 -1.5
+steps 420
+hits 1
+drive -420
+
+scenario crookbig
+about thrown up 90 degrees nose down and turning further, no buttons: too much to be put right
+track flat 60 0|flat 240 0
+world 5
+help .12
+start 1500 2 -90 8 3 -1.5
+steps 300
+hits 1
+drive -300
+
+scenario letgo
+about high up: lean back for 0.3 s, then let go
+track flat 400 0
+world 5
+help .12
+start 1500 30 0 6
+steps 160
+hits 1
+drive -12 <36 -112
+
+scenario flip
+about high up: lean back all the time
+track flat 400 0
+world 5
+help .12
+start 1500 30 0 6
+steps 200
+hits 1
+drive -12 <188
+
+scenario climb20
+about gas from a standstill on 20 degrees of hard ground, hands still
+track flat 60 0|slope 20 200 hard
+world 5
+help .12
+start 1500 .1 20
+steps 260
+hits 1
+drive -20 g240
+
+scenario climb30
+about the same on 30 degrees
+track flat 60 0|slope 30 200 hard
+world 5
+help .12
+start 1500 .1 30
+steps 260
+hits 1
+drive -20 g240
+
+scenario down20
+about the brake held on 20 degrees down, from 12 m/s, hands still
+track flat 60 0|slope -20 260 hard
+world 5
+help .12
+start 1500 .1 -20 11.28 -4.1
+steps 300
+hits 1
+drive -30 b270
+
+scenario crates
+about full gas into six crates at 10 m/s
+track flat 100 0|loose crate 6|flat 200 0
+world 5
+help .5
+start 1250 0 0 10
+steps 300
+hits 1
+drive g300
+
+scenario clear
+about the same road without the crates
+track flat 100 0|flat 22 .3|flat 200 0
+world 5
+help .5
+start 1250 0 0 10
+steps 300
+hits 1
+drive g300
