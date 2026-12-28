@@ -323,7 +323,7 @@ about full gas on flat sand, the front axle put in and taken out twice while rid
 only quad
 track flat 60 0|slope 0 300 sand|flat 60 0
 start 1500
-steps 900
+steps 960
 hits 1
 drive -60 g120 gx120 g90 gx90 x60 -60 g60 gx60 xb60 -30 xb120 -30
 trace quad
