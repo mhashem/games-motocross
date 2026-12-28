@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: true
 defaults:
   run: { working-directory: native }
+# The kept libraries of a job are named after the build files listed at its setup-java. Each kind of job lists its own: with one name for all, the first job to finish kept only what it needs itself,
+# and the others then downloaded the rest every time, until Maven Central refused (#31). tools/again.sh runs a build again if a download failed, and only then
 jobs:
   ride:
     name: Java ride ${{ matrix.args }}
@@ -26,10 +28,21 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            native/*.gradle
+            native/gradle.properties
+            native/gradle/wrapper/gradle-wrapper.properties
+            native/tests/build.gradle
+            native/core/build.gradle
       - name: The Java levels are the same as the browser's
         run: node tools/export-data.mjs --check
         working-directory: .
+      - name: Build
+        run: bash ../tools/again.sh env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:classes
       - run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="${{ matrix.args }}"
       - name: The physics is the current baseline, and agrees with the browser
         if: matrix.args == 'telemetry'
@@ -63,10 +76,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            native/*.gradle
+            native/gradle.properties
+            native/gradle/wrapper/gradle-wrapper.properties
+            native/android/build.gradle
+            native/gdx/build.gradle
       - run: bash tools/version.sh
         working-directory: .
-      - run: ./gradlew :android:assembleTrial :android:bundleRelease :android:lintDebug
+      - run: bash ../tools/again.sh ./gradlew :android:assembleTrial :android:bundleRelease :android:lintDebug
       - run: mkdir -p out && cp android/build/outputs/apk/trial/*.apk out/mud-beast.apk && cp android/build/outputs/bundle/release/*.aab out/mud-beast-unsigned.aab && ls -l out
       - uses: actions/upload-artifact@v7
         with: { name: android, path: native/out }
@@ -113,10 +135,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            native/*.gradle
+            native/gradle.properties
+            native/gradle/wrapper/gradle-wrapper.properties
+            native/desktop/build.gradle
+            native/gdx/build.gradle
       - run: bash tools/version.sh
         working-directory: .
-      - run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :desktop:installDist
+      - run: bash ../tools/again.sh env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :desktop:installDist
       - run: bash desktop/mac.sh "${APP_VERSION:-$(sed -n 's/^versionName=//p' gradle.properties)}"
       - uses: actions/upload-artifact@v7
         with: { name: 'mac-${{ matrix.chip }}', path: native/out }
@@ -127,9 +158,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            native/*.gradle
+            native/gradle.properties
+            native/gradle/wrapper/gradle-wrapper.properties
+            native/desktop/build.gradle
+            native/gdx/build.gradle
       - run: sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool imagemagick libgl1-mesa-dri mesa-utils
-      - run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :desktop:installDist
+      - run: bash ../tools/again.sh env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :desktop:installDist
       - run: xvfb-run -s "-screen 0 1280x800x24" bash tests/desktop.sh
       - if: always()
         uses: actions/upload-artifact@v7

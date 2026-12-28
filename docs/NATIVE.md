@@ -73,3 +73,5 @@ If one kind fails to build, its last good file stays, and the list there says wh
 ## What CI proves
 
 `.github/workflows/native.yml`: the automatic rider in Java (100 levels, mountain, endless, daily and drawn tracks, and which bikes get up the mountain trails); the test bench, compared with the browser's; the suspension, held against the first baseline; the engine sounds, by measurement; the APK builds, installs and is played on emulated Android 7 and Android 15 phones (start, menus, ride, turn the phone, leave and return, back button, a shared challenge); the desktop game is played on Linux; the Mac apps are packed. GitHub's Macs have no graphics chip, so the Mac app is only seen running on a real Mac.
+
+Libraries are kept between runs, with a store of its own for each kind of job, because each needs others. If Maven Central still refuses a download ("429 Too Many Requests"), `tools/again.sh` waits and builds again; any other failure counts at once.
