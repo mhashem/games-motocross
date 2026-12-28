@@ -19,6 +19,8 @@ public final class Leg {
   public double shaft(double x) { return shock(x) / lever; }
   /** How deep the rubber is squeezed. */
   private double deep(double x) { return Math.max(0, x - travel + stop); }
+  /** How much of the rubber at the end is squeezed, 0..1, for the sound. */
+  double press(double x) { return Math.min(1, deep(x) / stop); }
   double spring(double x) { return ratio(x) * rate * (pre + shock(x)); }
   double stops(double x) { double u = deep(x); return stopRate * u * u / stop / 2 + topRate * Math.min(0, x); }
   double energy(double x) { double q = pre + shock(x), u = deep(x), o = Math.min(0, x); return rate * (q * q - pre * pre) / 2 + stopRate * u * u * u / stop / 6 + topRate * o * o / 2; }

@@ -12,7 +12,7 @@ public final class Bot implements Engine.Api {
   /** Four more pieces for the endless road, harder with distance. */
   public static String endless(double m, Pieces.Random R, ArrayList<String> last, Engine e) { double hard = Math.min(1.3, m / 2400); if (m > 0) e.help(Math.max(.12, 1 - m / 2400)); StringBuilder s = new StringBuilder(m > 0 ? "" : "flat 4"); for (int i = 0; i < 4; i++) { if (s.length() > 0) s.append('|'); s.append(Pieces.next(m > 0 || i > 0 ? Math.min(1.35, hard + i * .02) : 0, R, last, true)).append("|cp"); } return s.toString(); }
   @Override public double night() { return 0; } @Override public void star(int v) { coins += v; } @Override public void finish() { over = true; } @Override public void fall(boolean soft) { falls++; }
-  @Override public void say(String s) {} @Override public void crash() {} @Override public void thud(double v) {} @Override public void splash(double v) {} @Override public void boost(boolean up) {}
+  @Override public void say(String s) {} @Override public void crash() {} @Override public void boost(boolean up) {}
 
   private double R() { return (double) (q = q * 16807 % 2147483647L) / 2147483647L; }
   private boolean gas, brake, forced;

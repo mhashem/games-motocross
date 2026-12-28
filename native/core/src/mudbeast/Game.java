@@ -33,8 +33,6 @@ public final class Game implements Engine.Api {
   /** Tries that failed at the same flag. After three on a bike that cannot get up a mountain trail, the ones that can are offered. */ private int missAt = -1, missN; private boolean offer;
   @Override public void say(String s) { msg = s; msgT = 1.3; }
   @Override public void crash() { synth.beep(220, 50, .4, true); synth.thump(.35, 900, .45); }
-  @Override public void thud(double v) { synth.thump(.22, 240, Math.min(.7, v * .5)); }
-  @Override public void splash(double v) { synth.thump(.75, 3200, .24 + v * .34); }
   @Override public void boost(boolean up) { synth.beep(up ? 240 : 180, up ? 920 : 640, up ? .28 : .35, !up); }
 
   // ================= platform side
@@ -93,7 +91,7 @@ public final class Game implements Engine.Api {
   private static final int[] FIRST = new int[NEWS.length]; static { for (int k = 0; k < NEWS.length; k++) { FIRST[k] = -1; for (int i = 0; i < 100 && FIRST[k] < 0; i++) for (String p : Data.LEVELS[i].p.split("\\|")) if (p.trim().split(" ")[0].equals(NEWS[k][0])) { FIRST[k] = i; break; } } }
   /** What is new in a level, if anything. */
   static String news(int i) { for (int k = 0; k < NEWS.length; k++) if (FIRST[k] == i) return (String) NEWS[k][1]; return Data.LEVELS[i].chase > 0 ? "في شي وراك! ما توقف" : ""; }
-  private void pause() { if (!run || endT > 0) return; show("stop"); store(); }
+  private void pause() { if (!run || endT > 0) return; show("stop"); synth.hush(); store(); }
   private void resume() { show("game"); run = true; }
   private void leave() { if (cur == null) { show("home"); return; } if (cur.kind == 'e' && far > sv.num("far")) sv.set("far", Math.floor(far)); store(); if (cur.kind == 'l') { show("levels"); goTo = cur.i; } else if (cur.kind == 'u') trails(cur.i); else if (cur.own) show("draw"); else show(cur.kind == 'd' || cur.kind == 't' ? "mine" : "home"); }
   private void again() { if (cur.kind == 'l' && !cur.friend) start(cur.i); else if (cur.kind == 'u' && !cur.friend) trail(cur.i); else if (cur.kind == 'e') endless(); else if (cur.kind == 'm') mountain(); else play(cur); }
@@ -144,7 +142,7 @@ public final class Game implements Engine.Api {
       if (run && endT > 0) { endT -= real; if (shot == null && endT < .5) snap(); if (endT <= 0) { endT = 0; gameOver(); } } if (snapNow) { snapNow = false; snap(); }
       view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, U.clamp(Math.min(w / 800, h / 520), .62, 1.25), dpr); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
     else { g.ink(Ui.SAND); g.rect(0, 0, w, h); }
-    synth.motor(e.motor, e.pop(), run);
+    synth.motor(e.motor, e.pop(), run); synth.ride(e.ears, run);
     ui.blocked = sheet >= 0 || climb >= 0; boolean tab = seen.equals("trails"); for (String t : TAB) tab |= t.equals(seen);
     switch (seen) { case "home": home(); break; case "levels": levels(); break; case "garage": garage(); break; case "mine": mine(); break; case "trails": trails(); break; case "draw": board(); break; case "code": code(); break; case "game": hud(real); break; case "stop": stop(); break; default: end(real); }
     if (tab) nav(); ui.blocked = false; if (sheet >= 0) card(); if (climb >= 0) climbCard();

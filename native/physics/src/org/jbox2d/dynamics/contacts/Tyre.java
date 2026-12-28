@@ -19,12 +19,13 @@ public final class Tyre {
   /** The most the ground could hold in the last step, Ns. */ public float could;
   /** How far the tread is wound up against the rim, m; pulling forward is +. */ public float wind;
   /** Turning that the ground's rolling resistance gave the wheel in this step, Nms. */ public float rolled;
+  /** Only read, for the sounds. Push of the ground into the wheel in this step, Ns; speed of the axle over the ground; how much faster the tyre's surface moves than that, m/s. */ public float load, going, skid;
   /** The ground it stands on, or stood on last. */ public Grip grip;
   /** Of this step: whether the slip was counted, push of all contacts along the ground, their springs and dampers, and how far the wind has worn off by rolling. */
   boolean fresh; float pushed, stiff, soft, worn, h;
   /** Before every step of the game: what the last one left. In the air the tread springs back, and the slip is forgotten in a tenth of a second. */
   public void start(double d) {
-    depth = 0; sides = 0; rolled = now = could = 0;
+    depth = 0; sides = 0; rolled = now = could = load = 0;
     if (soft > 0) { float s = (pushed - worn * wind * stiff) / soft; wind = worn * (wind + h * s); } else { wind = 0; slip *= (float) Math.max(0, 1 - d * 10); }
     fresh = false; pushed = stiff = soft = 0; }
   void pushed(float x, float y) { if (sides < 8) { side[sides * 2] = x; side[sides * 2 + 1] = y; sides++; } }

@@ -28,8 +28,8 @@ let bad = 0; const fail = s => { bad++; console.log((process.env.GITHUB_ACTIONS 
 export const scenarios = file => { const all = []; let s; for (const l of readFileSync(file, 'utf8').split('\n')) { const m = l.trim().match(/^(\S+) (.+)$/); if (!m || l[0] === '#') continue; const [, k, v] = m;
   if (k === 'terrain') all.terrain = +v; else if (k === 'scenario') all.push(s = { id: v, world: 5, help: .5, dice: 0, seed: 1, drives: {}, trace: [] }); else if (k === 'start') s.start = v.split(' ').map(Number); else if (k === 'drive') s.drive = v.split(' '); else if (k.startsWith('drive.')) s.drives[k.slice(6)] = v.split(' '); else if (k === 'trace') s.trace = v.split(' '); else s[k] = isNaN(v) ? v : +v; } return all; };
 const inputs = (s, b) => (s.drives[b] || s.drive).join(' ');
-// a bike's numbers as one line, the same whichever game wrote them
-const config = (p, L, r) => Object.entries({ L, r, ...p }).filter(([k]) => k !== 'bars' && k !== 'likes').map(([k, v]) => k + '=' + (typeof v === 'object' ? Object.values(v).join(',') : v)).join(' ');
+// a bike's numbers as one line, the same whichever game wrote them. Left out is what the ride never sees: the bars and dots of the garage, and how loud the bike's sounds are
+const config = (p, L, r) => Object.entries({ L, r, ...p }).filter(([k]) => k !== 'bars' && k !== 'likes' && k !== 'ears').map(([k, v]) => k + '=' + (typeof v === 'object' ? Object.values(v).join(',') : v)).join(' ');
 const git = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
 
 /* ---------- riding ---------- */
