@@ -103,7 +103,7 @@ test('every bike has an engine sound, and the Java copy is compared with the cur
 });
 
 test('the table of what suits the quad has a letter for every track, and a reason for every hard one', () => {
-  load('fit.js'); const F = window.FIT, q = F.quad; assert.match(q.levels, /^[yhn]{100}$/); assert.match(q.mountain, /^[yhn]{8}$/); const hard = [...q.levels].flatMap((c, i) => c === 'y' ? [] : [String(i + 1)]).concat([...q.mountain].flatMap((c, i) => c === 'y' ? [] : ['m' + (i + 1)])); assert.deepEqual(Object.keys(q.why).sort(), hard.sort()); assert.equal(F.level('quad', 0), 1); assert.equal(F.level('red', 19), 1, 'the motorcycles suit everything'); assert.equal(F.level('quad', 19), 0);
+  load('fit.js'); const F = window.FIT, q = F.quad; assert.match(q.levels, /^[yhn]{100}$/); assert.match(q.mountain, /^[yhn]{8}$/); const hard = [...q.levels].flatMap((c, i) => c === 'y' ? [] : [String(i + 1)]).concat([...q.mountain].flatMap((c, i) => c === 'y' ? [] : ['m' + (i + 1)])); assert.deepEqual(Object.keys(q.why).sort(), hard.sort()); assert.equal(F.level('quad', 0), 1); assert.equal(F.level('red', 19), 1, 'the motorcycles suit everything'); assert.equal(F.level('quad', 34), .5);
 });
 
 test('every bike has a full set of riding numbers', () => {
