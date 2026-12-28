@@ -72,9 +72,10 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 - The bike is a frame, two wheels on joints (`WheelJoint`) and a helmet circle fixed to the frame. The helmet touching the ground is a fall.
 - The rider is a weight of his own, held by his legs and arms. Leaning moves him, and only what his weight does not give is added as a turning force. In the air the bike keeps its turning. See [RIDER.md](RIDER.md).
 - Front and rear each have a leg of their own: spring with preload, damping for each direction, a rubber stop at both ends, a lever for the rear shock, and a share of the weight. The wheels have soft tyres. See [SUSPENSION.md](SUSPENSION.md).
+- The tyres slip: grip rises to a best slip and falls when the wheel spins or locks, on every ground in its own way, and a mild help takes some of the engine's pull back when the rear wheel spins. See [TYRES.md](TYRES.md).
 - The pull of the rear wheel comes from the bike's torque curve at the engine's rpm, times the gear (`force`). The engine is `SOUND.motor`, run by the physics step, so sound and pull share one rpm.
 - Weight, centre of mass, suspension, tyres, belly and the grip on each ground differ by bike: `physics.js`, explained in [BIKES.md](BIKES.md). Everything that turns the bike grows with its weight, so a heavy bike is not harder to balance.
-- Extra forces sit on top of the library: the rider's push, mud drag, water drag and lift, and the help: for leaning, and for balance, scaled by the level's `help`.
+- Extra forces sit on top of the library: the rider's push, the drag of deep ground, water drag and lift, and the help: for leaning, and for balance, scaled by the level's `help`.
 - Rope bridges are hinged planks, the seesaw is a hinged board with limits, lifts are moved by the game, and falling planks drop 0.42 s after being touched.
 - `record(steps)` turns on a recorder of every physics step, for tests and tuning; it is off in play. See [TELEMETRY.md](TELEMETRY.md).
 - After a fall, planks, seesaws, crates and tyres go back to their place. Without that, a seesaw left tilted the wrong way blocks the track.

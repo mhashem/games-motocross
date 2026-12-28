@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        args: ['tracks', 'levels 1/2 5', 'levels 2/2 5', 'mountain', 'endless', 'extra', 'trails 1/2 5', 'trails 2/2 5', 'fair 1/2', 'fair 2/2', 'bench', 'long', 'play', 'sound', 'telemetry']
+        args: ['tracks', 'levels 1/2 5', 'levels 2/2 5', 'mountain', 'endless', 'extra', 'trails 1/2 5', 'trails 2/2 5', 'fair 1/2', 'fair 2/2', 'bench', 'tyre', 'long', 'play', 'sound', 'telemetry']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,6 +48,13 @@ jobs:
       - name: The rider's weight moves as it should
         if: matrix.args == 'telemetry'
         run: node tests/rider.mjs --game java --raw native/out/telemetry --rides native/out/rider
+        working-directory: .
+      - name: Rides for the tyres
+        if: matrix.args == 'telemetry'
+        run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="telemetry tests/tyres.txt native/out/tyres"
+      - name: The tyres slip and hold as they should
+        if: matrix.args == 'telemetry'
+        run: node tests/tyres.mjs --game java --raw native/out/telemetry --rides native/out/tyres
         working-directory: .
   android:
     name: Android app

@@ -4,7 +4,7 @@ The same game as the browser version in `web/`, written in Java. libGDX opens th
 
 ```
 native/
-  physics/   Box2D in plain Java (jbox2d), kept as source, with soft tyres added (Tyre.java)
+  physics/   Box2D in plain Java (jbox2d), kept as source, with soft tyres that slip added (Tyre.java, Grip.java)
   core/      the game: tracks, engine, drawing, screens, sounds, saving. No libGDX, no Android
   gdx/       App (libGDX side), Stage and GlCanvas (drawing on the graphics chip)
   android/   MainActivity, icon, manifest     desktop/  window for Mac, Windows, Linux
@@ -30,6 +30,8 @@ After changing a track rule in `web/engine.js`, make the same change in `Track.j
 `Engine.java` has the same step as `web/engine.js`: change both. Then `node tests/ride.mjs bench --write` writes the browser's bench to `tests/data/bench.txt`, and `Check bench` compares Java with it and checks who is better at what. See [BIKES.md](BIKES.md).
 
 The suspension is in `Leg.java` and `suspend()`, the soft tyre in the library's `ContactSolver.java`; the browser has both in `web/suspension.js`: change both. See [SUSPENSION.md](SUSPENSION.md).
+
+How the tyres hold and slip is in the library's `Grip.java`, `Tyre.java` and `ContactSolver.java` and in `left()` of `Engine.java`; the browser has it in `web/suspension.js` and `web/engine.js`: change both. `node tools/tyres.mjs` measures the browser's tyre in a rig and writes `tests/data/tyres.txt`; `Check tyre` compares Java with it. See [TYRES.md](TYRES.md).
 
 The rider's weight is in `Weight.java`, the browser's in `web/weight.js`: change both. See [RIDER.md](RIDER.md). `node tools/poses.mjs` writes the poses of the drawn rider to `tests/data/poses.txt`, and `Check tracks` compares `Rider.java` with them.
 

@@ -81,6 +81,9 @@ public abstract class Contact {
   public float m_toi;
 
   public float m_friction;
+
+  /** Added for this game: how the tyre of one of the two bodies holds on the other. Null: plain friction. */
+  public Grip m_grip;
   public float m_restitution;
 
   public float m_tangentSpeed;

@@ -1,7 +1,7 @@
 // Telemetry: what the physics did, written down at every step of 1/120 s. Off in normal play; the engine then only asks "is a recorder on?".
 // This file is the source of the table of fields: tools/export-data.mjs copies it to TeleFields.java. Telemetry.java does the same sums as recorder() below: change both. Explained in docs/TELEMETRY.md.
 window.TELE = (() => {
-const VERSION = 3;
+const VERSION = 4;
 // name, unit, rounding in stored files, what it is and its sign, how it is obtained. Order matters: both games write in this order.
 const FIELDS = [
   ['step', '', 1, 'number of the step, from 1', 'counted'],
@@ -22,7 +22,7 @@ const FIELDS = [
     [w + '_stop', 'N', 1e-2, 'force of the rubber stops at both ends of the travel, with their damping; same sign: the one at the end of the travel is -', 'the leg\'s own sums'],
     [w + '_touch', '', 1, '1: the wheel touches something fixed', 'the contact list, as the game asks it'],
     [w + '_ground', 'code', 1, 'ground under the wheel, a code from GROUNDS; also in the air', 'the zone, or wood under the wheel'],
-    [w + '_grip', '', 1e-4, 'largest friction allowed: force along the ground / force into it; 0 without contact', 'friction of the contact'],
+    [w + '_grip', '', 1e-4, 'largest friction allowed: force along the ground / force into it; 0 without contact. Since v3 what is left of it at this slip', 'friction of the contact, times the tyre\'s curve'],
     [w + '_load', 'N', 1e-2, 'force of the ground pressing on the wheel, 0 or more', 'sum of normal impulses / step'],
     [w + '_push', 'N', 1e-2, 'force of the ground along the ground; pushing the bike forward is +', 'sum of tangent impulses / step'],
     [w + '_slip', 'm/s', 1e-4, 'speed of the tyre\'s surface over the ground: spinning faster than the ground is +, locked is -; 0 without contact', '-spin x radius - speed of the axle along the ground'],
@@ -77,6 +77,11 @@ const FIELDS = [
   ['w_rider', 'J', 1e-3, 'work of the rider\'s legs and arms on bike and rider since the start; + added by his muscles, - taken up, as in a landing', 'their force x mean speed, on both'],
   ['spin', 'Nms', 1e-4, 'angular momentum of everything about its common centre of mass: how much turning there is in bike, wheels and rider together; nose rising is +. In the air only `spin_help` can change it', 'sum of inertia x turn and mass x place x speed'],
   ['spin_help', 'Nms', 1e-4, 'turning given from outside by the help since the start: balance, leaning and control in the air', 'the torque our step applies x step'],
+  // from version 4 on
+  ...['rear', 'front'].flatMap(w => [[w + '_dig', '', 1e-4, `slip of the ${w} tyre as its hold follows it: a little late, for digging loose and finding grip again both take some ground; + spins, - is locked`, 'the tyre\'s own sums'],
+    [w + '_wind', 'm', 1e-5, `how far the tread of the ${w} tyre is wound up against the rim; pulling forward is +`, 'the tyre\'s own sums'], [w + '_roll', 'Nm', 1e-4, `rolling resistance on the ${w} wheel, against rolling forward is +`, 'impulse in the solver / step']]),
+  ['l_roll', 'J', 1e-3, 'lost in rolling: tyre and ground give way and do not spring back', 'that impulse x mean turning speed'],
+  ['eased', 'Nm', 1e-4, 'torque that the help against spinning took from the engine in this step', 'pull asked for, less the pull allowed'],
 ];
 const GROUNDS = ['hard', 'grass', 'snow', 'rock', 'scree', 'mud', 'sand', 'ice', 'bed', 'wood'];
 const NAMES = FIELDS.map(f => f[0]), N = FIELDS.length, SLOW = .5;
@@ -85,9 +90,9 @@ const HOP = 0, BALANCE = 1, LEAN = 2, AIR = 3, DRAG = 4, PARTS = 5, STOP = 6, LI
 
 // steps: how many to keep. A ring starts again from the top when it is full (for the overlay); otherwise it stops. eye: how the engine lets itself be looked at
 const recorder = (steps, eye, ring) => {
-  const data = new Float64Array(steps * N), sum = new Float64Array(18), work = new Float64Array(KINDS), kick = new Float64Array(KINDS), F = new Float64Array(KINDS * 9);
+  const data = new Float64Array(steps * N), sum = new Float64Array(19), work = new Float64Array(KINDS), kick = new Float64Array(KINDS), F = new Float64Array(KINDS * 9);
   const m = new Float64Array(3), J = new Float64Array(3), inv = new Float64Array(3), v = new Float64Array(9), was = new Float64Array(9), f = new Float64Array(9), arm = new Float64Array(4), hit = new Float64Array(18), touch = new Float64Array(16), near = new Float64Array(24);
-  const ENGINE = 0, DAMPER = 1, SLIP = 2, HIT = 3, BODY = 4, BRAKE = 5, SOFT = 6, DAMP = 7, GUIDE = 8, H = 9, PART = 13, MOVED = 14, MISS = 15, LIMB = 16, TWIST = 17; // places in sum
+  const ENGINE = 0, DAMPER = 1, SLIP = 2, HIT = 3, BODY = 4, BRAKE = 5, SOFT = 6, DAMP = 7, GUIDE = 8, H = 9, PART = 13, MOVED = 14, MISS = 15, LIMB = 16, TWIST = 17, ROLL = 18; // places in sum
   const rv = [0, 0], rwas = [0, 0], out = new Float64Array(KINDS * 2), given = [0, 0]; // the rider: speed now and before, forces of the track on him
   let mr = 0, n = 0, bike = null, B = null, h = 1 / 120, held = 0, start = 0, before = 0, up = null, slept = false, move = 0, turn = 0, high = 0, coil = 0, air = 0, air0 = 0; const wm = new window.planck.WorldManifold(), X = new window.planck.Transform(), Y = new window.planck.Transform();
   const motion = () => { let s = 0; for (let i = 0; i < 3; i++) s += (m[i] * (v[i * 3] ** 2 + v[i * 3 + 1] ** 2) + J[i] * v[i * 3 + 2] ** 2) / 2; return s + mr * (rv[0] ** 2 + rv[1] ** 2) / 2; };
@@ -111,7 +116,7 @@ const recorder = (steps, eye, ring) => {
     // a contact has been solved. hit: impulses on each body, into and along the ground. touch: for each wheel the normal, load, push, friction, largest impulse, speed of what it stands on, distance from the axle. Forward along the ground is the same sum on whichever side the library puts the wheel
     contact(c, impulse) { const a = c.getFixtureA(), b = c.getFixtureB(), A = a.getBody(), D = b.getBody(); for (let i = 0; i < 3; i++) { const s = B[i] === A ? -1 : B[i] === D ? 1 : 0; if (!s) continue; /* where the bodies were when it was solved: they have moved on since */ A.m_sweep.getTransform(X, 0); D.m_sweep.getTransform(Y, 0); const w = c.getManifold().getWorldManifold(wm, X, a.getShape().m_radius, Y, b.getShape().m_radius); if (!w) return; const nx = w.normal.x, ny = w.normal.y, P = impulse.normalImpulses, Q = impulse.tangentImpulses, o = B[i].m_sweep.c0, l = i * 6;
       for (let k = 0; k < c.getManifold().pointCount; k++) { const x = w.points[k].x - o.x, y = w.points[k].y - o.y, p = s * P[k], q = s * Q[k]; hit[l] += p * nx; hit[l + 1] += p * ny; hit[l + 2] += p * (x * ny - y * nx); hit[l + 3] += q * ny; hit[l + 4] -= q * nx; hit[l + 5] -= q * (x * nx + y * ny);
-        if (i) { const t = (i - 1) * 8, u = (s > 0 ? A : D).getLinearVelocityFromWorldPoint(w.points[k]); touch[t + 2] += P[k]; touch[t + 3] += Q[k]; if (P[k] >= touch[t + 5]) { touch[t + 5] = P[k]; touch[t] = s * nx; touch[t + 1] = s * ny; touch[t + 4] = c.getFriction(); touch[t + 6] = u.x * s * ny - u.y * s * nx; touch[t + 7] = Math.sqrt(x * x + y * y); } } }
+        if (i) { const t = (i - 1) * 8, u = (s > 0 ? A : D).getLinearVelocityFromWorldPoint(w.points[k]); touch[t + 2] += P[k]; touch[t + 3] += Q[k]; if (P[k] >= touch[t + 5]) { touch[t + 5] = P[k]; touch[t] = s * nx; touch[t + 1] = s * ny; touch[t + 4] = c.getFriction() * (c.grip ? c.grip.left(B[i].tyre.slip) : 1); touch[t + 6] = u.x * s * ny - u.y * s * nx; touch[t + 7] = Math.sqrt(x * x + y * y); } } }
       return; } },
     // after the library's step: work out where the energy went, and write one row
     write() { const M0 = before; read(); const V = (i, k) => (was[i * 3 + k] + v[i * 3 + k]) / 2, g = eye.gravity(), ph = bike.s.ph, man = eye.rider(); let known = 0;
@@ -126,9 +131,9 @@ const recorder = (steps, eye, ring) => {
           const damping = -P0 - sprung - stops; stop[i] = -stops - damping * soft / (damp + soft); spring[i] = P0 - stop[i];
           known += h * (P0 * mid + guide * side + motor[i] * roll); sum[GUIDE] -= h * guide * side; sum[DAMPER] += h * damping * mid;
           if (j.getMotorSpeed() !== 0) sum[ENGINE] += h * motor[i] * roll; else sum[BRAKE] -= h * motor[i] * roll; }
-        for (let i = 0; i < 3; i++) { const l = i * 6, a = hit[l] * V(i, 0) + hit[l + 1] * V(i, 1) + hit[l + 2] * V(i, 2), b = hit[l + 3] * V(i, 0) + hit[l + 4] * V(i, 1) + hit[l + 5] * V(i, 2); known += a + b; if (i) { sum[HIT] -= a; sum[SLIP] -= b; } else sum[BODY] -= a + b; } }
+        for (let i = 0; i < 3; i++) { const l = i * 6, a = hit[l] * V(i, 0) + hit[l + 1] * V(i, 1) + hit[l + 2] * V(i, 2), b = hit[l + 3] * V(i, 0) + hit[l + 4] * V(i, 1) + hit[l + 5] * V(i, 2); known += a + b; if (i) { const roll = B[i].tyre.rolled * V(i, 2); known += roll; sum[ROLL] -= roll; sum[HIT] -= a; sum[SLIP] -= b; } else sum[BODY] -= a + b; } }
       for (let k = HOP; k <= AIR; k++) sum[H + k] += work[k] + kick[k]; sum[SOFT] -= work[DRAG] + kick[DRAG]; sum[PART] += work[PARTS] + kick[PARTS]; sum[LIMB] += work[LIMBS] + kick[LIMBS]; sum[MISS] += motion() - M0 - known;
-      held = energy(); sum[HIT] -= air - air0; const s = sum, all = held - start - s[ENGINE] + s[DAMPER] + s[SLIP] + s[HIT] + s[BODY] + s[BRAKE] + s[SOFT] + s[DAMP] + s[GUIDE] - s[H] - s[H + 1] - s[H + 2] - s[H + 3] - s[PART] - s[MOVED] - s[LIMB];
+      held = energy(); sum[HIT] -= air - air0; const s = sum, all = held - start - s[ENGINE] + s[DAMPER] + s[SLIP] + s[HIT] + s[BODY] + s[BRAKE] + s[SOFT] + s[DAMP] + s[GUIDE] - s[H] - s[H + 1] - s[H + 2] - s[H + 3] - s[PART] - s[MOVED] - s[LIMB] + s[ROLL];
       const at = ring ? n % steps : n; n++; if (at >= steps) return; let o = at * N; const put = q => { data[o++] = q; }, c = bike.c, p = c.getPosition(), key = eye.key(), E = eye.state(), mo = eye.motor(), drive = bike.ja.getMotorSpeed() !== 0;
       put(n); put(n * h); put(p.x); put(p.y); put(c.getAngle()); put(v[0]); put(v[1]); put(v[2]);
       const a = c.getWorldVector(eye.up), o0 = c.getWorldCenter(); let mx = m[0] * o0.x, my = m[0] * o0.y;
@@ -139,7 +144,8 @@ const recorder = (steps, eye, ring) => {
       put(mo.rpm); put(ph.gears.length ? mo.gear + 1 : 0); put(drive ? bike.ja.getMaxMotorTorque() : 0); put(drive ? -motor[0] : 0); put(drive ? 0 : motor[0]); put(motor[1]); put(key.gas ? 1 : 0); put(key.brake ? 1 : 0); put((key.fwd ? 1 : 0) - (key.back ? 1 : 0)); put(E.dirt); put(E.air); put(c.isAwake() ? 1 : 0);
       put(move); put(turn); put(high); put(coil); for (let k = 0; k <= MOVED; k++) put(s[k]); put(all); put(s[MISS]); put(B[1].tyre.depth); put(B[2].tyre.depth); put(bike.legs[0].shaft(eye.travel(0))); put(air);
       let sx = mr * rv[0], sy = mr * rv[1]; for (let i = 0; i < 3; i++) { sx += m[i] * v[i * 3]; sy += m[i] * v[i * 3 + 1]; } sx /= all4; sy /= all4; let L = mr * ((man.x - mx) * (rv[1] - sy) - (man.y - my) * (rv[0] - sx)); for (let i = 0; i < 3; i++) { const q = B[i].getWorldCenter(); L += J[i] * v[i * 3 + 2] + m[i] * ((q.x - mx) * (v[i * 3 + 1] - sy) - (q.y - my) * (v[i * 3] - sx)); }
-      put(man.dx); put(man.dy); put(Math.hypot(man.fx, man.fy)); put(s[LIMB]); put(L); put(s[TWIST]); } };
+      put(man.dx); put(man.dy); put(Math.hypot(man.fx, man.fy)); put(s[LIMB]); put(L); put(s[TWIST]);
+      for (let i = 1; i < 3; i++) { const t = B[i].tyre; put(t.slip); put(t.wind); put(slept ? 0 : t.rolled / h); } put(s[ROLL]); put(bike.eased); } };
   return T; };
 
 /* ---------- the overlay for tuning: open the game with #telemetry at the end of the address. The same in TeleView.java ---------- */

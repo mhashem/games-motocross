@@ -85,6 +85,8 @@ jobs:
         run: node tests/suspension.mjs --game web
       - name: The rider's weight moves as it should
         run: node tests/rider.mjs --game web
+      - name: The tyres slip and hold as they should
+        run: node tests/tyres.mjs --game web
   netlify:
     name: Send the release to Netlify
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
