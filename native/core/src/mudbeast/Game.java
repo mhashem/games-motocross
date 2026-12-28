@@ -84,7 +84,9 @@ public final class Game implements Engine.Api {
   public void trails(int i) { show("trails"); climb = i; trailTo = i; }
   private void daily() { int d = host.today(); Run r = new Run('d', Pieces.daily(d)); r.i = d; if (sv.get("day.date") == d) r.gh = ghost(sv.str("day.ghost")); play(r); }
   private int loading;
-  /** Seconds a frame may spend on new pictures before it lets the phone have its say; then the title is shown, and the next frame goes on. By default everything is made at once. */ public double slice = 1e6; private long end; private boolean drawn;
+  private final Slice slice = new Slice(); private boolean drawn;
+  /** Seconds a frame may go on making pictures before it lets the phone have its say; then the title is shown, and the next frame goes on. Without it everything is made at once. */ public void slice(double most) { slice.most = most; }
+  /** The phone waits for the drawing thread, or no longer: while it does, a frame ends after the piece of a picture at hand. From any thread. */ public void hurry(boolean on) { slice.asked = on; }
   /** Nothing is being made or loaded: what is asked now happens at once. */
   public boolean ready() { return drawn && loading == 0; }
   private void play(Run r) { later = null; cur = r; loading = 2; show("game"); }
@@ -137,9 +139,9 @@ public final class Game implements Engine.Api {
   /** w x h screen units; insets keep clear of notches; dpr is dots per unit. */
   public void frame(G g, double w, double h, double left, double top, double right, double bottom, double dt, double dpr) {
     this.g = ui.g = g; W = w; H = h; sl = left; st = top; sr = right; sb = bottom; this.dpr = dpr; wide = h < 480 && w > h; dt = Math.min(.05, dt); double real = dt; clock += dt;
-    end = System.nanoTime() + (long) (slice * 1e9); if (loading > 0) { splash(); if (--loading == 0) { begin(); if (away) pause(); } ui.endFrame(); return; }
+    slice.begin(); if (loading > 0) { splash(); if (--loading == 0) { begin(); if (away) pause(); } ui.endFrame(); return; }
     if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); }
-    if (!drawn) { view.bike = bike; if (!view.ready(w, h, zoom(), dpr, end) || !bikes.ready(bike, end)) { splash(); ui.endFrame(); return; } drawn = true; }
+    if (!drawn) { view.bike = bike; if (!view.ready(w, h, zoom(), dpr, slice) || !bikes.ready(bike, slice)) { splash(); ui.endFrame(); return; } drawn = true; }
     if (run) dt = ride(dt, real); if (msgT > 0 && (msgT -= real) <= 0) msg = "";
     if (later != null && (wait -= real) <= 0) { Runnable r = later; later = null; r.run(); }
     boolean over3d = seen.equals("home") || seen.equals("game") || seen.equals("stop") || seen.equals("end");
@@ -218,7 +220,7 @@ public final class Game implements Engine.Api {
   private boolean rows() { return !wide && H >= 700 && W < H; }
   int made() { return bikes.made(); }
   private double miniH() { return wide ? 50 : rows() ? 128 : 66; }
-  private void needMini() { int n = Bikes.COUNT; double k = Math.min(3, Math.max(1, dpr)); for (int i = 0; i < n; i++) if (mini[i] == null || miniPaint[i] != paint(i)) { if (!bikes.ready(i, System.nanoTime() + (long) (slice * 2e9))) break; if (mini[i] != null) mini[i].free(); mini[i] = g.make((int) (84 * k), (int) (56 * k)); miniPaint[i] = paint(i); small.noRider = true; bikes.need(i); G p = mini[i].pen(); p.save(); p.scale(k, k); p.translate(41.5, 39.5); p.scale(.68, .68); bikes.paint(p, i, small.at(bikes.all[i], .3)); p.restore(); mini[i].done(); break; } }
+  private void needMini() { int n = Bikes.COUNT; double k = Math.min(3, Math.max(1, dpr)); for (int i = 0; i < n; i++) if (mini[i] == null || miniPaint[i] != paint(i)) { if (!bikes.ready(i, slice)) break; if (mini[i] != null) mini[i].free(); mini[i] = g.make((int) (84 * k), (int) (56 * k)); miniPaint[i] = paint(i); small.noRider = true; bikes.need(i); G p = mini[i].pen(); p.save(); p.scale(k, k); p.translate(41.5, 39.5); p.scale(.68, .68); bikes.paint(p, i, small.at(bikes.all[i], .3)); p.restore(); mini[i].done(); break; } }
   private void minis(double x, double y, double w) {
     int n = Bikes.COUNT; boolean two = rows(); double gap = wide ? 6 : 8, cw = two ? Math.min(92, (w - gap * 3) / 4) : wide ? 62 : 76, ch = wide ? 44 : 54, tot = (two ? 4 : n) * (cw + gap) - gap, lim = Math.max(0, tot - w);
     needMini();
