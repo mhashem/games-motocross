@@ -36,8 +36,8 @@ public final class Bikes {
   private void drop(int k) { Bike b = all[k]; if (b.rider == null) return; made.remove((Object) k); b.rider.free(); b.rider = null; G.Img[] old = b.ops != null ? b.pic : new G.Img[] {b.body, b.arm, b.leg, b.tyre}; if (old != null) for (G.Img o : old) if (o != null) o.free(); b.pic = null; b.body = b.arm = b.leg = b.tyre = null; }
   /** The bike with its pictures ready. Call it before opening a layer. */
   Bike need(int k) { Bike b = all[k]; if (!made.isEmpty() && made.get(0) == k) return b; while (!piece(k)) { } made.remove((Object) k); made.add(0, k); while (made.size() > KEEP) drop(made.get(KEEP)); return b; }
-  /** Makes pictures of a bike until System.nanoTime() reaches end, at least one. True when it has all. */
-  boolean ready(int k, long end) { while (!piece(k)) if (System.nanoTime() - end >= 0) return false; return true; }
+  /** Makes pictures of a bike until the slice of time is over, at least one. True when it has all. */
+  boolean ready(int k, Slice time) { while (!piece(k)) if (time.over()) return false; return true; }
   /** Reads the outlines of a bike and its rider. On any thread. */
   void read(int k) { for (String[] o : RiderArt.OPS) Art.read(o); if (all[k].ops != null) for (String[] o : all[k].ops) Art.read(o); }
   /** Makes the next picture of a bike. True if it already had all. */

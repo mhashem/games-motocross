@@ -14,7 +14,8 @@ now() { adb shell pidof $APP | tr -d '\r'; }
 opened() { adb logcat -d -s mudbeast:I | grep "open after" | grep -E "[( ]$1[ )]" | sed 's/.*open after/open after/' | tail -1; }
 opening() { # what happens, seconds after the process began, command on the phone, command that undoes it
   adb shell am force-stop $APP; sleep 1; P=$(adb shell "am start -n $APP/mudbeast.android.MainActivity > /dev/null; until pidof $APP; do sleep 0.1; done; sleep $2; $3 > /dev/null 2>&1" | tr -d '\r' | head -1); sleep 5; [ "$(now)" = "$P" ] || { adb shell am force-stop $APP; alive "$1 $2 s after it began to open"; }
-  adb shell "$4" > /dev/null 2>&1; for i in $(seq 25); do T=$(opened $P); [ -n "$T" ] && break; sleep 1; done; [ -n "$T" ] && [ "$(now)" = "$P" ] || { adb shell am force-stop $APP; alive "$1 $2 s after it began to open, then back"; }; echo "$1 after $2 s: $T"; }
+  adb shell "$4" > /dev/null 2>&1; for i in $(seq 25); do T=$(opened $P); [ -n "$T" ] && break; sleep 1; done; [ -n "$T" ] && [ "$(now)" = "$P" ] || { adb shell am force-stop $APP; alive "$1 $2 s after it began to open, then back"; }; echo "$1 after $2 s: $T"
+  L=$(echo "$T" | sed 's/.*longest frame \([0-9]*\) ms.*/\1/'); [ "$L" -lt 3500 ] || { echo "one frame took $L ms while the game opened: a pause in it would close the game"; exit 1; }; }
 BACK="am start -n $APP/mudbeast.android.MainActivity"; B=$(date +%s)
 opening "nothing" 0 true true; for t in 0.2 0.5 1 1.5 2 3; do opening "home key" $t "input keyevent 3" "$BACK"; done
 adb shell settings put system accelerometer_rotation 0; opening "turned" 1 "settings put system user_rotation 1" "settings put system user_rotation 0"
