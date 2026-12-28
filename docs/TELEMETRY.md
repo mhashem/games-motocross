@@ -299,6 +299,11 @@ Each cell: measured / **allowed**. Fields left out are equal.
 | `eased` | Nm | 0 / **0.0002** | 3.18 / **6.4** | 0.0251 / **0.051** | rocks orange 0.85 s |
 <!-- /tolerance -->
 
+The quad (since v4) weighs twice as much, so its forces and their differences are larger. It is held to a table of its own in `telemetry/tolerance.json`, so that it does not widen the one of the motorcycles. The fields that matter most:
+
+<!-- quad -->
+<!-- /quad -->
+
 ## What v0 did
 
 This is the list the suspension was built from; what became of it is in [SUSPENSION.md](SUSPENSION.md#before-and-after).
