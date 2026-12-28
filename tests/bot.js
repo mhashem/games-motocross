@@ -4,8 +4,8 @@ window.ride = ({ chase = 0, seed = 1, skill = .93, cap = 400, stop = Infinity, c
   const G = window.G, E = G.E; G.chase = chase; let q = seed * 7919 + 17; const R = () => (q = (q * 16807) % 2147483647) / 2147483647, at = {};
   let pace = null, cp = -1, falls = G.state().falls, hold = 0, fan = null, was = false;
   const bob = (o, t) => { const a = Math.sin(((o.t || 0) + t) * o.sp + o.ph) * 1.15; return [o.x + Math.sin(a) * o.l, o.y - Math.cos(a) * o.l]; };
-  // a machine with a 4x4 button: four driven wheels where it climbs, where the ground is loose or rough now or soon, and when it hardly moves with the gas held; two elsewhere, for the speed. four: true or false holds it there
-  const quad = !!G.DEFS[G.bike()].ph.four; let slow = 0; const want = s => { if (four !== undefined) return four; slow = s.g && s.v < 1.5 ? slow + 1 / 30 : 0; return slow > .4 || Math.max(E.height(s.x + 120) - E.height(s.x), E.height(s.x + 40) - E.height(s.x - 40)) > 22 || E.info().zones.some(z => z.t !== 'grass' && s.x > z.a - 120 && s.x < z.b + 20); };
+  // a machine with a 4x4 button: four driven wheels where the ground is loose or rough now or soon, and when it hardly moves; two elsewhere, for the speed, also up a firm climb. four: true or false holds it there
+  const quad = !!G.DEFS[G.bike()].ph.four; let slow = 0; const want = s => { if (four !== undefined) return four; slow = s.g && s.v < 1.5 ? slow + 1 / 30 : 0; return slow > .4 || E.info().zones.some(z => z.t !== 'grass' && s.x > z.a - 120 && s.x < z.b + 20); };
   while (true) {
     const g = G.state(); if (!g.run || g.time >= cap || g.falls >= stop) break;
     const s = E.state(), obs = E.info().all;

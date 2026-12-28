@@ -21,8 +21,8 @@ public final class Bot implements Engine.Api {
   /** Rides for the clock: near full speed, no stops. */ public boolean quick; /** For mountain trails: full gas on a climb, and the brake on a steep way down. */ public boolean climb; private double pv, pk, po; private int cp = -1; private Ob fan; private boolean was;
 
   /** Holds the 4x4 switch where it is instead of using it as a rider would. */ public boolean held4; private double slow;
-  /** A machine with a 4x4 button: four driven wheels where it climbs, where the ground is loose or rough now or soon, and when it hardly moves; two elsewhere, for the speed. */
-  private void drive(double x, double v) { if (held4) return; slow = e.onGround() && v < 1.5 ? slow + 1 / 30.0 : 0; boolean on = slow > .4 || Math.max(e.hAt(x + 120) - e.hAt(x), e.hAt(x + 40) - e.hAt(x - 40)) > 22; for (Track.Zone z : e.tr.zones) on |= !z.t.equals("grass") && x > z.a - 120 && x < z.b + 20; e.want4 = on; }
+  /** A machine with a 4x4 button: four driven wheels where the ground is loose or rough now or soon, and when it hardly moves; two elsewhere, for the speed, also up a firm climb. */
+  private void drive(double x, double v) { if (held4) return; slow = e.onGround() && v < 1.5 ? slow + 1 / 30.0 : 0; boolean on = slow > .4; for (Track.Zone z : e.tr.zones) on |= !z.t.equals("grass") && x > z.a - 120 && x < z.b + 20; e.want4 = on; }
   /** Called after every step, if set: to listen or to look. */ public Runnable each;
   public void start(Level l, long seed) { q = seed * 7919 + 17; road = Pieces.seeded(seed * 77 + 11); last.clear(); e.rnd = new java.util.Random(seed); e.build(l); falls = coins = 0; time = 0; over = false; cp = -1; hard.clear(); }
   /** Falls and rescues at each flag. */ public final java.util.TreeMap<Integer, Integer> hard = new java.util.TreeMap<Integer, Integer>();

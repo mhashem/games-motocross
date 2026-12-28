@@ -37,7 +37,7 @@ public final class Check {
     System.out.printf("%d poses of the rider compared, at most %.4f px apart%n", n, most); if (n < 200 || most > .002) fail("the rider is drawn in another way than in the browser: run node tools/poses.mjs, and change web/rider.js and Rider.java together"); }
 
   /** The letter for so many tries: see web/fit.js. */
-  private static char letter(int ok, int all, double falls) { return ok < all * Fit.NO ? 'n' : ok >= all * Fit.YES && falls <= Fit.CALM ? 'y' : 'h'; }
+  private static char letter(int ok, int all, double falls) { return ok <= all * Fit.NO ? 'n' : ok >= all * Fit.YES && falls <= Fit.CALM ? 'y' : 'h'; }
   /** Measures again how the quad suits every level and every part of the mountain, and compares it with the table. */
   static void fit(int[] sh, int tries) {
     StringBuilder now = new StringBuilder(), far = new StringBuilder(); int k = Bikes.QUAD; long stars = 0;
@@ -49,7 +49,7 @@ public final class Check {
     System.out.println("levels:   " + now + "\nmountain: " + far + "\n" + stars + " levels finished within the target time by a rider who does not hurry");
   }
   /** A table made from 20 tries must not fail on the luck of the tries, but it must fail when the vehicle has become another: y at least 7 of 10 and at most twice the falls; n at most half; h neither all of them with few falls nor none at all. */
-  private static void judge(String what, char said, int ok, int all, double falls) { boolean good = said == 'y' ? ok >= all * .7 && falls <= Fit.CALM * 2 : said == 'n' ? ok <= all * .5 : ok > 0 && (ok < all || falls > Fit.CALM / 2); if (!good) fail(what + ": the table in web/fit.js says " + said + " for the quad, but " + ok + " of " + all + " tries finished, with " + String.format("%.1f", falls) + " falls"); }
+  private static void judge(String what, char said, int ok, int all, double falls) { boolean good = said == 'y' ? ok >= all * .7 && falls <= Fit.CALM * 2 : said == 'n' ? ok <= all * .5 : ok > 0 && (all < 8 || ok < all || falls > Fit.CALM / 2); /* four tries of a part of the mountain are too few to say that a hard one is easy */ if (!good) fail(what + ": the table in web/fit.js says " + said + " for the quad, but " + ok + " of " + all + " tries finished, with " + String.format("%.1f", falls) + " falls"); }
 
   /** The first three bikes ride every seed. The five newer ones ride once, and again only if they did not finish. */
   static void levels(int[] sh, int seeds) {

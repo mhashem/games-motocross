@@ -162,15 +162,26 @@ Real ones have a switch: two-wheel drive turns the rear axle, four-wheel drive b
 - **What it brings:** in two-wheel drive the front half of the weight presses on wheels that do not pull. In four-wheel drive all of it does.
 - **What it costs:** 4% of the force (`loss`) and 5% of the top speed (`top`), for turning the second axle. Judgement (j): the maker only says that steering is lighter in 2WD.
 - **It takes 0.35 s** (`time`) to come in or out, while riding.
-- The start is in two-wheel drive, as in reality. The test rider agrees: over the 100 levels two driven wheels are 5% faster than four, with 17% fewer falls. The choice is kept from ride to ride. When the machine is held up in two-wheel drive with the gas on, the button blinks.
+- The start is in two-wheel drive, as in reality. Over the 100 levels it makes no clear difference to the test rider: 5 tries each took 3265 s with 63 falls in two-wheel drive and 3221 s with 52 in four, without the three levels where luck decides most. It matters on loose climbs and when stuck. The choice is kept from ride to ride. When the machine is held up in two-wheel drive with the gas on, the button blinks.
 
 ### Steepest climbs
 
 Degrees, on 18 m of an even climb with half of the balance help: from a standstill / arriving at 3 m/s. The last column is the highest step (px) out of mud. Browser: `node tests/ride.mjs climb`; Java: `Check climb`, the same within 2 on loose ground and 6 on firm ground.
 
-CLIMBTABLE
+| | hard | grass | snow | rock | loose stones | mud | sand | ice | step |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| سهم | 55 / 57 | 55 / 57 | 51 / 57 | 45 / 48 | 38 / 41 | 26 / 28 | 33 / 36 | 15 / 15 | 24 |
+| غزال | 55 / 57 | 55 / 56 | 49 / 55 | 45 / 46 | 33 / 36 | 23 / 24 | 28 / 30 | 14 / 15 | 20 |
+| ليل | 54 / 56 | 53 / 51 | 49 / 52 | 39 / 42 | 31 / 33 | 21 / 22 | 25 / 28 | 14 / 13 | 20 |
+| جمر | 53 / 56 | 56 / 58 | 53 / 58 | 48 / 49 | 40 / 45 | 27 / 31 | 35 / 39 | 15 / 14 | 24 |
+| ديب | 53 / 56 | 55 / 58 | 52 / 58 | 43 / 48 | 40 / 44 | 27 / 30 | 35 / 38 | 15 / 15 | 24 |
+| رعد | 53 / 56 | 54 / 58 | 52 / 58 | 48 / 49 | 39 / 44 | 26 / 30 | 36 / 39 | 15 / 15 | 24 |
+| قرش | 54 / 56 | 56 / 58 | 51 / 57 | 40 / 51 | 37 / 44 | 29 / 31 | 35 / 39 | 15 / 15 | 26 |
+| شرار | 59 / 59 | 55 / 56 | 48 / 53 | 43 / 45 | 27 / 30 | 19 / 19 | 22 / 24 | 13 / 13 | 16 |
+| فهد, two driven wheels | 53 / 55 | 57 / 57 | 56 / 57 | 44 / 45 | 35 / 38 | 24 / 26 | 29 / 33 | 15 / 15 | 22 |
+| **فهد, four** | 54 / 55 | 56 / 57 | 56 / 57 | 50 / 50 | 46 / 47 | 37 / 39 | 42 / 43 | 19 / 22 | 38 |
 
-- **On loose ground four driven wheels climb steeper than anything else:** 6 to 13 degrees more than two. With two the quad is a little worse than a 450.
+- **On loose ground four driven wheels climb steeper than anything else:** 9 to 13 degrees more than two. With two the quad is a little worse than a 450.
 - **On firm ground** nothing changes: there every vehicle ends by tipping over backwards, not by sliding.
 - **Against the real one:** we found no measured climbing angle. Another maker allows 25 degrees for its quads [14]; this one gives no number and warns that opening the gas suddenly on a hill can flip it over backwards [11]. Standing still it would tip at about 46 degrees (half the wheelbase over 610 mm, c). So the game's 50 to 57 degrees on firm ground are as generous as those of the motorcycles, and the order between the vehicles is what counts.
 - **Calm:** full gas from standing on 30 degrees of hard ground, hands still: its front comes up by 7 degrees; red, orange and blue go over backwards.
@@ -179,9 +190,9 @@ CLIMBTABLE
 
 It does not have to suit every level. [`web/fit.js`](../web/fit.js) has a letter for each of the 100 levels and the 8 parts of the mountain (`y` suits it, `h` hard, `n` does not), measured with 20 tries each, and what holds it up. Java has the same in `Fit.java`. Nothing in the game reads it yet; it is there for a later version that offers a vehicle only where it suits.
 
-- **97 levels and all of the mountain suit it.** Riding for the clock it gets the star for the time in 98; levels 46 and 87 are just too long for its top speed.
-- **Level 20 does not:** it pushes the loose crates in front of it to the foot of the climb and is stuck there. A motorcycle hops over them.
-- **Levels 35 and 97 are hard:** crates again, and hammers that it is slow to get away from.
+- **98 levels and 5 of the 8 parts of the mountain suit it.** STARS
+- **Hard are levels 35 and 97** (9 of 20 tries, and all 20 but with 9 falls each) **and part 7** (9 of 12). **Parts 3 and 4 it hardly ever gets through** (1 and 3 of 12). What stops it is not the big jumps but loose crates and tyres: a motorcycle hops over them; the low, heavy quad pushes them along, up the next climb, to the edge of a gap or onto falling planks, and loses its run-up. In level 97 it is slow to get away from the hammers.
+- A rider who throws in the front axle at the wrong moment has a harder time: on level 20 the test rider first did so in the middle of the climb, pushing crates, and then only 4 of 20 tries came through; with two driven wheels there, all do.
 - The big jumps are no trouble: speed pads and ramps throw it as far as the others.
 - Daily and drawn tracks: all of 31 and of 40.
 - Mountain trails 1 to 4, 8 and 9; on the others it cannot jump the splits (224 px and more across a climb), with two wheels or four. Trail 9, loose stones at 39 degrees, it climbs only with four.
