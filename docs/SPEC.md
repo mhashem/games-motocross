@@ -1,12 +1,12 @@
 # Specification
 
-State of the game on 27 December 2026.
+State of the game on 28 December 2026.
 
 ## Product
 
 - 2D motocross skill game in Arabic (Lebanese). Working title: وحش الوحل.
 - Planned sale: about $1, paid once, on Google Play first. No ads.
-- Planned release form: native app with a core shared by Android, iOS, Windows and Mac. This repository is the browser version, which defines how the game plays.
+- Release form: a browser game and a native app (Java, libGDX) for Android and the Mac from one shared core, iOS later. Both are in this repository and play alike: [NATIVE.md](NATIVE.md).
 
 ## Bikes
 
@@ -77,7 +77,7 @@ Seven levels have something chasing the rider, and some are dark or rainy. The f
 - Uses the special parts too (springs, fans, hammers and the rest).
 - Four pieces are added at a time, each followed by a flag. Night comes and goes every 1500 m.
 - Some coins are worth 5; the chance rises with distance to 30%.
-- The best distance is saved and marked on the road with a flag.
+- The best distance is saved and marked on the road with a flag. It is saved at every pause too, so it is not lost when the game is closed there or the ride is started again.
 
 ## Mountain
 
@@ -128,7 +128,7 @@ The automatic rider proves both sides in both games (`ride.mjs trails`, `Check t
 
 ## Extra tracks
 
-- **Daily**: seven different pieces chosen from the date.
+- **Daily**: seven different pieces chosen from the date. The result of the day is kept; a friend's track of another day leaves it alone.
 - **Drawn**: a line drawn with a finger, plus up to 16 objects (mud, river, falling planks, log, rocks, crates). It can only be shared after its author finishes it. Three save slots.
 - **Challenge**: a finished level, mountain trail, daily or drawn run can be sent as a text code. The other player rides against its ghost.
 
@@ -185,5 +185,4 @@ In a level, `/` is short for a flag. `scree` is loose stones: more grip than san
 ## Open work
 
 - Test on real phones and tune the controls and mountain length.
-- Choose the native core: libGDX (Java) or Rust.
 - Prepare the Google Play release.

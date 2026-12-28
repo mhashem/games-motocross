@@ -143,7 +143,7 @@ Tyres, skids, suspension, brakes, wind, landings and splashes follow the physics
 | `x` | The quad's four-wheel drive: 1 on, 0 off |
 | `tip`, `q` | Control hints seen; sound off |
 
-New keys need a default in `sv`. Existing keys must keep their meaning.
+New keys need a default in `sv` and a line in `take()`, which reads a save and leaves out only what is damaged in it. Existing keys must keep their meaning. If the game is open in two tabs, each takes over what the other saves (`storage` event).
 
 The first version had 12 levels. A save without `v` is upgraded on load: each old level's result moves to its new number (`OLD` in `index.html`).
 

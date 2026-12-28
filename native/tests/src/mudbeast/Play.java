@@ -78,8 +78,23 @@ final class Play {
         if (way == 2) { p.frozen(what + ", left while the ride loads"); p.game.back(); } if (!p.game.run) Check.fail(what + ": the ride does not start"); n++; } }
     System.out.println("opened " + n + " times, most of them picture by picture while leaving, turning and touching: the same screens as when made at once");
   }
+  /** The result of a ride on small and large screens: nothing below the edge, and words that can be read. With the row about the next world, which makes it longest. */
+  private static void results() {
+    for (double[] z : new double[][] {{360, 640}, {320, 568}, {390, 844}, {820, 1180}, {640, 360}, {568, 320}, {844, 390}}) for (int way = 0; way < 3; way++) {
+      Play p = new Play(z[0], z[1]); p.saved = way == 1 ? "tip=1\nstar.8=1\n" : "tip=1\n"; p.open(); if (way == 2) p.game.mountain(); else p.game.start(way == 1 ? 9 : 0); p.run(.5); p.game.finish(); p.run(2); String at = " on the result, way " + way + " at " + (int) z[0] + "x" + (int) z[1];
+      if (!p.game.seen.equals("end")) Check.fail("no result" + at); if (p.game.ui.foot > z[1]) Check.fail("a button reaches " + (int) (p.game.ui.foot - z[1]) + " below the screen" + at); if (p.game.ui.tiny < 13) Check.fail("words of " + p.game.ui.tiny + " on a button" + at); }
+    System.out.println("results fit on seven screens");
+  }
+  /** Records: the best distance is kept at a pause and when starting again; a friend's track of another day leaves today's result alone. And the key R and the wheel of a mouse. */
+  private static void records() {
+    for (int way = 0; way < 2; way++) { Play p = new Play(390, 844); p.saved = "tip=1\nfar=5\n"; p.open(); p.game.endless(); p.run(.1); p.game.e.jump(1000); p.run(.1); if (way == 0) p.game.hidden(); else p.game.restart(); p.run(.2); int far = new Save(p.saved).get("far"); if (far < 10) Check.fail("the best distance is lost, way " + way + ": " + far); if (way == 1 && !(p.game.e.x() < 500)) Check.fail("R does not start again"); }
+    Play p = new Play(390, 844); int today = 20261227; p.saved = "tip=1\nday.date=" + today + "\nday.time=25.5\nday.ghost=0ABCAAAAAAAA\n"; p.open(); p.run(.1);
+    if (!p.game.open("WW1:D" + Codes.e(20261220, 5) + "~0AB7AAAAAAAA:")) Check.fail("an old daily track does not open"); p.run(.5); p.game.finish(); p.run(1.2); Save s = new Save(p.saved); if (s.get("day.date") != today || s.num("day.time") != 25.5) Check.fail("a friend's track of another day wiped out today's result: " + s.get("day.date"));
+    p.game.back(); p.run(.1); p.tap(1, 390 * 2.5 / 4, 844 - 36); if (!p.game.seen.equals("levels")) Check.fail("not on the map but in " + p.game.seen); p.run(.1); double was = p.game.scroll; p.game.wheel(3); p.run(.1); if (!(p.game.scroll > was + 100)) Check.fail("the wheel of the mouse does not move the map");
+    System.out.println("records are kept at a pause, at a new start and beside a friend's old track");
+  }
   static void all() {
-    opening(); bikes(); trails(); four(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
+    results(); records(); opening(); bikes(); trails(); four(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
     for (double[] z : sizes) { Play p = new Play(z[0], z[1]); double[] stop = {35, 33};
       for (int i : new int[] {0, 3, 12, 27, 44, 55, 77, 99}) for (double wait : new double[] {.5, 2.5}) { p.game.start(i); p.run(.1); p.game.touch(1, 0, p.pad(0)[0], p.pad(0)[1]); p.run(wait); p.tap(2, stop[0], stop[1]); p.frozen("level " + (i + 1)); p.keys("", "paused with the gas held"); p.game.back(); if (!p.game.run) Check.fail("does not go on after a pause"); p.game.touch(1, 2, 0, 0); n++; }
       p.game.start(4); p.run(.1); p.game.e.jump(p.game.e.tr.end - 90); p.game.key(0, true); p.run(.15); p.game.back(); p.frozen("just before the finish"); p.game.key(0, false); p.game.back(); n++;

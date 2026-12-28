@@ -12,17 +12,18 @@ public final class Game implements Engine.Api {
   private static final String[] WORDS = {"الرئيسية", "المراحل", "الكراج", "طرقات"}, TAB = {"home", "levels", "garage", "mine"}, TABI = {"home", "map", "garage", "pen"};
   private static final Object[][] NEWS = {{"sand", "رمل! خلّي سرعتك"}, {"spring", "نابض! بينطّك لفوق"}, {"boost", "دعسة سرعة!"}, {"leap", "دعسة وقفزة طويلة"}, {"wind", "هوا بوجهك! ضل عالبنزين"}, {"drum", "بكرات بتلف لورا"}, {"lift", "استنّى المصعد"}, {"hammer", "شاكوش! امرق لما يبعد"}, {"fan", "مراوح بتحملك"}, {"ice", "جليد! خفّف بنزين"}, {"tunnel", "سقف واطي! ما تنط"}, {"elevator", "مصعد لفوق"}};
 
-  private final Host host; public final Synth synth = new Synth(); public final Save sv; public final Engine e = new Engine(this); private final Ui ui = new Ui();
+  private final Host host; public final Synth synth = new Synth(); public final Save sv; public final Engine e = new Engine(this); final Ui ui = new Ui();
   /** For tuning: draws what the physics does over the ride. Only the desktop game can turn it on, with --telemetry. */ public static boolean telemetry;
   private Bikes bikes; private View view; private G g; private double W, H, sl, st, sr, sb, dpr = 1; private boolean wide;
-  private int bike; public String seen = "home"; private Run cur; public boolean run; private boolean over, dirtyArt = true; private double time, slow, wait, msgT, clock, sinceStart; public int falls; private int got, lives, camp; private double far, endT; private String msg = ""; private boolean wasDead;
+  /** The best distance from before this ride: store() may move the saved one on in the middle of it. */ private int best; private int bike; public String seen = "home"; private Run cur; public boolean run; private boolean over, dirtyArt = true; private double time, slow, wait, msgT, clock, sinceStart; public int falls; private int got, lives, camp; private double far, endT; private String msg = ""; private boolean wasDead;
   private final ArrayList<double[]> rec = new ArrayList<double[]>(); private double recT; private G.Img shot; private final ArrayList<String> lastP = new ArrayList<String>(); private int sheet = -1, /** The mountain trail whose card is open. */ climb = -1; private Runnable later; private boolean[] tips;
 
   /** One ride: which mode, which track, and whose ghost to race. */
   private static final class Run { char kind; int i; Level l; Codes.Ghost gh; boolean friend, own; String code, last; /** l level, e endless, m mountain, d daily, t drawn, u mountain trail */ Run(char kind, Level l) { this.kind = kind; this.l = l; } }
 
   public Game(Host host) { this.host = host; sv = new Save(host.load()); bike = (int) U.clamp(sv.get("bike"), 0, Bikes.COUNT - 1); synth.mute = sv.get("mute") == 1; }
-  private void store() { sv.set("bike", bike); sv.set("mute", synth.mute ? 1 : 0); host.save(sv.toString()); }
+  /** The best distance is kept at every pause too, because the phone may close the game there. */
+  private void store() { if (cur != null && cur.kind == 'e' && far > sv.num("far")) sv.set("far", Math.floor(far)); sv.set("bike", bike); sv.set("mute", synth.mute ? 1 : 0); host.save(sv.toString()); }
 
   // ================= what the engine asks
   @Override public Bikes.Bike bike() { return bikes == null ? new Bikes(null).all[bike] : bikes.all[bike]; }
@@ -76,6 +77,10 @@ public final class Game implements Engine.Api {
   private final boolean[] typed = new boolean[4];
   /** A keyboard, for computers: 0 gas, 1 brake, 2 lean back, 3 lean forward. */
   public void key(int i, boolean down) { typed[i] = down && run; if (typed[i]) pressPad(i); else keys(); }
+  /** The key R: the same ride from the start. */
+  public void restart() { if (run && later == null) again(); }
+  /** The wheel of a mouse, or two fingers on a trackpad: moves the lists. Steps of the wheel, down is positive. */
+  public void wheel(double steps) { if (sheet >= 0 || climb >= 0) return; if (seen.equals("levels")) { scroll += steps * 60; speed = 0; } else if (seen.equals("trails")) { trailY += steps * 60; trailV = 0; } }
   private boolean holds(int i) { return typed[i] || run && fingers.containsValue(i); }
   private void keys() { e.key.gas = holds(0); e.key.brake = holds(1); e.key.back = holds(2); e.key.fwd = holds(3); }
   private void letGo() { fingers.clear(); for (int i = 0; i < 4; i++) typed[i] = false; e.key.clear(); }
@@ -94,7 +99,7 @@ public final class Game implements Engine.Api {
   public Level level(int i) { Level l = Data.LEVELS[i].copy(); l.n = (i + 1) + ". " + l.n; return l; }
   public void start(int i) { Run r = new Run('l', level(i)); r.i = i; r.gh = ghost(sv.str("ghost." + i)); play(r); }
   private static Codes.Ghost ghost(String s) { try { return s.isEmpty() ? null : Codes.ghost(s); } catch (RuntimeException e) { return null; } }
-  public void endless() { lastP.clear(); Level l = new Level(); l.n = "بلا نهاية"; l.w = (int) (Math.random() * 8); l.help = 1; l.endless = true; l.seed = Math.floor(Math.random() * 9999); play(new Run('e', l)); }
+  public void endless() { store(); lastP.clear(); Level l = new Level(); l.n = "بلا نهاية"; l.w = (int) (Math.random() * 8); l.help = 1; l.endless = true; l.seed = Math.floor(Math.random() * 9999); play(new Run('e', l)); }
   public void mountain() { if (sv.get("mt.part") >= Pieces.PARTS) for (String k : new String[] {"mt.part", "mt.camp", "mt.falls", "mt.time"}) sv.set(k, 0); Run r = new Run('m', Pieces.mountain(sv.get("mt.part"))); r.i = sv.get("mt.part"); play(r); }
   /** A mountain trail, from 0. */
   public void trail(int i) { Run r = new Run('u', Data.TRAILS[i].copy()); r.i = i; r.gh = ghost(sv.str("hi.ghost." + i)); play(r); }
@@ -109,7 +114,7 @@ public final class Game implements Engine.Api {
   public boolean ready() { return drawn && loading == 0; }
   private void play(Run r) { later = null; cur = r; loading = 2; show("game"); }
   private void begin() {
-    Run r = cur; if (dirtyArt) dirtyArt = false; e.want4 = has4() && sv.get("four") == 1; e.build(r.l); view.reset(); drawn = false; time = far = endT = recT = slow = 0; falls = got = camp = 0; lives = 3; missAt = -1; missN = 0; offer = false; over = wasDead = false; rec.clear(); if (shot != null) { shot.free(); shot = null; } if (r.kind == 'm') { camp = sv.get("mt.camp"); e.goCp(camp); } run = true; sinceStart = 0; tips = null; letGo();
+    Run r = cur; if (dirtyArt) dirtyArt = false; e.want4 = has4() && sv.get("four") == 1; e.build(r.l); view.reset(); drawn = false; time = far = endT = recT = slow = 0; falls = got = camp = 0; lives = 3; missAt = -1; missN = 0; offer = false; over = wasDead = false; best = sv.get("far"); rec.clear(); if (shot != null) { shot.free(); shot = null; } if (r.kind == 'm') { camp = sv.get("mt.camp"); e.goCp(camp); } run = true; sinceStart = 0; tips = null; letGo();
     String n = r.kind == 'l' ? news(r.i) : ""; say(r.friend ? "اسبق " + trim(r.gh.t) + " ثانية!" : r.kind == 'e' ? "لوين بتوصل؟" : r.kind == 'm' ? "مخيم " + (r.i * Pieces.CAMPS + camp) : n.isEmpty() ? r.l.n : n); if (!n.isEmpty()) msgT = 2.4; if (r.kind == 'l' && sv.get("tip") == 0) tips = new boolean[] {true, true, true, true};
   }
   private static final int[] FIRST = new int[NEWS.length]; static { for (int k = 0; k < NEWS.length; k++) { FIRST[k] = -1; for (int i = 0; i < 100 && FIRST[k] < 0; i++) for (String p : Data.LEVELS[i].p.split("\\|")) if (p.trim().split(" ")[0].equals(NEWS[k][0])) { FIRST[k] = i; break; } } }
@@ -117,7 +122,7 @@ public final class Game implements Engine.Api {
   static String news(int i) { for (int k = 0; k < NEWS.length; k++) if (FIRST[k] == i) return (String) NEWS[k][1]; return Data.LEVELS[i].chase > 0 ? "في شي وراك! ما توقف" : ""; }
   private void pause() { if (!run || endT > 0) return; show("stop"); synth.hush(); store(); }
   private void resume() { show("game"); run = true; }
-  private void leave() { if (cur == null) { show("home"); return; } if (cur.kind == 'e' && far > sv.num("far")) sv.set("far", Math.floor(far)); store(); if (cur.kind == 'l') { show("levels"); goTo = cur.i; } else if (cur.kind == 'u') trails(cur.i); else if (cur.own) show("draw"); else show(cur.kind == 'd' || cur.kind == 't' ? "mine" : "home"); }
+  private void leave() { if (cur == null) { show("home"); return; } store(); if (cur.kind == 'l') { show("levels"); goTo = cur.i; } else if (cur.kind == 'u') trails(cur.i); else if (cur.own) show("draw"); else show(cur.kind == 'd' || cur.kind == 't' ? "mine" : "home"); }
   private void again() { if (cur.kind == 'l' && !cur.friend) start(cur.i); else if (cur.kind == 'u' && !cur.friend) trail(cur.i); else if (cur.kind == 'e') endless(); else if (cur.kind == 'm') mountain(); else play(cur); }
   static String fmt(double t) { return t >= 60 ? (int) (t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (int) (t % 60) : trim(t) + " ث"; }
   private static String trim(double t) { long q = Math.round(t * 10); return q / 10 + "." + q % 10; }
@@ -136,13 +141,13 @@ public final class Game implements Engine.Api {
         if (i < 99 && sv.open(i + 1)) { go = "اللي بعدها"; next = new Runnable() { @Override public void run() { start(i + 1); } }; } else if (i < 99) rows = new String[] {rows[0], f, "العالم الجاي بدو " + Save.need(i + 1) + " نجمة، ومعك " + sv.total()}; } }
     else if (r.kind == 'u') { final int i = r.i; double was = sv.summit(i); title = i == Data.TRAILS.length - 1 ? "وصلت لسقف الدني!" : "وصلت عالقمة!"; if (was == 0) { got += r.l.pay; sv.earn(r.l.pay); } boolean better = was > 0 && t < was; if (was == 0 || better) { sv.set("hi.time." + i, t); sv.set("hi.bike." + i, bike); sv.set("hi.ghost." + i, r.last); }
       rows = new String[] {better ? "رقم جديد! كان " + fmt(was) : "طلعت " + shape(i).high + " م", f}; if (i < Data.TRAILS.length - 1) { go = "اللي بعدها"; next = new Runnable() { @Override public void run() { trails(i + 1); } }; } }
-    else if (r.kind == 'd') { double was = sv.get("day.date") == r.i ? sv.num("day.time") : 0; if (was == 0 || t < was) { sv.set("day.date", r.i); sv.set("day.time", t); sv.set("day.ghost", r.last); if (was > 0) rows = new String[] {"رقم جديد! كان " + fmt(was), f}; } }
+    else if (r.kind == 'd' && r.i == host.today()) /* a friend's track of another day is no result of today */ { double was = sv.get("day.date") == r.i ? sv.num("day.time") : 0; if (was == 0 || t < was) { sv.set("day.date", r.i); sv.set("day.time", t); sv.set("day.ghost", r.last); if (was > 0) rows = new String[] {"رقم جديد! كان " + fmt(was), f}; } }
     else if (r.own && !r.friend) { proof.put(r.code, r.last); rows = new String[] {"الطريق بينلعب. فيك تبعته هلق!", f}; }
     if (r.friend) { title = t < r.gh.t ? "سبقت رفيقك!" : "رفيقك أسرع!"; rows = new String[] {"وقته " + fmt(r.gh.t), f}; }
     ending(title, fmt(t), r.l.n, stars, go, next, true, .8, rows);
   }
   private boolean snapNow;
-  private void gameOver() { int m = (int) far, was = sv.get("far"); boolean b = m > was; if (b) sv.set("far", m); ending(b && was > 0 ? "رقم جديد!" : "خلصت الخوذات!", m + " م", bikes.all[bike].n, -1, "عيدها", null, false, 0, b ? was > 0 ? "كان رقمك " + was + " م" : "أول رقم إلك!" : "رقمك " + was + " م، ناقصك " + (was - m + 1) + " م"); }
+  private void gameOver() { int m = (int) far, was = best; boolean b = m > was; ending(b && was > 0 ? "رقم جديد!" : "خلصت الخوذات!", m + " م", bikes.all[bike].n, -1, "عيدها", null, false, 0, b ? was > 0 ? "كان رقمك " + was + " م" : "أول رقم إلك!" : "رقمك " + was + " م، ناقصك " + (was - m + 1) + " م"); }
   private final java.util.HashMap<String, String> proof = new java.util.HashMap<String, String>();
   private String message(Run r) { String h = r.kind == 'l' ? "M" + Codes.e(r.i, 2) : r.kind == 'u' ? "P" + Codes.e(r.i, 2) : r.kind == 'd' ? "D" + Codes.e(r.i, 5) : "T" + r.code + "."; return "وحش الوحل: فيك تسبق وقتي؟\nWW1:" + h + "~" + r.last + ":"; }
   private String codeNote = "";
@@ -166,7 +171,7 @@ public final class Game implements Engine.Api {
     boolean over3d = seen.equals("home") || seen.equals("game") || seen.equals("stop") || seen.equals("end");
     if (over3d) { if (!seen.equals("stop") && !seen.equals("end")) e.update(dt, run); // a paused or finished ride stands still
       if (run && endT > 0) { endT -= real; if (shot == null && endT < .5) snap(); if (endT <= 0) { endT = 0; gameOver(); } } if (snapNow) { snapNow = false; snap(); }
-      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, zoom(), dpr); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
+      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && best > 60 ? best * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, zoom(), dpr); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
     else { g.ink(Ui.SAND); g.rect(0, 0, w, h); }
     synth.motor(e.motor, e.pop(), run); synth.ride(e.ears, run);
     ui.blocked = sheet >= 0 || climb >= 0; boolean tab = seen.equals("trails"); for (String t : TAB) tab |= t.equals(seen);
@@ -178,7 +183,7 @@ public final class Game implements Engine.Api {
   private double zoom() { return U.clamp(Math.min(W / 800, H / 520), .62, 1.25); }
   private double ride(double dt, double real) {
     boolean dead = e.dead > 0; if (dead && !wasDead) slow = .42; wasDead = dead; if (slow > 0) { slow -= dt; dt *= .25; } time += dt; sinceStart += real; while (recT <= time && rec.size() < 900) { rec.add(new double[] {e.x(), e.y(), e.angle()}); recT += .2; }
-    if (cur.kind == 'e') { double m = e.x() / 50 - 4, best = sv.num("far"); if (m > far) { if ((int) (m / 1000) > (int) (far / 1000) && lives < 3) { lives++; say("خوذة زيادة!"); } else if (best > 60 && far <= best && m > best) say("كسرت رقمك!"); far = m; } }
+    if (cur.kind == 'e') { double m = e.x() / 50 - 4; if (m > far) { if ((int) (m / 1000) > (int) (far / 1000) && lives < 3) { lives++; say("خوذة زيادة!"); } else if (best > 60 && far <= best && m > best) say("كسرت رقمك!"); far = m; } }
     if (cur.kind == 'm' && e.cpI > camp) { camp = e.cpI; sv.set("mt.camp", camp); sv.set("mt.time", sv.num("mt.time") + time); sv.set("mt.falls", sv.get("mt.falls") + falls); time = 0; falls = 0; store(); say("مخيم " + (cur.i * Pieces.CAMPS + camp) + "، انحفظ!"); synth.beep(660, 990, .25, false); }
     return dt;
   }
@@ -193,10 +198,10 @@ public final class Game implements Engine.Api {
     if (W >= 350) { double d = e.mud(); g.ink(U.alpha(Ui.INK, .14)); g.save(); g.translate(q - 18, my - 13); drop(g, 1); g.fill(); if (d > .02) { g.save(); g.window(q - 20, my + 12 - 25 * d, 22, 26 * d); drop(g, 1); g.ink("#6b4122"); g.fill(); g.endWindow(); g.restore(); } g.restore(); q -= 30; }
     if (k == 'u') { String m = Math.max(0, Math.round(e.y() / 50)) + " م"; double hw = g.measure(m, 15, G.BODY); ui.draw("high", p, my, 15, Ui.INK); ui.text(m, p + 12, my, 15, G.BODY, -1, Ui.INK); p += 24 + Math.max(34, hw); if (e.cpI > missAt) offer = false; if (offer) offers(y + 58); }
     String cs = "" + got; double cw = g.measure(cs, 17, G.BODY); ui.text(cs, q, my, 17, G.BODY, 1, Ui.INK); ui.coin(q - cw - 15, my, 10); q -= cw + 34;
-    if (k == 'e') for (int i = 0; i < 3; i++) ui.helmet((p + q) / 2 - 45 + i * 30, my - 12, 26, i < lives); else if (q - p > (k == 'u' ? 24 : 20)) { double f = U.clamp(e.progress(), 0, 1); g.ink(Ui.DUNE); g.round(p, my - 4, q - p, 8, 4); g.ink(Ui.FIRE); g.round(p, my - 4, Math.max(8, (q - p) * f), 8, 4); g.ink(Ui.SAND); g.disc(p + (q - p) * f, my, 10); g.ink(Ui.FIRE); g.disc(p + (q - p) * f, my, 7); }
+    if (k == 'e') { p = a + 22 + g.measure(t, 18, G.BODY); q += 6; double each = Math.min(30, (q - p) / 3); for (int i = 0; i < 3; i++) ui.helmet((p + q) / 2 + (i - 1.5) * each, my - each * .4, each * .87, i < lives); } else if (q - p > (k == 'u' ? 24 : 20)) { double f = U.clamp(e.progress(), 0, 1); g.ink(Ui.DUNE); g.round(p, my - 4, q - p, 8, 4); g.ink(Ui.FIRE); g.round(p, my - 4, Math.max(8, (q - p) * f), 8, 4); g.ink(Ui.SAND); g.disc(p + (q - p) * f, my, 10); g.ink(Ui.FIRE); g.disc(p + (q - p) * f, my, 7); }
     if (has4()) button4(real); String[] names = {"بنزين", "فرام ورجوع", "ميّل لورا", "ميّل لقدّام"}; if (sinceStart > 9) tips = null;
     for (int i = 0; i < 4; i++) { double[] r = pad(i); boolean on = i == 0 ? e.key.gas : i == 1 ? e.key.brake : i == 2 ? e.key.back : e.key.fwd; double d = on ? 5 : 0, cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2 + d, rr = r[2] * .33; g.ink(i == 0 ? Ui.RUST : U.c("#d0b287")); g.round(r[0], r[1] + 7, r[2], r[3], rr); g.ink(i == 0 ? U.c(on ? "#ff9447" : "#ff7a1a") : on ? Ui.WHITE : Ui.SAND); g.round(r[0], r[1] + d, r[2], r[3], rr); if (i < 2) ui.draw(i == 0 ? "gas" : "brake", cx, cy, r[2] * .54, Ui.INK); else ui.lean(cx, cy, r[2] * .72, i == 2, has4());
-      if (tips != null && tips[i]) { double up = i == 0 || i == 2 ? 48 : 12, tw = g.measure(names[i], 14, G.BODY) + 20, tx = U.clamp(cx - tw / 2, 6, W - tw - 6), ty = r[1] - up - 30; g.ink(Ui.SAND); g.round(tx, ty, tw, 30, 11); g.begin(); g.move(cx - 7, ty + 29); g.line(cx + 7, ty + 29); g.line(cx, ty + 37); g.close(); g.fill(); ui.text(names[i], tx + tw / 2, ty + 15, 14, G.BODY, 0, Ui.INK); } }
+      if (tips != null && tips[i]) { double up = i == 0 || i == 2 && !has4() || i == 1 && W < 420 ? 48 : 12, /* on the quad the 4x4 button is over the lean buttons */ tw = g.measure(names[i], 14, G.BODY) + 20, tx = U.clamp(cx - tw / 2, 6, W - tw - 6), ty = r[1] - up - 30; g.ink(Ui.SAND); g.round(tx, ty, tw, 30, 11); g.begin(); g.move(cx - 7, ty + 29); g.line(cx + 7, ty + 29); g.line(cx, ty + 37); g.close(); g.fill(); ui.text(names[i], tx + tw / 2, ty + 15, 14, G.BODY, 0, Ui.INK); } }
   }
   private static void drop(G g, double s) { g.svg("M9 1C13 8 17 12 17 17C17 21.4 13.4 25 9 25C4.600 25 1 21.4 1 17C1 12 5 8 9 1Z"); }
   private void stop() {
@@ -208,9 +213,9 @@ public final class Game implements Engine.Api {
   private double[] panel(double w, double h) { w = Math.min(wide ? 560 : w, W - 32); double x = (W - w) / 2, y = Math.max(st + 8, (H - h) / 2); g.ink(Ui.SAND); g.round(x, y, w, h, 28); return new double[] {x, y, w, h}; }
 
   private void end(double dt) {
-    clockEnd += dt; shade(.8); double pop = U.clamp(clockEnd / .35, 0, 1), cx = W / 2, pw, y; boolean small = !wide && H < 620; double colW, colX;
-    if (wide) { pw = Math.min(W * .42, (H - st - sb - 80) * 1.55); colW = Math.min(W * .44, 380); double tot = pw + 30 + colW, x0 = (W - tot) / 2; cx = x0 + tot - pw / 2 - 6; colX = x0; polaroid(cx, H / 2, pw, pop); cx = colX + colW / 2; y = Math.max(st + 16, H / 2 - 150); ui.fit(eTitle, cx, y + 20, 36, G.HEAD, 0, Ui.SAND, colW); y += 48; }
-    else { pw = Math.min(small ? 280 : 380, W - 44); colW = Math.min(W - 32, 440); colX = (W - colW) / 2; double need = 68 + pw * .625 + 60 + (eStars >= 0 ? 66 : 0) + eRows.length * 26 + 40 + 160; y = Math.max(st + 10, (H - need) / 2); ui.fit(eTitle, cx, y + 26, small ? 36 : 46, G.HEAD, 0, Ui.SAND, W - 40); y += 68; polaroid(cx, y + (pw * .625 + 58) / 2, pw, pop); y += pw * .625 + 74; }
+    clockEnd += dt; shade(.8); double pop = U.clamp(clockEnd / .35, 0, 1), cx = W / 2, pw, y; boolean small = !wide && H < 720; double colW, colX;
+    if (wide) { pw = Math.max(120, Math.min(Math.min(W * .42, (H - st - sb - 80) * 1.55), W - sl - sr - 62 - 330)); colW = Math.min(W - sl - sr - 62 - pw, 380); double tot = pw + 30 + colW, x0 = (W - tot) / 2; cx = x0 + tot - pw / 2 - 6; colX = x0; polaroid(cx, H / 2, pw, pop); cx = colX + colW / 2; y = Math.max(st + 16, H / 2 - 150); ui.fit(eTitle, cx, y + 20, 36, G.HEAD, 0, Ui.SAND, colW); y += 48; }
+    else { double rest = 68 + 74 + (eStars >= 0 ? small ? 58 : 70 : 0) + eRows.length * (small ? 23 : 26) + 40 + (small ? 54 : 64) * 2 + 16 + 10; /* the picture gets smaller until everything has room */ pw = Math.max(120, Math.min(Math.min(small ? 280 : 380, W - 44), (H - st - sb - 16 - rest) / .625)); colW = Math.min(W - 32, 440); colX = (W - colW) / 2; double need = rest + pw * .625; y = Math.max(st + 6, (H - sb + st - need) / 2); ui.fit(eTitle, cx, y + 26, small ? 36 : 46, G.HEAD, 0, Ui.SAND, W - 40); y += 68; polaroid(cx, y + (pw * .625 + 58) / 2, pw, pop); y += pw * .625 + 74; }
     if (eStars >= 0) { double r = wide || small ? 22 : 28; for (int i = 0; i < 3; i++) { double k = U.clamp((clockEnd - .3 - i * .18) / .2, 0, 1), big = (eStars >> i & 1) == 1 ? 1 + .5 * Math.sin(k * Math.PI) : 1; ui.star(cx + (i - 1) * r * 2.5, y + r - (i == 1 ? 6 : 0), r * big, (eStars >> i & 1) == 1 && k > 0, U.alpha(Ui.SAND, .25)); } y += r * 2 + 14; }
     for (String s : eRows) { ui.fit(s, cx, y + 10, small || wide ? 15 : 17, G.BODY, 0, Ui.SAND, colW); y += small || wide ? 23 : 26; } String c = "+" + got; double cw = g.measure(c, 22, G.BODY); ui.text(c, cx - 14, y + 16, 22, G.BODY, 0, Ui.SAND); ui.coin(cx + cw / 2 + 4, y + 16, 13); y += 40;
     double bh = wide || small ? 54 : 64; ArrayList<String> sq = new ArrayList<String>(); if (eNext != null) sq.add("again"); if (eSend) sq.add("send"); sq.add("map"); double sw = sq.size() * (bh + 12) - 12; int hit = -1;
@@ -259,7 +264,7 @@ public final class Game implements Engine.Api {
   }
 
   // ---- the map: every world is a stretch of muddy road with ten stops
-  private double scroll, speed, chipX; private int goTo = -1;
+  double scroll; private double speed, chipX; private int goTo = -1;
   private double stopX(int k, int j) { return .5 + .3 * Math.sin((j + k * 10) * 1.25 + .6) * (j % 3 == 2 ? .55 : 1); } private static double stopY(int j) { return 112 + j * 102; }
   private static final String[][] TREE = {{"pine", "M0 -26L3.4 -8H1.8L4 2H-4L-1.8 -8H-3.4Z"}, {"palm", "M-.4 2L.3 -17Q-3 -20 -5 -14Q-4.5 -22 0 -20Q-2 -25 1 -26Q1 -22 1 -20Q5 -22 5.5 -14Q3.5 -19 1 -17L.9 2Z"}, {"cactus", "M-1 2V-20Q0 -23 1 -20V-10H2.2V-15Q3 -17 3.6 -15V-7H1V2ZM-1 -6H-3.6V-13Q-3 -15 -2.3 -13V-9H-1Z"}, {"dead", "M-.5 2L-.3 -8L-3.5 -16L-3 -17L-.2 -11L0 -24L.5 -24L.6 -13L3.2 -20L3.8 -19L.8 -8L.9 2Z"}, {"crystal", "M-3 2L-4 -9L-2 -15L-.8 -8L.2 -24L2 -17L2.2 -8L3.6 -13L4 -8L3 2Z"}, {"spire", "M-4.5 2L-2.5 -10L-1 -15L0 -9L1.5 -21L3 -8L4.500 2Z"}};
   private double road(int k, double y) { int j = (int) Math.floor((y - 112) / 102); double y0 = j < 0 ? 0 : stopY(j), y1 = j >= 9 ? LH : stopY(j + 1), a = j < 0 ? .5 : stopX(k, j), b = j >= 9 ? .5 : stopX(k, j + 1), t = U.clamp((y - y0) / (y1 - y0), 0, 1); return U.mix(a, b, U.ease(t)); }
@@ -365,7 +370,7 @@ public final class Game implements Engine.Api {
   private void keep() { sv.set("track." + slot, Codes.encode(art)); sv.set("slot", slot); store(); }
   private void snapshot() { undo.add(art.copy()); if (undo.size() > 30) undo.remove(0); }
   private void board() {
-    if (art == null) pick(); double x = sl + 14, r = W - sr - 14, y = st + 10; if (ui.icon("right", r - 24, y + 24, 23, Ui.DUNE)) { show("mine"); return; } ui.text("ارسم طريقك", r - 62, y + 24, 26, G.HEAD, 1, Ui.INK);
+    if (art == null) pick(); double x = sl + 14, r = W - sr - 14, y = st + 10; if (ui.icon("right", r - 24, y + 24, 23, Ui.DUNE)) { show("mine"); return; } ui.fit("ارسم طريقك", r - 62, y + 24, 26, G.HEAD, 1, Ui.INK, r - 62 - x - 3 * 46);
     for (int i = 0; i < 3; i++) { double q = x + (2 - i) * 46; boolean on = i == slot; g.ink(on ? Ui.FIRE : Ui.DUNE); g.round(q, y + 4, 40, 40, 14); ui.text("" + (i + 1), q + 20, y + 24, 20, G.HEAD, 0, Ui.INK); if (ui.tap(q - 3, y, 46, 48)) { sv.set("slot", i); pick(); } } y += 58;
     int cols = wide ? 9 : 5, rows = wide ? 1 : 2; double tw = (r - x - (cols - 1) * 8) / cols, th = wide ? 52 : 60, bh = wide ? 48 : 58, bot = H - sb - 12 - bh; double ph = Math.min(bot - y - rows * (th + 8) - 8 - 26, (r - x) * .95); World q = Data.WORLDS[art.w]; g.window(x, y, r - x, ph); g.linear(0, y, 0, y + ph, q.sky); g.rect(x, y, r - x, ph); double[] S = Codes.shape(art.h); double w = r - x; int NP = Codes.NP;
     for (int n = 0; n < 2; n++) { g.begin(); if (n == 0) g.move(x, y + ph); for (int i = 0; i < NP; i++) g.line(x + i / (NP - 1.0) * w, hy(S[i], y, ph)); if (n == 0) { g.line(r, y + ph); g.close(); g.ink(U.rgb(q.soil[1])); g.fill(); } else { g.ink(U.rgb(q.grass[1])); g.width(7); g.round(false); g.stroke(); } }

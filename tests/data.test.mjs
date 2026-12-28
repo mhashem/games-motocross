@@ -189,3 +189,7 @@ test('a build runs again after a failed download, and only then', async () => {
   const busy = "Could not GET 'https://repo.maven.apache.org/maven2/x.pom'. Received status code 429 from server: Too Many Requests";
   assert.deepEqual(run(busy, 1), [0, 1]); assert.deepEqual(run(busy, 3), [0, 3]); assert.deepEqual(run(busy, 99), [3, 5], 'it gives up, and says so'); assert.deepEqual(run('Compilation failed; see the compiler error output for details.', 2), [3, 1], 'a real fault counts at once');
 });
+
+test('the marks on the letters (shadda and the like) sit close above them in the Java game', () => {
+  for (const font of ['lalezar', 'cairo-bold']) { const b = readFileSync(new URL(`../native/assets/${font}.sdf`, import.meta.url)), W = b.readInt32BE(0), n = b.readInt32BE(8), pad = b.readFloatBE(16), pixels = 24 + n * 32; let seen = 0;
+    for (let i = 0; i < n; i++) { const o = 24 + i * 32, [c, x, y, w, h] = [0, 1, 2, 3, 4].map(k => b.readInt32BE(o + k * 4)); if (c < 0x64b || c > 0x652) continue; seen++; let low = h - 1; while (low > 0 && !b.subarray(pixels + (y + low) * W + x, pixels + (y + low) * W + x + w).some(v => v > 127)) low--; assert.ok(h - 1 - low <= pad, `${font}: ${h - 1 - low} empty rows under the mark ${c.toString(16)}, so it stands that far above its letter`); } assert.equal(seen, 8); } });
