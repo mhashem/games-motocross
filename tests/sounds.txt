@@ -1,0 +1,202 @@
+# Rides for tests/sounds.mjs: what is heard on every ground (docs/SOUNDS.md). Written as telemetry/scenarios.txt.
+terrain 1
+
+scenario hear-hard
+about rolling on hard, then full gas, rolling, and the full brake
+world 5
+track flat 400 0
+start 2000 0 0 3
+steps 600
+agree 2
+hits 1
+drive -90 g150 -90 b180 -90
+
+scenario hear-grass
+about rolling on grass, then full gas, rolling, and the full brake
+world 0
+track flat 400 0
+start 2000 0 0 3
+steps 600
+agree 2
+hits 1
+drive -90 g150 -90 b180 -90
+
+scenario hear-snow
+about rolling on snow, then full gas, rolling, and the full brake
+world 3
+track flat 400 0
+start 2000 0 0 3
+steps 600
+agree 2
+hits 1
+drive -90 g150 -90 b180 -90
+
+scenario hear-rock
+about rolling on rock, then full gas, rolling, and the full brake
+world 5
+track slope 0 400 rock
+start 2000 0 0 3
+steps 600
+agree 2
+hits 1
+drive -90 g150 -90 b180 -90
+
+scenario hear-scree
+about rolling on scree, then full gas, rolling, and the full brake
+world 5
+track slope 0 400 scree
+start 2000 0 0 3
+steps 600
+agree 2
+hits 1
+drive -90 g150 -90 b180 -90
+
+scenario hear-mud
+about rolling on mud, then full gas, rolling, and the full brake
+world 5
+track slope 0 400 mud
+start 2000 0 0 3
+steps 600
+agree 2
+hits 1
+drive -90 g150 -90 b180 -90
+
+scenario hear-sand
+about rolling on sand, then full gas, rolling, and the full brake
+world 5
+track slope 0 400 sand
+start 2000 0 0 3
+steps 600
+agree 2
+hits 1
+drive -90 g150 -90 b180 -90
+
+scenario hear-ice
+about rolling on ice, then full gas, rolling, and the full brake
+world 5
+track slope 0 400 ice
+start 2000 0 0 3
+steps 600
+agree 2
+hits 1
+drive -90 g150 -90 b180 -90
+
+scenario hear-wood
+about over rope bridges, with the gas and then the brake
+world 5
+track flat 40 0|bridge|bridge|bridge|flat 60 0
+start 700 0 0 5
+steps 480
+agree 1
+hits 1
+drive -60 g200 b60 -160
+
+scenario hear-water
+about through a long shallow stream
+world 5
+track flat 60 0|water 160 34|flat 60 0
+start 800 0 0 7
+steps 600
+agree 1
+hits 1
+drive g420 -180
+
+scenario land-hard
+about dropped flat from 1.5 m on hard, rolling at 6 m/s
+world 5
+track flat 400 0
+start 2000 1.5 0 6
+steps 300
+agree 1.5
+hits 1
+drive -300
+
+scenario land-grass
+about dropped flat from 1.5 m on grass, rolling at 6 m/s
+world 0
+track flat 400 0
+start 2000 1.5 0 6
+steps 300
+agree 1.5
+hits 1
+drive -300
+
+scenario land-snow
+about dropped flat from 1.5 m on snow, rolling at 6 m/s
+world 3
+track flat 400 0
+start 2000 1.5 0 6
+steps 300
+agree 1.5
+hits 1
+drive -300
+
+scenario land-rock
+about dropped flat from 1.5 m on rock, rolling at 6 m/s
+world 5
+track slope 0 400 rock
+start 2000 1.5 0 6
+steps 300
+agree 1.5
+hits 1
+drive -300
+
+scenario land-scree
+about dropped flat from 1.5 m on scree, rolling at 6 m/s
+world 5
+track slope 0 400 scree
+start 2000 1.5 0 6
+steps 300
+agree 1.5
+hits 1
+drive -300
+
+scenario land-mud
+about dropped flat from 1.5 m on mud, rolling at 6 m/s
+world 5
+track slope 0 400 mud
+start 2000 1.5 0 6
+steps 300
+agree 1.5
+hits 1
+drive -300
+
+scenario land-sand
+about dropped flat from 1.5 m on sand, rolling at 6 m/s
+world 5
+track slope 0 400 sand
+start 2000 1.5 0 6
+steps 300
+agree 1.5
+hits 1
+drive -300
+
+scenario land-ice
+about dropped flat from 1.5 m on ice, rolling at 6 m/s
+world 5
+track slope 0 400 ice
+start 2000 1.5 0 6
+steps 300
+agree 1.5
+hits 1
+drive -300
+
+scenario land-water
+about dropped from 1.5 m into a shallow stream
+world 5
+track flat 60 0|water 160 34|flat 60 0
+start 1800 1.5 0 6
+steps 300
+agree 0.8
+hits 1
+drive -300
+
+scenario hops
+about over three jumps with the gas held
+world 5
+track flat 40 0|jump 60|flat 40 0|jump 60|flat 40 0|jump 60|flat 80 0
+start 700 0 0 6
+steps 600
+agree 1.2
+hits 1
+drive g600

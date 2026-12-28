@@ -31,8 +31,8 @@ public final class Ears extends EarsData {
       add(SPRING, vol[SPRING] * Math.min(1, Math.max(0, Math.abs(I[w + DIP]) - DIP_FROM) / QUICK), 1);
       if (I[w + BRAKE] > 0) add(BRAKES, vol[BRAKES] * Math.min(1, Math.sqrt(I[w + BRAKE] / (W * I[TOP] * HEAT))), LOW + (HIGH - LOW) * Math.min(1, far / RACE)); }
     double blow = Math.max(0, I[SPEED] - CALM) / (GALE - CALM); if (blow > 0) add(WIND, vol[WIND] * Math.min(1.3, blow * blow), LOW + (HIGH - LOW) * Math.min(1.2, blow));
-    double all = 0; for (int k = 0; k < N; k++) all += want[k]; double cut = all > MOST * MOST ? MOST / Math.sqrt(all) : 1;
-    for (int k = 0; k < N; k++) { double p = want[k]; if (p > 0) rate[k] = turn[k] / p; double v = Math.sqrt(p) * cut; level[k] += (v - level[k]) * Math.min(1, d / (v > level[k] ? UP : DOWN)); if (v == 0 && level[k] < .002) level[k] = 0; }
+    double all = 0; for (int k = 0; k < N; k++) { double p = want[k]; if (p > 0) rate[k] = turn[k] / p; double v = Math.sqrt(p); level[k] += (v - level[k]) * Math.min(1, d / (v > level[k] ? UP : DOWN)); if (v == 0 && level[k] < .002) level[k] = 0; all += level[k] * level[k]; }
+    if (all > MOST * MOST) { double cut = MOST / Math.sqrt(all); for (int k = 0; k < N; k++) level[k] *= cut; }
     // events
     t[SINCE] += d; t[KNOCK] += d; t[SPLASHED] += d; t[DRY_] = wet > 0 ? 0 : t[DRY_] + d; t[OPEN] -= d;
     if (loads > 0) { if (t[FREE] >= JUMP && (t[SINCE] >= AGAIN || t[FREE] >= FAR) && !(on == BED && t[SPLASHED] < WET_FOR)) { hits[LANDS]++; hits[WHERE] = on; hits[HARD] = 0; t[SINCE] = 0; t[PEAK] = 0; t[OPEN] = HEAR; }

@@ -9,26 +9,26 @@ const RATE = 22050; // samples a second: nothing here is higher than 7 kHz, so h
 // lid: highest Hz let through. vol: loudness.
 const GROUNDS = ['hard', 'grass', 'snow', 'rock', 'scree', 'mud', 'sand', 'ice', 'bed', 'wood'];
 const ROLL = {
-  hard: { hush: 1, bands: [[430, 1.1, 1], [900, 1.2, .5]], lump: .25, grains: [60, 1100, 2300, 3, .5, .6, 1, 0], lid: 2600, vol: .3 },
-  grass: { hush: 1, bands: [[1900, .8, .6], [3300, 1, .8]], lump: .55, grains: [14, 700, 1300, 6, .35, 1, 1, 0], lid: 4600, vol: .24 },
-  snow: { hush: .5, bands: [[620, 1.6, 1], [1250, 2, .5]], lump: .35, grains: [150, 620, 1150, 7, 1, .75, .8, .3], lid: 2100, vol: .32 },
-  rock: { hush: .35, bands: [[760, 1.5, 1], [1700, 1.5, .6]], lump: .2, grains: [26, 900, 2100, 9, 1.6, .15, 1, 0], lid: 4200, vol: .3 },
+  hard: { hush: 1, bands: [[400, 1.1, 1], [820, 1.2, .55]], lump: .25, grains: [50, 1000, 2000, 3, .5, .6, 1, 0], lid: 2300, vol: .28 },
+  grass: { hush: 1, bands: [[1150, .9, 1], [2100, 1, .7]], lump: .6, grains: [16, 600, 1100, 7, .5, 1, 1, 0], lid: 3200, vol: .25 },
+  snow: { hush: .25, bands: [[1500, 1.6, 1]], lump: .4, grains: [95, 1450, 2500, 8, 1.2, .3, .75, .4], lid: 3400, vol: .27 },
+  rock: { hush: .3, bands: [[950, 2.5, 1], [2900, 3, .5]], lump: .2, grains: [28, 800, 1150, 12, 1.7, .1, 1, 0], lid: 4600, vol: .28 },
   scree: { hush: .3, bands: [[1500, 1, 1]], lump: .3, grains: [130, 1700, 4300, 5, 1.2, .3, 1, 0], lid: 5600, vol: .3 },
   mud: { hush: .5, bands: [[360, 1.4, 1], [760, 2, .5]], lump: .8, grains: [24, 330, 720, 26, 1.5, .1, 1.9, 0], lid: 1500, vol: .38 },
-  sand: { hush: 1, bands: [[2700, .7, 1], [4300, .8, .8]], lump: .12, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 6000, vol: .24 },
-  ice: { hush: .5, bands: [[3300, 5, 1], [4700, 6, .7]], lump: .3, grains: [16, 2600, 4200, 14, .5, 0, 1, 0], lid: 5600, vol: .16 },
-  bed: { hush: 1, bands: [[850, .8, 1], [2100, .8, .8]], lump: .7, grains: [55, 480, 1500, 18, .9, 0, 1.7, 0], lid: 4600, vol: .36 },
+  sand: { hush: 1, bands: [[3400, .9, 1], [5000, 1, .8]], lump: .12, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 6600, vol: .22 },
+  ice: { hush: .5, bands: [[3300, 5, 1], [4700, 6, .7]], lump: .3, grains: [16, 2600, 4200, 14, .5, 0, 1, 0], lid: 5600, vol: .15 },
+  bed: { hush: 1, bands: [[600, .8, 1], [2600, .8, 1]], lump: .7, grains: [55, 480, 1500, 18, .9, 0, 1.7, 0], lid: 5200, vol: .34 },
   wood: { hush: .5, bands: [[330, 5, 1.2], [560, 6, 1], [1050, 5, .5]], lump: .15, grains: [13, 420, 640, 24, 1.8, .15, .9, .85], lid: 2200, vol: .34 } };
 const TEAR = {
-  hard: { hush: 1, bands: [[700, 1, 1], [1500, 1.2, .8]], lump: .4, grains: [120, 1300, 3000, 5, 1.1, .4, 1, 0], lid: 4200, vol: .4 },
-  grass: { hush: 1, bands: [[1300, 1, 1], [2500, 1, .8]], lump: .6, grains: [50, 500, 1100, 9, .9, .9, .8, 0], lid: 4400, vol: .36 },
-  snow: { hush: .8, bands: [[900, 1.5, 1], [2000, 1.4, .8]], lump: .4, grains: [120, 800, 1500, 9, .9, .8, .8, 0], lid: 3400, vol: .36 },
-  rock: { hush: .8, bands: [[1100, 2.5, 1], [2300, 2.2, .8]], lump: .3, grains: [70, 1200, 3200, 8, 1.4, .2, 1, 0], lid: 5000, vol: .38 },
+  hard: { hush: 1, bands: [[600, 1, 1], [1300, 1.2, .6]], lump: .4, grains: [120, 1100, 2400, 5, 1.1, .4, 1, 0], lid: 3200, vol: .4 },
+  grass: { hush: 1, bands: [[1500, 1.3, 1], [2300, 1.5, .4]], lump: .7, grains: [50, 900, 1500, 9, .9, .9, .8, 0], lid: 3100, vol: .34 },
+  snow: { hush: .4, bands: [[1900, 1.6, 1]], lump: .5, grains: [130, 1500, 2800, 9, 1.2, .4, .75, 0], lid: 3800, vol: .34 },
+  rock: { hush: .7, bands: [[1000, 3, 1], [2700, 3, 1]], lump: .3, grains: [70, 2300, 3300, 9, 1.3, .1, 1, 0], lid: 5200, vol: .37 },
   scree: { hush: .4, bands: [[1800, 1, 1]], lump: .5, grains: [260, 1500, 4600, 7, 1.4, .25, 1, 0], lid: 5800, vol: .42 },
   mud: { hush: .7, bands: [[520, 1.2, 1], [1100, 1.4, .7]], lump: .9, grains: [60, 380, 980, 20, 1.5, .35, 1.6, 0], lid: 2300, vol: .46 },
-  sand: { hush: 1, bands: [[1900, .7, 1], [3600, .8, .8]], lump: .5, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 5600, vol: .36 },
+  sand: { hush: 1, bands: [[2300, .9, 1], [4300, 1, 1]], lump: .5, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 6200, vol: .34 },
   ice: { hush: .8, bands: [[2700, 4, 1], [3900, 5, .8]], lump: .5, grains: [40, 2200, 4400, 16, .6, 0, 1, 0], lid: 5600, vol: .24 },
-  bed: { hush: 1, bands: [[1100, .8, 1], [2600, .8, .9]], lump: .8, grains: [90, 500, 1700, 16, 1, .1, 1.6, 0], lid: 5200, vol: .4 },
+  bed: { hush: 1, bands: [[700, .8, 1], [3300, .8, 1.3]], lump: .8, grains: [90, 500, 1500, 16, .9, .1, 1.6, 0], lid: 6200, vol: .38 },
   wood: { hush: .9, bands: [[480, 5, 1], [980, 7, 1.1], [1960, 6, .5]], lump: .35, grains: [30, 420, 900, 16, 1, .3, .9, .5], lid: 3200, vol: .38 } };
 // the other endless sounds: oil pressed through the dampers, pads on the brake discs, air past the helmet
 const MORE = {
@@ -121,8 +121,8 @@ const ears = my => { const I = new Float64Array(21), level = new Float64Array(N)
       add(SPRING, vol[SPRING] * Math.min(1, Math.max(0, Math.abs(I[w + DIP]) - Q.dip) / Q.quick), 1);
       if (I[w + BRAKE] > 0) add(BRAKES, vol[BRAKES] * Math.min(1, Math.sqrt(I[w + BRAKE] / (W * I[TOP] * Q.heat))), Q.low + (Q.high - Q.low) * Math.min(1, far / Q.race)); }
     const blow = Math.max(0, I[SPEED] - Q.calm) / (Q.gale - Q.calm); if (blow > 0) add(WIND, vol[WIND] * Math.min(1.3, blow * blow), Q.low + (Q.high - Q.low) * Math.min(1.2, blow));
-    let all = 0; for (let k = 0; k < N; k++) all += want[k]; const cut = all > Q.most * Q.most ? Q.most / Math.sqrt(all) : 1;
-    for (let k = 0; k < N; k++) { const p = want[k]; if (p > 0) rate[k] = turn[k] / p; const v = Math.sqrt(p) * cut; level[k] += (v - level[k]) * Math.min(1, d / (v > level[k] ? Q.up : Q.down)); if (v === 0 && level[k] < .002) level[k] = 0; }
+    let all = 0; for (let k = 0; k < N; k++) { const p = want[k]; if (p > 0) rate[k] = turn[k] / p; const v = Math.sqrt(p); level[k] += (v - level[k]) * Math.min(1, d / (v > level[k] ? Q.up : Q.down)); if (v === 0 && level[k] < .002) level[k] = 0; all += level[k] * level[k]; }
+    if (all > Q.most * Q.most) { const cut = Q.most / Math.sqrt(all); for (let k = 0; k < N; k++) level[k] *= cut; }
     // events
     t[SINCE] += d; t[KNOCK] += d; t[SPLASHED] += d; t[DRY] = wet > 0 ? 0 : t[DRY] + d; t[OPEN] -= d;
     if (loads > 0) { if (t[FREE] >= Q.jump && (t[SINCE] >= Q.again || t[FREE] >= Q.long) && !(on === BED && t[SPLASHED] < Q.wet)) { hits[LANDS]++; hits[WHERE] = on; hits[HARD] = 0; t[SINCE] = 0; t[PEAK] = 0; t[OPEN] = Q.hear; }

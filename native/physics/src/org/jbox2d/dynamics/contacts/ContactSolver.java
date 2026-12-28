@@ -369,11 +369,11 @@ public class ContactSolver {
   private void bite(ContactVelocityConstraint vc, VelocityConstraintPoint vcp, boolean first, float load) {
     Tyre t = vc.tyre; Grip g = vc.grip; float h = m_step.dt, tx = vc.normal.y, ty = -vc.normal.x, wA = m_velocities[vc.indexA].w, wB = m_velocities[vc.indexB].w; Vec2 vA = m_velocities[vc.indexA].v, vB = m_velocities[vc.indexB].v;
     float turnA = -wA * vcp.rA.y * tx + wA * vcp.rA.x * ty, turnB = -wB * vcp.rB.y * tx + wB * vcp.rB.x * ty, over = (vB.x - vA.x) * tx + (vB.y - vA.y) * ty + turnB - turnA, face = first ? -turnA : turnB, fast = Math.max(Math.abs(face), Math.abs(over - face));
-    t.grip = g; if (!t.fresh) { t.fresh = true; t.h = h; t.now = -over / Math.max(fast, g.calm); t.going = over - face; t.skid = -over; t.slip = (t.slip - h * over / g.dig) / (1 + h * Math.max(fast, g.calm) / g.dig); }
+    t.grip = g; t.load += vcp.normalImpulse; if (!t.fresh) { t.fresh = true; t.h = h; t.now = -over / Math.max(fast, g.calm); t.going = over - face; t.skid = -over; t.slip = (t.slip - h * over / g.dig) / (1 + h * Math.max(fast, g.calm) / g.dig); }
     float K = vc.friction * load / (g.slip * g.build), worn = 1 / (1 + h * fast / g.build), D = K * worn * h + K * g.settle / (1 + fast * fast / (Grip.REST * Grip.REST));
     vc.holds = vc.friction * g.left(t.slip); vc.rolling = 0; vc.drag = g.roll * (first ? vcp.rA : vcp.rB).length();
     if (h * D < 1e-6f) { vc.slack = vc.wound = 0; vcp.tangentMass = 0; vcp.tangentImpulse = 0; vc.drag = 0; return; }
-    vc.slack = 1 / (h * D); vc.wound = K * worn * t.wind / D; vcp.tangentMass = 1 / (1 / vcp.tangentMass + vc.slack); t.pushed += vcp.tangentImpulse; t.could += vc.holds * vcp.normalImpulse; t.load += vcp.normalImpulse; t.stiff += h * K; t.soft += h * D; t.worn = worn;
+    vc.slack = 1 / (h * D); vc.wound = K * worn * t.wind / D; vcp.tangentMass = 1 / (1 / vcp.tangentMass + vc.slack); t.pushed += vcp.tangentImpulse; t.could += vc.holds * vcp.normalImpulse; t.stiff += h * K; t.soft += h * D; t.worn = worn;
   }
   /** One round of the solver for a tyre: first the load, then the push along the ground, which so never passes what this load can hold, then the rolling resistance, which only ever slows the wheel down. */
   private void solveTyre(ContactVelocityConstraint vc) {
