@@ -107,7 +107,7 @@ Seconds of the test rider in the Java game, average of five rides, falls include
 | 11 | نَفَس واحد | 248 m | – | – | – | 82 | 68 | 81 | – | 77 | A long hard climb with a split of 434 and one of 462 px |
 | 12 | سقف الدني | 260 m | – | – | – | 153 | 178 | 166 | – | – | Mud and loose stones; a split of 462 px after a long climb |
 
-The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. The table also stayed the same with 1.5% more or less grip, and with 2% more or less power, on all bikes (tried by hand with the physics of issue #23, not in CI). With 3% it begins to change: with less grip غزال no longer gets up trail 6.
+The automatic rider proves both sides in both games (`ride.mjs trails`, `Check trails`): a bike shown as able finishes at least 4 of 5 rides; one shown as unable finishes none, with 20 tries at every flag. The table also stayed the same with 1.5% more or less grip, and with 2% more or less power, on all bikes (tried by hand with the physics of issue #23, not in CI). The thinnest place is ديب on trail 12: with 2% less power it got up in two of three tries in the browser, in all in Java. With 3% the table begins to change: with less grip غزال no longer gets up trail 6.
 
 ## Coins, falls and rescue
 
