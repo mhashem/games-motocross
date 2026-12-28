@@ -41,10 +41,10 @@ public final class Bikes {
   /** Makes the next picture of a bike. True if it already had all. */
   private boolean piece(int k) {
     Bike b = all[k]; if (b.rider == null) { int[] c = PAINT[chosen[k]].c, s = b.suit.clone(); if (c != null) { s[0] = c[1]; s[1] = c[0]; if (k == MAXI) s[2] = c[2]; } b.rider = new Rider.Look(screen, s); }
-    if (b.rider.piece()) return false;
-    if (b.ops != null) { if (b.pic == null) b.pic = new G.Img[b.ops.length]; for (int i = 0; i < b.pic.length; i++) if (b.pic[i] == null) { int[] q = BikeArt.BOX[i]; G.Img m = screen.make((int) (q[2] * Q), (int) (q[3] * Q)); G p = m.pen(); p.save(); p.scale(Q, Q); p.translate(-q[0], -q[1]); Art.draw(p, b.ops[i], b.pal, BikeArt.ORDER); p.restore(); m.done(); b.pic[i] = m; return false; } }
-    else if (b.body == null) { b.body = make(k, 0); return false; } else if (b.arm == null) { b.arm = make(k, 1); return false; } else if (b.leg == null) { b.leg = make(k, 2); return false; }
-    else if (b.tyre == null) { b.tyre = k == TRAIL ? wheel(true, .74, 36, "#0b0c10", "#2c303a", "#8b93a2") : k == SCRAM ? wheel(true, .74, 32, "#7b828f", "#dfe4ec", "#ffffff") : wheel(false, .68, 34, "#15171c", "#3b404b", "#c9702d"); return false; }
+    if (b.rider.piece()) { U.at("rider piece"); U.at("bike piece"); return false; }
+    if (b.ops != null) { if (b.pic == null) b.pic = new G.Img[b.ops.length]; for (int i = 0; i < b.pic.length; i++) if (b.pic[i] == null) { int[] q = BikeArt.BOX[i]; G.Img m = screen.make((int) (q[2] * Q), (int) (q[3] * Q)); G p = m.pen(); p.save(); p.scale(Q, Q); p.translate(-q[0], -q[1]); Art.draw(p, b.ops[i], b.pal, BikeArt.ORDER); p.restore(); m.done(); b.pic[i] = m; U.at("bike piece"); return false; } }
+    else if (b.body == null) { b.body = make(k, 0); U.at("bike piece"); return false; } else if (b.arm == null) { b.arm = make(k, 1); U.at("bike piece"); return false; } else if (b.leg == null) { b.leg = make(k, 2); U.at("bike piece"); return false; }
+    else if (b.tyre == null) { b.tyre = k == TRAIL ? wheel(true, .74, 36, "#0b0c10", "#2c303a", "#8b93a2") : k == SCRAM ? wheel(true, .74, 32, "#7b828f", "#dfe4ec", "#ffffff") : wheel(false, .68, 34, "#15171c", "#3b404b", "#c9702d"); U.at("bike piece"); return false; }
     return true;
   }
   private static final double Q = 1.5;

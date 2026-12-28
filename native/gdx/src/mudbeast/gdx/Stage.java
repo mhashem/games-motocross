@@ -20,8 +20,8 @@ public final class Stage {
   public void frame(int w, int h, double dpr, double left, double top, double right, double bottom, double dt) {
     if (w < 1 || h < 1) return; screen.w = w; screen.h = h; boolean first = gl == null || !gl.alive();
     if (first) { gl = new Gl(files.open("lalezar.sdf"), files.open("cairo-bold.sdf")); g = new GlCanvas(gl, screen, null); }
-    GlCanvas.forget(); gl.start(screen); if (first) game.surface(g);
-    g.save(); g.scale(dpr, dpr); game.frame(g, w / dpr, h / dpr, left / dpr, top / dpr, right / dpr, bottom / dpr, dt, dpr); g.restore(); gl.flush();
+    mudbeast.U.at("Gl"); GlCanvas.forget(); gl.start(screen); if (first) game.surface(g);
+    g.save(); g.scale(dpr, dpr); game.frame(g, w / dpr, h / dpr, left / dpr, top / dpr, right / dpr, bottom / dpr, dt, dpr); g.restore(); gl.flush(); mudbeast.U.at("game.frame");
     Gdx.gl20.glDisable(GL20.GL_SCISSOR_TEST); Gdx.gl20.glDisable(GL20.GL_STENCIL_TEST); Gdx.gl20.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
   }
   /** Times the graphics chip was called for the last frame. */

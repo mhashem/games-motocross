@@ -138,14 +138,14 @@ public final class Game implements Engine.Api {
   public void frame(G g, double w, double h, double left, double top, double right, double bottom, double dt, double dpr) {
     this.g = ui.g = g; W = w; H = h; sl = left; st = top; sr = right; sb = bottom; this.dpr = dpr; wide = h < 480 && w > h; dt = Math.min(.05, dt); double real = dt; clock += dt;
     end = System.nanoTime() + (long) (slice * 1e9); if (loading > 0) { splash(); if (--loading == 0) { begin(); if (away) pause(); } ui.endFrame(); return; }
-    if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); }
+    if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); U.at("track"); }
     if (!drawn) { if (!view.ready(w, h, zoom(), dpr, end) || !bikes.ready(bike, end)) { splash(); ui.endFrame(); return; } drawn = true; }
     if (run) dt = ride(dt, real); if (msgT > 0 && (msgT -= real) <= 0) msg = "";
     if (later != null && (wait -= real) <= 0) { Runnable r = later; later = null; r.run(); }
     boolean over3d = seen.equals("home") || seen.equals("game") || seen.equals("stop") || seen.equals("end");
     if (over3d) { if (!seen.equals("stop") && !seen.equals("end")) e.update(dt, run); // a paused or finished ride stands still
       if (run && endT > 0) { endT -= real; if (shot == null && endT < .5) snap(); if (endT <= 0) { endT = 0; gameOver(); } } if (snapNow) { snapNow = false; snap(); }
-      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, zoom(), dpr); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
+      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, zoom(), dpr); U.at("view.draw"); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
     else { g.ink(Ui.SAND); g.rect(0, 0, w, h); }
     synth.motor(e.motor, e.pop(), run); synth.ride(e.ears, run);
     ui.blocked = sheet >= 0 || climb >= 0; boolean tab = seen.equals("trails"); for (String t : TAB) tab |= t.equals(seen);

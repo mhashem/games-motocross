@@ -53,7 +53,7 @@ public final class View {
       // mountains only
       case 20: if (part == 0) a.alps = top.make(1400, 460); more = alps(a.alps, 15, 170, 430, W.far[0], W.far[1], W.snow ? .52 : .46, .1, 321); break; case 21: if (part == 0) a.crag = top.make(1300, 351); more = alps(a.crag, 17, 110, 300, W.near[0], W.near[1], W.snow ? .4 : 0, .04, 331); break;
       case 22: a.sea = cloudSea(1000, 260); break; case 23: a.cliff = cliff(W.soil[0], W.soil[1]); break; case 24: a.scree = soil(420); break; case 25: a.grass = soil(8); break; default: a.snow = soil(0); }
-    if (more) part++; else { part = 0; step++; }
+    U.at("step " + i + " part " + part); if (more) part++; else { part = 0; step++; }
   }
   // ---- mountains: the same pictures as in web/engine.js
   private static int[] ints(double[] c) { return new int[] {(int) c[0], (int) c[1], (int) c[2]}; }
@@ -178,8 +178,8 @@ public final class View {
     if (half != null && halfI != i) while (half != null) slice(halfI, q);
     double x0 = i * CW - 2, x1 = x0 + CW + 4; Chunk k = half; if (k == null) { double hi = -1e9, lo = 1e9; for (double x = x0 - 20; x <= x1 + 20; x += 7) { double y = hAt(x); hi = Math.max(hi, y); lo = Math.min(lo, y); } hi += 56; lo -= 330; halfI = i; halfPart = 0;
       k = half = new Chunk(); k.x = x0; k.hi = hi; k.lo = lo; k.y = -hi; k.w = x1 - x0; k.h = hi - lo; k.img = top.make((int) Math.ceil(k.w * q), (int) Math.ceil(k.h * Math.min(q, 2040 / k.h))); G g = k.img.pen(); g.scale(k.img.w / k.w, k.img.h / k.h); g.translate(-x0, hi); g.round(false); }
-    ArrayList<double[]> all = solid(x0 - 24, x1 + 24); if (halfPart < all.size() * PAINTS) { double[] s = all.get(halfPart / PAINTS); paint(k.img.pen(), s[0], s[1], k.hi, k.lo, halfPart % PAINTS); halfPart++; if (halfPart < all.size() * PAINTS) return; }
-    half = null; k.img.done(); chunks.put(i, k); if (chunks.size() > 14) { Map.Entry<Integer, Chunk> old = chunks.entrySet().iterator().next(); old.getValue().img.free(); chunks.remove(old.getKey()); }
+    ArrayList<double[]> all = solid(x0 - 24, x1 + 24); if (halfPart < all.size() * PAINTS) { double[] s = all.get(halfPart / PAINTS); paint(k.img.pen(), s[0], s[1], k.hi, k.lo, halfPart % PAINTS); U.at("slice part " + halfPart); halfPart++; if (halfPart < all.size() * PAINTS) return; }
+    half = null; k.img.done(); U.at("slice done"); chunks.put(i, k); if (chunks.size() > 14) { Map.Entry<Integer, Chunk> old = chunks.entrySet().iterator().next(); old.getValue().img.free(); chunks.remove(old.getKey()); }
   }
   private int halfPart; private static final int PAINTS = 5;
   /** The earth from a to b. Five parts, one after the other. */
