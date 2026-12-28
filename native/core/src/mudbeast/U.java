@@ -54,5 +54,9 @@ public final class U {
     long q; public Rnd(long seed) { q = seed; }
     public double next() { return (double) (q = q * 16807 % 2147483647L) / 2147483647L; }
   }
+  // measuring only: says what the drawing thread just finished
+  public interface Note { void at(String what); } public static volatile Note note; private static volatile Thread who;
+  public static void drawing() { who = Thread.currentThread(); }
+  public static void at(String what) { Note n = note; if (n != null && Thread.currentThread() == who) n.at(what); }
   private U() {}
 }
