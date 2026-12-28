@@ -93,9 +93,12 @@ public final class Check {
       if (!say) return mark; System.out.printf("bike %d%s  %d steps, %.0f m, past the travel by at most %.0f mm, tyre squashed by %.0f mm, %.4f J, mark %x%n", k, n > 0 ? " seed " + n : "", steps, b.e.x() / 50, deep * 1000, flat * 1000, miss, mark); if (!bad.isEmpty()) fail("bike " + k + ": " + bad); if (steps < 70000) fail("bike " + k + ": only " + steps + " steps"); if (deep > .12) fail("bike " + k + ": a wheel was " + Math.round(deep * 1000) + " mm out of its place"); if (flat > .25) fail("bike " + k + ": a tyre was squashed by " + Math.round(flat * 1000) + " mm"); if (miss > .03) fail("bike " + k + ": " + miss + " J of motion in one step come from a force the recorder does not know"); }
     return mark;
   }
+  private static boolean quad(Level l, long seed) { Bot b = new Bot(BIKES.all[Bikes.QUAD]); b.start(l, seed); return b.ride(300); }
   static void extra() {
-    for (int d = 20270101; d < 20270132; d++) { Bot b = new Bot(BIKES.all[d % Bikes.COUNT]); b.start(Pieces.daily(d), d % 997); if (!b.ride(300)) fail("daily " + d + ": " + b.where); } int done = 0, N = 40;
-    for (int n = 0; n < N; n++) { U.Rnd R = new U.Rnd(n * 7919L + 3); Codes.Drawing d = new Codes.Drawing(); d.w = n % 8; double v = 24; for (int i = 0; i < Codes.NP; i++) { v = Math.max(3, Math.min(60, v + (R.next() - .5) * 9)); d.h[i] = (int) Math.round(v); } for (int i = 0; i < 6; i++) d.s.add(new int[] {"mwblrc".charAt((int) (R.next() * 6)), 14 + i * 21 + (int) (R.next() * 6)}); Bot b = new Bot(BIKES.all[n % Bikes.COUNT]); b.start(Codes.level(d), n + 1); if (b.ride(300)) done++; else System.out.println("drawing " + n + ": " + b.where); }
+    int own = 0, drawn = 0; for (int d = 20270101; d < 20270132; d++) { Bot b = new Bot(BIKES.all[d % EIGHT]); b.start(Pieces.daily(d), d % 997); if (!b.ride(300)) fail("daily " + d + ": " + b.where); if (quad(Pieces.daily(d), d % 997)) own++; else System.out.println("daily " + d + ": not on the quad"); } int done = 0, N = 40;
+    for (int n = 0; n < N; n++) { U.Rnd R = new U.Rnd(n * 7919L + 3); Codes.Drawing d = new Codes.Drawing(); d.w = n % 8; double v = 24; for (int i = 0; i < Codes.NP; i++) { v = Math.max(3, Math.min(60, v + (R.next() - .5) * 9)); d.h[i] = (int) Math.round(v); } for (int i = 0; i < 6; i++) d.s.add(new int[] {"mwblrc".charAt((int) (R.next() * 6)), 14 + i * 21 + (int) (R.next() * 6)}); Bot b = new Bot(BIKES.all[n % EIGHT]); b.start(Codes.level(d), n + 1); if (b.ride(300)) done++; else System.out.println("drawing " + n + ": " + b.where); if (quad(Codes.level(d), n + 1)) drawn++; }
     System.out.println("31 daily tracks, " + done + "/" + N + " drawings finished"); if (done < N * .85) fail("only " + done + " of " + N + " drawings can be finished");
+    // the quad need not suit everything (web/fit.js), so this is only told
+    System.out.println("the quad finished " + own + " of the 31 daily tracks and " + drawn + " of " + N + " drawings");
   }
 }

@@ -80,9 +80,9 @@ if (mode === 'levels') {
     console.log(`bike ${b}  ${r.L.join(' ')} m  ${r.falls} falls  ${r.obs} objects`); if (r.still) console.log('        slow near ' + r.near); if (r.still > 3) fail(`endless, bike ${b} seed ${n}: stuck for ${r.still} minutes near ${r.near}`); if (r.obs > 400) fail(`endless: ${r.obs} objects kept`); }
 } else {
   // a month of daily tracks, and random drawings
-  const days = [...Array(31)].map((_, i) => 20270101 + i);
-  for (const d of days) { const r = await page.evaluate(d => { G.start(G.dayLevel(d), d % 8); return ride({ seed: d % 997, cap: 300 }); }, d); if (!r.ok) fail(`daily ${d}: ${r.at}`); }
-  console.log(`${days.length} daily tracks`); let done = 0; const N = 40;
+  let own = 0; const days = [...Array(31)].map((_, i) => 20270101 + i);
+  for (const d of days) { const r = await page.evaluate(d => { G.start(G.dayLevel(d), d % 8); return ride({ seed: d % 997, cap: 300 }); }, d); if (!r.ok) fail(`daily ${d}: ${r.at}`); own += await page.evaluate(d => { G.E.set4(false); G.start(G.dayLevel(d), 8); return ride({ seed: d % 997, cap: 300 }).ok; }, d); }
+  console.log(`${days.length} daily tracks; the quad, which need not suit everything (web/fit.js), finished ${own}`); let done = 0; const N = 40;
   for (let n = 0; n < N; n++) { const r = await page.evaluate(n => { let q = n * 7919 + 3; const R = () => (q = (q * 16807) % 2147483647) / 2147483647, h = []; let v = 24; for (let i = 0; i < 150; i++) { v = Math.max(3, Math.min(60, v + (R() - .5) * 9)); h.push(Math.round(v)); } const s = []; for (let i = 0; i < 6; i++) s.push(['mwblrc'[R() * 6 | 0], 14 + i * 21 + (R() * 6 | 0)]); const T = { w: n % 8, h, s }; if (JSON.stringify(G.trackDec(G.trackEnc(T))) !== JSON.stringify(T)) throw Error('track code changed the drawing'); G.start(G.trackLevel(T), n % 8); return ride({ seed: n + 1, cap: 300 }); }, n); done += r.ok; if (!r.ok) console.log(`drawing ${n}: ${r.at}`); }
   // a drawing can be anything, so a few impossible ones are normal: the author has to finish it before sending it
   console.log(`${done}/${N} random drawings finished`); if (done < N * .85) fail(`only ${done} of ${N} random drawings can be finished`);
