@@ -33,7 +33,7 @@ final class Tele {
       else if (k.equals("start")) { String[] p = v.split(" "); s.start = new double[6]; for (int j = 0; j < p.length; j++) s.start[j] = Double.parseDouble(p[j]); } else if (k.startsWith("drive")) s.drives.put(k.length() > 5 ? k.substring(6) : "", v.split(" ")); }
     return all;
   }
-  private static void place(Engine e, double[] s) {
+  static void place(Engine e, double[] s) {
     double x = s[0], a = Math.toRadians(s[2]), dx = Math.cos(a) * e.L / 2, dy = Math.sin(a) * e.L / 2, y = Math.max(e.hAt(x - dx) + dy, e.hAt(x + dx) - dy) + e.r + s[1] * 50; Body[] b = {e.c, e.a, e.b};
     // the wheels keep their place in the bike: hanging free, as they were just built
     Vec2 p0 = new Vec2(e.c.getLocalPoint(e.a.getPosition())), p1 = new Vec2(e.c.getLocalPoint(e.b.getPosition())); double low = (p0.y + p1.y) / 2; e.c.setTransform(new Vec2((float) (x / 50 + Math.sin(a) * low), (float) (y / 50 - Math.cos(a) * low)), (float) a);

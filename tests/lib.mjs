@@ -20,11 +20,13 @@ export const serve = () => new Promise(done => {
 export const launch = name => pw[name].launch(process.env.CHROMIUM && name === 'chromium' ? { executablePath: process.env.CHROMIUM } : {});
 
 // Opens the game and collects every error the page reports.
-export const open = async (browser, url, { save, bot, ...ctx } = {}) => {
+// still: the page's own loop never starts, so nothing has moved before the test begins. Otherwise the clock of the fans, and how the rider stands, depend on how long the page was open and on the ride before
+export const open = async (browser, url, { save, bot, still, ...ctx } = {}) => {
   const c = await browser.newContext(ctx), page = await c.newPage(), errors = [];
   page.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 400)));
   await page.route(/fonts\.g/, r => r.abort());
   await page.addInitScript(() => { window.onGame = g => { window.G = g; }; });
+  if (still) await page.addInitScript(() => { const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => { const l = document.getElementById('load'); return l && l.hidden ? 0 : real(f); }; });
   if (save) await page.addInitScript(s => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.mudbeast = s; } }, JSON.stringify(save));
   if (bot) await page.addInitScript({ path: path.join(ROOT, '../tests/bot.js') });
   await page.goto(url);

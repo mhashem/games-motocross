@@ -156,3 +156,11 @@ test('telemetry rides: known pieces, inputs as long as the ride, every bike', ()
   const rides = tele.read(tele.at('telemetry/scenarios.txt')); assert.ok(rides.terrain >= 1 && rides.length >= 20);
   for (const s of rides) { assert.ok(s.rider ? tele.IDS.every(b => s.drives[b]) : s.drive, s.id + ': no inputs'); for (const d of s.rider ? Object.values(s.drives) : [s.drive]) assert.equal(d.reduce((a, w) => a + Number(w.match(/^[gb<>-]*?(\d+)$/)[1]), 0), s.steps, s.id + ': inputs and steps differ'); assert.ok(s.trace.every(b => tele.IDS.includes(b)), s.id); }
 });
+
+test('a build runs again after a failed download, and only then', async () => {
+  const { spawnSync } = await import('node:child_process'), { mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), again = new URL('../tools/again.sh', import.meta.url).pathname;
+  // a stand-in for Gradle: counts how often it was called, says `words` and fails until call number `good`
+  const run = (words, good) => { const dir = mkdtempSync(tmpdir() + '/again-'), r = spawnSync('bash', [again, 'bash', '-c', 'echo x >> "$0/n"; n=$(wc -l < "$0/n"); [ $n -ge "$2" ] && exit 0; echo "$1" >&2; exit 3', dir, words, String(good)], { env: { ...process.env, WAIT: '0' } }), n = readFileSync(dir + '/n', 'utf8').length / 2; rmSync(dir, { recursive: true }); return [r.status, n]; };
+  const busy = "Could not GET 'https://repo.maven.apache.org/maven2/x.pom'. Received status code 429 from server: Too Many Requests";
+  assert.deepEqual(run(busy, 1), [0, 1]); assert.deepEqual(run(busy, 3), [0, 3]); assert.deepEqual(run(busy, 99), [3, 5], 'it gives up, and says so'); assert.deepEqual(run('Compilation failed; see the compiler error output for details.', 2), [3, 1], 'a real fault counts at once');
+});
