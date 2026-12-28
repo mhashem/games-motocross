@@ -12,7 +12,7 @@ public final class Game implements Engine.Api {
   private static final String[] WORDS = {"الرئيسية", "المراحل", "الكراج", "طرقات"}, TAB = {"home", "levels", "garage", "mine"}, TABI = {"home", "map", "garage", "pen"};
   private static final Object[][] NEWS = {{"sand", "رمل! خلّي سرعتك"}, {"spring", "نابض! بينطّك لفوق"}, {"boost", "دعسة سرعة!"}, {"leap", "دعسة وقفزة طويلة"}, {"wind", "هوا بوجهك! ضل عالبنزين"}, {"drum", "بكرات بتلف لورا"}, {"lift", "استنّى المصعد"}, {"hammer", "شاكوش! امرق لما يبعد"}, {"fan", "مراوح بتحملك"}, {"ice", "جليد! خفّف بنزين"}, {"tunnel", "سقف واطي! ما تنط"}, {"elevator", "مصعد لفوق"}};
 
-  private final Host host; public final Synth synth = new Synth(); public final Save sv; public final Engine e = new Engine(this); private final Ui ui = new Ui();
+  private final Host host; public final Synth synth = new Synth(); public final Save sv; public final Engine e = new Engine(this); final Ui ui = new Ui();
   /** For tuning: draws what the physics does over the ride. Only the desktop game can turn it on, with --telemetry. */ public static boolean telemetry;
   private Bikes bikes; private View view; private G g; private double W, H, sl, st, sr, sb, dpr = 1; private boolean wide;
   /** The best distance from before this ride: store() may move the saved one on in the middle of it. */ private int best; private int bike; public String seen = "home"; private Run cur; public boolean run; private boolean over, dirtyArt = true; private double time, slow, wait, msgT, clock, sinceStart; public int falls; private int got, lives, camp; private double far, endT; private String msg = ""; private boolean wasDead;
@@ -264,7 +264,7 @@ public final class Game implements Engine.Api {
   }
 
   // ---- the map: every world is a stretch of muddy road with ten stops
-  private double scroll, speed, chipX; private int goTo = -1;
+  double scroll; private double speed, chipX; private int goTo = -1;
   private double stopX(int k, int j) { return .5 + .3 * Math.sin((j + k * 10) * 1.25 + .6) * (j % 3 == 2 ? .55 : 1); } private static double stopY(int j) { return 112 + j * 102; }
   private static final String[][] TREE = {{"pine", "M0 -26L3.4 -8H1.8L4 2H-4L-1.8 -8H-3.4Z"}, {"palm", "M-.4 2L.3 -17Q-3 -20 -5 -14Q-4.5 -22 0 -20Q-2 -25 1 -26Q1 -22 1 -20Q5 -22 5.5 -14Q3.5 -19 1 -17L.9 2Z"}, {"cactus", "M-1 2V-20Q0 -23 1 -20V-10H2.2V-15Q3 -17 3.6 -15V-7H1V2ZM-1 -6H-3.6V-13Q-3 -15 -2.3 -13V-9H-1Z"}, {"dead", "M-.5 2L-.3 -8L-3.5 -16L-3 -17L-.2 -11L0 -24L.5 -24L.6 -13L3.2 -20L3.8 -19L.8 -8L.9 2Z"}, {"crystal", "M-3 2L-4 -9L-2 -15L-.8 -8L.2 -24L2 -17L2.2 -8L3.6 -13L4 -8L3 2Z"}, {"spire", "M-4.5 2L-2.5 -10L-1 -15L0 -9L1.5 -21L3 -8L4.500 2Z"}};
   private double road(int k, double y) { int j = (int) Math.floor((y - 112) / 102); double y0 = j < 0 ? 0 : stopY(j), y1 = j >= 9 ? LH : stopY(j + 1), a = j < 0 ? .5 : stopX(k, j), b = j >= 9 ? .5 : stopX(k, j + 1), t = U.clamp((y - y0) / (y1 - y0), 0, 1); return U.mix(a, b, U.ease(t)); }
