@@ -5,7 +5,7 @@ GitHub Actions runs all of this on every push and pull request (`.github/workflo
 | Job | Command | What it proves |
 | --- | --- | --- |
 | Level data | `npm run check` | 100 levels, ten per world; names, target times and piece sizes are valid; no two levels are alike; help only goes down; star gates can be passed; the mountain has not changed under players' feet; the trails use known pieces |
-| Touch tests | `node tests/ui.mjs chromium` (also `webkit`, `firefox`) | Every screen fits four screen sizes, and riding, stars, saving, old saves, codes, drawing, garage, endless and mountain work. WebKit is the engine inside Safari. Also: a paused ride stands perfectly still in every mode; two and three real fingers, sliding between buttons, pausing with the gas held (Chromium); and 30,000 careless touches |
+| Touch tests | `node tests/ui.mjs chromium` (also `webkit`, `firefox`) | Every screen fits seven screen sizes, from 320x568 to a tablet, and riding, stars, saving, old saves, codes, drawing, garage, endless and mountain work. WebKit is the engine inside Safari. Also: a paused ride stands perfectly still in every mode; two and three real fingers, sliding between buttons, pausing with the gas held (Chromium); and 30,000 careless touches |
 | Levels | `npm run ride` | An automatic rider finishes each of the 100 levels with each of the eight bikes (the first three with every seed, the newer five once) |
 | Mountain | `npm run ride:mountain` | It finishes all 80 camps with each of the first three bikes, and each part with one of the newer five |
 | Endless | `npm run ride:endless` | Distance keeps growing for 20 minutes a run, and old track is cleared from memory |
@@ -29,7 +29,7 @@ GitHub Actions runs all of this on every push and pull request (`.github/workflo
 
 The 4x4 button has touch tests in both games: three screens, up to three fingers, sliding over it, none on a motorcycle, the keyboard, kept in the save, saves and codes from before it.
 
-The Java game has the same checks without a screen: `cd native && ./gradlew :tests:run --args=play` runs the whole app, with pause and finger cases and 72,000 careless touches. It also opens the game and rides 80 times, most of them with one piece of a picture in each frame, while leaving, touching, turning and losing the graphics memory: no frame may finish more than two pictures, and the first screen and the ride must be drawn exactly as when everything is made at once.
+The Java game has the same checks without a screen: `cd native && ./gradlew :tests:run --args=play` runs the whole app, with pause and finger cases, the result of a ride on seven screens, kept records, and 72,000 careless touches. It also opens the game and rides 80 times, most of them with one piece of a picture in each frame, while leaving, touching, turning and losing the graphics memory: no frame may finish more than two pictures, and the first screen and the ride must be drawn exactly as when everything is made at once.
 
 `native/tests/phone.sh` plays the real app on emulated phones. While the game opens it presses the home key after 0.2, 0.5, 1, 1.5, 2 and 3 seconds, turns the phone, and changes the theme of the phone; the same process must still be there and finish opening. It fails if one frame of opening takes 3.5 seconds or more, because Android's pause would then close the game (libGDX waits 4). It prints both times for each opening; the game before issue #36 took 3 to 10 seconds in one frame on the same phones.
 

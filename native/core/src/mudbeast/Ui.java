@@ -4,15 +4,15 @@ package mudbeast;
 final class Ui {
   static final int INK = U.c("#2a1a10"), SAND = U.c("#fff6e6"), LIP = U.c("#d9bf95"), DUNE = U.c("#f0dfc2"), FIRE = U.c("#ff7a1a"), RUST = U.c("#c2540a"), SOFT = U.c("#6b4a2c"), WHITE = -1;
   G g; double mx, my, sx, sy, dx, dy; boolean held, moved, tapped; /** Nothing below an open card reacts. */ boolean blocked;
-  double fresh; // since the last touch
+  /** For tests: the lower edge of the lowest thing on the screen that can be tapped, and the smallest words on a button, both of the last frame. */ double foot, tiny; private double low, least = 99;
 
   void down(double x, double y) { held = true; moved = false; mx = sx = x; my = sy = y; dx = dy = 0; }
   void drag(double x, double y) { if (!held) return; dx += x - mx; dy += y - my; mx = x; my = y; if (Math.hypot(x - sx, y - sy) > 12) moved = true; }
   void up() { if (held && !moved) tapped = true; held = false; }
-  void endFrame() { tapped = false; dx = dy = 0; }
+  void endFrame() { foot = low; tiny = least; low = 0; least = 99; tapped = false; dx = dy = 0; }
   private static boolean in(double px, double py, double x, double y, double w, double h) { return px >= x && px <= x + w && py >= y && py <= y + h; }
   boolean pressed(double x, double y, double w, double h) { return !blocked && held && !moved && in(sx, sy, x, y, w, h); }
-  boolean tap(double x, double y, double w, double h) { return !blocked && tapped && in(sx, sy, x, y, w, h); }
+  boolean tap(double x, double y, double w, double h) { low = Math.max(low, y + h); return !blocked && tapped && in(sx, sy, x, y, w, h); }
   boolean from(double x, double y, double w, double h) { return !blocked && held && in(sx, sy, x, y, w, h); }
 
   /** A raised box that sinks when pressed. Returns how far it has sunk. */
@@ -21,7 +21,7 @@ final class Ui {
   /** Text made smaller until it fits. */
   void fit(String s, double x, double y, double size, int font, int align, int c, double room) { double w = g.measure(s, size, font); text(s, x, y, w > room ? size * room / w : size, font, align, c); }
   boolean icon(String name, double cx, double cy, double r, int face) { double d = box(cx - r, cy - r, r * 2, r * 2, r, face, face == FIRE ? RUST : LIP, 3); draw(name, cx, cy + d, r * 1.1, INK); return tap(cx - r - 4, cy - r - 4, r * 2 + 8, r * 2 + 8); }
-  boolean button(String s, String icon, double x, double y, double w, double h, boolean main) { double d = box(x, y, w, h, Math.min(22, h * .36), main ? FIRE : DUNE, main ? RUST : LIP, 5), size = Math.min(27, h * .42), tw = g.measure(s, size, G.HEAD), room = w - 28 - (icon == null ? 0 : size + 8); if (tw > room) { size *= room / tw; tw = room; } double total = tw + (icon == null ? 0 : size + 8), rx = x + w / 2 + total / 2; if (icon != null) { draw(icon, rx - size / 2, y + h / 2 + d, size * 1.1, INK); rx -= size + 8; } text(s, rx, y + h / 2 + d, size, G.HEAD, 1, INK); return tap(x, y, w, h); }
+  boolean button(String s, String icon, double x, double y, double w, double h, boolean main) { double d = box(x, y, w, h, Math.min(22, h * .36), main ? FIRE : DUNE, main ? RUST : LIP, 5), size = Math.min(27, h * .42), tw = g.measure(s, size, G.HEAD), room = w - 28 - (icon == null ? 0 : size + 8); if (tw > room) { size *= room / tw; tw = room; } least = Math.min(least, size); double total = tw + (icon == null ? 0 : size + 8), rx = x + w / 2 + total / 2; if (icon != null) { draw(icon, rx - size / 2, y + h / 2 + d, size * 1.1, INK); rx -= size + 8; } text(s, rx, y + h / 2 + d, size, G.HEAD, 1, INK); return tap(x, y, w, h); }
 
   void star(double cx, double cy, double r, boolean on, int off) { if (on) g.linear(0, cy - r, 0, cy + r, U.c("#ffd84a"), U.c("#ff9d00")); else g.ink(off); g.begin(); for (int i = 0; i < 10; i++) { double a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 == 1 ? r * .45 : r; g.line(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } g.close(); g.fill(); }
   void coin(double cx, double cy, double r) { g.radial(cx - r * .3, cy - r * .4, r * 1.5, U.cs("#fff3b0", "#ffc21a", "#b87400"), new float[] {0, .55f, 1}); g.disc(cx, cy, r); }

@@ -10,7 +10,7 @@ Screenshots were taken without the web fonts, so the lettering differs slightly 
 - **Skill decides.** Coins buy paint only. No ads, no fuel, no waiting and no paying for power.
 - **Failure is quick.** A fall returns to the last flag in about a second.
 - **Original art.** Our own bikes, with no brand names or logos.
-- **Works offline.** Daily tracks, ghosts and challenges need no server. Only the fonts come from the network.
+- **No server.** Daily tracks, ghosts and challenges need none. The apps never use the network. The browser game needs it to open, and takes its two fonts from Google.
 - **Touch first.** Large controls, portrait and landscape.
 
 ## Look
@@ -45,7 +45,7 @@ Icons only, with spoken labels for screen readers. On the first level run, a sho
 | Left | Lean forward | Down arrow, S |
 | Left, above both | Quad only: four driven wheels on and off | 4 or F |
 
-`R` restarts and `Esc` pauses. Gas and brake together at low speed make a burnout.
+`R` restarts and `Esc` pauses, in the browser and on a computer. The wheel of a mouse or two fingers on a trackpad move the lists. Gas and brake together at low speed make a burnout.
 
 ## Screens
 

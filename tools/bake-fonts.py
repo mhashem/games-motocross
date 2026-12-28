@@ -18,6 +18,7 @@ for name in ('lalezar', 'cairo-bold'):
         if r <= l: rec.append((ord(code), 0, 0, 0, 0, 0, 0, f.getlength(c) / UP / EM)); continue
         P = PAD * UP; w, h = -(-(r - l + 2 * P) // UP), -(-(b - t + 2 * P) // UP); im = Image.new('L', (w * UP, h * UP)); ImageDraw.Draw(im).text((P - l, P - t), c, font=f, fill=255, anchor='ls'); a = np.asarray(im) > 127
         d = (edt(a) - edt(~a)) / UP; d = d.reshape(h, UP, w, UP).mean((1, 3)); g = np.clip(127.5 + d / PAD * 127.5, 0, 255).astype(np.uint8)
+        if 0x64b <= ord(code) <= 0x652: h = min(h, int(np.nonzero((g > 127).any(1))[0][-1]) + 1 + PAD); g = g[:h] # the box of a mark (shadda) reaches down to the line of writing: only the mark itself, or it stands far above its letter
         if x + w > W: x, y, row = 0, y + row, 0
         assert y + h <= W, 'letters do not fit'; out[y:y + h, x:x + w] = g; rec.append((ord(code), x, y, w, h, (l - P) / UP / EM, (t - P) / UP / EM, f.getlength(c) / UP / EM)); x += w; row = max(row, h)
     H = 1 << (y + row - 1).bit_length()
