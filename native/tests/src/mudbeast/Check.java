@@ -26,7 +26,7 @@ public final class Check {
     System.out.println(n + " tracks compared with the browser game"); if (n < 152) fail("only " + n + " tracks compared");
     poses(file.replace("golden", "poses"));
     String run = Codes.ghost(1, 12.3, java.util.Arrays.asList(new double[] {250, 40, 0}, new double[] {300, 44, .2})); Codes.Ghost g = Codes.ghost(run); if (g.bike != 1 || Math.abs(g.t - 12.3) > 1e-9 || Math.abs(g.p.get(1)[0] - 300) > 1 || Math.abs(g.p.get(1)[2] - .2) > .01) fail("ghost code");
-    for (int k = 0; k < Bikes.COUNT; k++) if (Codes.ghost(Codes.ghost(k, 5, new java.util.ArrayList<double[]>())).bike != k) fail("ghost code of bike " + k); try { Codes.ghost("8" + run.substring(1)); fail("a ghost on a bike that does not exist"); } catch (IllegalArgumentException e) { /* right */ }
+    for (int k = 0; k < Bikes.COUNT; k++) if (Codes.ghost(Codes.ghost(k, 5, new java.util.ArrayList<double[]>())).bike != k) fail("ghost code of bike " + k); try { Codes.ghost("9" + run.substring(1)); fail("a ghost on a bike that does not exist"); } catch (IllegalArgumentException e) { /* right */ }
     Codes.Drawing d = Codes.fresh(); if (!Codes.encode(Codes.decode(Codes.encode(d))).equals(Codes.encode(d))) fail("track code");
   }
 

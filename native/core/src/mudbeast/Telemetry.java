@@ -100,6 +100,6 @@ public final class Telemetry {
     put(B[1].m_tyre.depth); put(B[2].m_tyre.depth); put(e.leg(0).shaft(e.travel(0))); put(air);
     double sx = mr * rv[0], sy = mr * rv[1]; for (int i = 0; i < 3; i++) { sx += m[i] * v[i * 3]; sy += m[i] * v[i * 3 + 1]; } sx /= all4; sy /= all4; double L = mr * ((e.man.x - mx) * (rv[1] - sy) - (e.man.y - my) * (rv[0] - sx)); for (int i = 0; i < 3; i++) { Vec2 q = B[i].getWorldCenter(); L += J[i] * v[i * 3 + 2] + m[i] * ((q.x - mx) * (v[i * 3 + 1] - sy) - (q.y - my) * (v[i * 3] - sx)); }
     put(e.man.dx); put(e.man.dy); put(Math.hypot(e.man.fx, e.man.fy)); put(s[LIMB]); put(L); put(s[TWIST]);
-    for (int i = 1; i < 3; i++) { Tyre q = B[i].m_tyre; put(q.slip); put(q.wind); put(slept ? 0 : q.rolled / h); } put(s[ROLL]); put(e.eased); put(e.in4); put(pulls ? e.jb.getMaxMotorTorque() : 0); put(pulls ? -motor[1] : 0); assert o == (at + 1) * N : "a field is missing";
+    for (int i = 1; i < 3; i++) { Tyre q = B[i].m_tyre; put(q.slip); put(q.wind); put(slept ? 0 : q.rolled / h); } put(s[ROLL]); put(e.eased); put(ph.four ? e.in4 : 0); put(pulls ? e.jb.getMaxMotorTorque() : 0); put(pulls ? -motor[1] : 0); assert o == (at + 1) * N : "a field is missing";
   }
 }

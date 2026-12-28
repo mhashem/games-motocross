@@ -108,7 +108,7 @@ const stamp = (b, pal) => { b.pic = {}; for (const id in b.parts) { const [x, y,
 const KEEP = 3, chosen = {}; let made = [];
 const drop = k => { const b = defs[k]; b.rider = b.pic = b.body = b.arm = b.leg = b.tyre = null; made = made.filter(x => x !== k); };
 const need = k => { if (made[0] === k) return defs[k]; const b = defs[k]; if (!b.rider) { const c = PAINT[chosen[k] || 0].c, s = b.suit; b.rider = RIDER.bake(c ? [c[1], c[0], k === 2 ? c[2] : s[2], ...s.slice(3)] : s); if (b.art || b.quad) stamp(b, c || b.pal); else { PAL[b.id] = c || b.pal; [b.body, b.arm, b.leg] = b.mk.map(f => f()); b.tyre = wheel(b.wheel); } } made = [k, ...made.filter(x => x !== k)]; if (made.length > KEEP) drop(made[KEEP]); return b; };
-const repaint = (k, i) => { chosen[k] = PAINT[i] ? i : 0; drop(k); };
+const repaint = (k, i) => { chosen[k] = PAINT[i] && !defs[k].quad ? i : 0; drop(k); };
 // ---- moving parts of the data bikes, from where the physics puts the wheels. Units of the drawing; rig: see bikeart.js
 const UP = -22, DOWN = 8, TAN = .5008; // how far a wheel may move in the picture; the fork leans, so the front wheel goes back as it goes up
 const ride = (g, b, O) => { const z = b.L / 400, A = O.a || [0, 0, .3], B = O.b || [0, 0, 1], [px, py, lx, ly, ux, uy, sw, kx, ky, cx, cy, R1, R2] = b.rig, im = (id, x = 0, y = 0) => { const [a, c, w, h] = ART.BOX[id]; g.drawImage(b.pic[id], a + x, c + y, w, h); };

@@ -20,6 +20,9 @@ public final class Bot implements Engine.Api {
   private Ob near(String k, double a, double b) { double x = e.x(); for (Ob o : e.tr.obs) if (o.k.equals(k) && x > o.left() - a && x < o.right() + b) return o; return null; }
   /** Rides for the clock: near full speed, no stops. */ public boolean quick; /** For mountain trails: full gas on a climb, and the brake on a steep way down. */ public boolean climb; private double pv, pk, po; private int cp = -1; private Ob fan; private boolean was;
 
+  /** Holds the 4x4 switch where it is instead of using it as a rider would. */ public boolean held4; private double slow;
+  /** A machine with a 4x4 button: four driven wheels where it climbs, where the ground is loose or rough now or soon, and when it hardly moves; two elsewhere, for the speed. */
+  private void drive(double x, double v) { if (held4) return; slow = e.onGround() && v < 1.5 ? slow + 1 / 30.0 : 0; boolean on = slow > .4 || Math.max(e.hAt(x + 120) - e.hAt(x), e.hAt(x + 40) - e.hAt(x - 40)) > 22; for (Track.Zone z : e.tr.zones) on |= !z.t.equals("grass") && x > z.a - 120 && x < z.b + 20; e.want4 = on; }
   /** Called after every step, if set: to listen or to look. */ public Runnable each;
   public void start(Level l, long seed) { q = seed * 7919 + 17; road = Pieces.seeded(seed * 77 + 11); last.clear(); e.rnd = new java.util.Random(seed); e.build(l); falls = coins = 0; time = 0; over = false; cp = -1; hard.clear(); }
   /** Falls and rescues at each flag. */ public final java.util.TreeMap<Integer, Integer> hard = new java.util.TreeMap<Integer, Integer>();
@@ -30,7 +33,7 @@ public final class Bot implements Engine.Api {
     while (!over && time < cap) {
       double x = e.x(), v = e.speed(), y = e.y();
       if (cp != e.cpI || seen != falls) { if (seen >= 0 && seen != falls) { int n = (hard.containsKey(e.cpI) ? hard.get(e.cpI) : 0) + 1; hard.put(e.cpI, n); if (n == most) break; } seen = falls; cp = e.cpI; pv = (ch ? 9 : 6.2) + R() * (ch ? 4 : 6.6); pk = .5 + R() * 1.2; po = R() * .3 - .05; hold = !ch && R() < .5 ? R() * 3 : 0; if (quick) { pv = 9 + R() * 5; hold = 0; } }
-      gas = v < pv; brake = v > pv + 3; forced = false; int lean = 0; if (hold > 0) { hold -= 1 / 30.0; gas = false; brake = v > .5; }
+      if (bike.ph.four) drive(x, v); gas = v < pv; brake = v > pv + 3; forced = false; int lean = 0; if (hold > 0) { hold -= 1 / 30.0; gas = false; brake = v > .5; }
       if (climb) { double s = e.tr.slope(x + 50); if (s > .2) { gas = true; brake = false; hold = 0; } else if (s < -.3) { gas = v < pv * .5; brake = v > pv * .8; } for (Track.Pit p : e.tr.pits) if (x < p.b && x > p.a - 420) { gas = true; brake = false; hold = 0; } for (Ob o : e.tr.obs) if (o.rock && x < o.x1 && x > o.x0 - 330 && s < .2) { gas = v < 4.2; brake = v > 5.2; } }
       Ob lift = near("lift", 420, 20), elev = near("elev", 420, 90), wind = near("fan", 420, 20);
       if (near("boost", 130, 620) != null) { gas = true; brake = false; } if (near("wind", 60, 0) != null || near("spring", 200, 0) != null) { gas = v < Math.max(pv, 8); brake = false; }
