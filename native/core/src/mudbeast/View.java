@@ -28,7 +28,7 @@ public final class View {
   private boolean made() { return step >= (W.peak ? HIGH : PLAIN); }
   /** Makes what draw() needs for these numbers, until System.nanoTime() reaches end; at least one piece. True when nothing is missing. */
   public boolean ready(double w, double h, double Z, double dpr, long end) {
-    if (step == 0 && part == 0) { ahead(); if (end - System.nanoTime() < 5000000000L) { final ArrayList<FutureTask<int[]>> all = new ArrayList<FutureTask<int[]>>(sums); Thread t = new Thread("pictures") { @Override public void run() { for (FutureTask<int[]> f : all) f.run(); } }; t.setDaemon(true); t.start(); } }
+    if (step == 0 && part == 0) { ahead(); final int first = bike; if (end - System.nanoTime() < 5000000000L) { final ArrayList<FutureTask<int[]>> all = new ArrayList<FutureTask<int[]>>(sums); Thread t = new Thread("pictures") { @Override public void run() { for (FutureTask<int[]> f : all) f.run(); bikes.read(first); } }; t.setDaemon(true); t.start(); } }
     while (!made()) { make(); if (System.nanoTime() - end >= 0) return false; }
     double z = Z * e.camZ, q = sharp(z, dpr), x0 = e.camX - w * .34 / z - 30, x1 = e.camX + (w - w * .34) / z + 30; for (int i = (int) Math.floor(x0 / CW); i <= x1 / CW; i++) while (!chunks.containsKey(i)) { slice(i, q); if (System.nanoTime() - end >= 0) return false; }
     return true;

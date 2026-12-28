@@ -38,6 +38,8 @@ public final class Bikes {
   Bike need(int k) { Bike b = all[k]; if (!made.isEmpty() && made.get(0) == k) return b; while (!piece(k)) { } made.remove((Object) k); made.add(0, k); while (made.size() > KEEP) drop(made.get(KEEP)); return b; }
   /** Makes pictures of a bike until System.nanoTime() reaches end, at least one. True when it has all. */
   boolean ready(int k, long end) { while (!piece(k)) if (System.nanoTime() - end >= 0) return false; return true; }
+  /** Reads the outlines of a bike and its rider. On any thread. */
+  void read(int k) { for (String[] o : RiderArt.OPS) Art.read(o); if (all[k].ops != null) for (String[] o : all[k].ops) Art.read(o); }
   /** Makes the next picture of a bike. True if it already had all. */
   private boolean piece(int k) {
     Bike b = all[k]; if (b.rider == null) { int[] c = PAINT[chosen[k]].c, s = b.suit.clone(); if (c != null) { s[0] = c[1]; s[1] = c[0]; if (k == MAXI) s[2] = c[2]; } b.rider = new Rider.Look(screen, s); }

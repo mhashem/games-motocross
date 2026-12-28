@@ -139,7 +139,7 @@ public final class Game implements Engine.Api {
     this.g = ui.g = g; W = w; H = h; sl = left; st = top; sr = right; sb = bottom; this.dpr = dpr; wide = h < 480 && w > h; dt = Math.min(.05, dt); double real = dt; clock += dt;
     end = System.nanoTime() + (long) (slice * 1e9); if (loading > 0) { splash(); if (--loading == 0) { begin(); if (away) pause(); } ui.endFrame(); return; }
     if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); }
-    if (!drawn) { if (!view.ready(w, h, zoom(), dpr, end) || !bikes.ready(bike, end)) { splash(); ui.endFrame(); return; } drawn = true; }
+    if (!drawn) { view.bike = bike; if (!view.ready(w, h, zoom(), dpr, end) || !bikes.ready(bike, end)) { splash(); ui.endFrame(); return; } drawn = true; }
     if (run) dt = ride(dt, real); if (msgT > 0 && (msgT -= real) <= 0) msg = "";
     if (later != null && (wait -= real) <= 0) { Runnable r = later; later = null; r.run(); }
     boolean over3d = seen.equals("home") || seen.equals("game") || seen.equals("stop") || seen.equals("end");

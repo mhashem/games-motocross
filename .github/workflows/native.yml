@@ -135,7 +135,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: native
-          script: STARTS=3 bash tests/phone.sh
+          script: bash tests/phone.sh
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: 'phone-${{ matrix.api }}${{ matrix.fresh }}', path: native/shots, if-no-files-found: ignore }

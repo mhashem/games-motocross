@@ -6,11 +6,21 @@ read W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' 
 dp() { echo $(( $1 * D / 160 )); }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 # why Android says the game ended, then its crash report, then what was logged about the game. The last lines of the whole log hold less than a second
-alive() { adb shell pidof $APP > /dev/null || { echo "the game closed: $1"; adb shell dumpsys activity exit-info $APP | head -60; echo "== crash report"; adb logcat -d -b crash | tail -120; echo "== about the game"; adb logcat -d -b main,system,events | grep -iE "mudbeast|libgdx|lowmemorykiller|lmkd|am_kill|am_proc_died|am_crash|am_anr|AudioTrack|AAudio|libc +:" | tail -120; adb shell dumpsys meminfo | grep -E "Total RAM|Free RAM"; adb logcat -d > shots/log.txt; exit 1; }; }
+alive() { adb shell pidof $APP > /dev/null || { echo "the game closed: $1"; adb shell dumpsys activity exit-info $APP | head -60; echo "== crash report"; adb logcat -d -b crash | tail -120; echo "== about the game"; adb logcat -d -b main,system,events | grep -iE "mudbeast|libgdx|AndroidGraphics|AndroidRuntime|GdxInput|lowmemorykiller|lmkd|am_kill|am_proc_died|am_crash|am_anr|AudioTrack|AAudio|libc +:" | tail -120; adb shell dumpsys meminfo | grep -E "Total RAM|Free RAM"; adb logcat -d > shots/log.txt; exit 1; }; }
 adb logcat -G 16M || true
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell am start -W -n $APP/mudbeast.android.MainActivity; sleep 12; alive start; shot 1-home
-# started from nothing again and again: the pictures and sounds are made while the game opens
-for i in $(seq ${STARTS:-5}); do adb shell am force-stop $APP; adb shell am start -W -n $APP/mudbeast.android.MainActivity > /dev/null; sleep 7; alive "start $i"; done; echo "started ${STARTS:-5} more times"
+# The player leaves, turns the phone, or Android changes something, at any moment while the game opens; then comes back. The game must be the same one, and finish opening. Android closes a game whose drawing thread is busy for 4 s (#36)
+now() { adb shell pidof $APP | tr -d '\r'; }
+opened() { adb logcat -d -s mudbeast:I | grep "open after" | grep -E "[( ]$1[ )]" | sed 's/.*open after/open after/' | tail -1; }
+opening() { # what happens, seconds after the process began, command on the phone, command that undoes it
+  adb shell am force-stop $APP; sleep 1; P=$(adb shell "am start -n $APP/mudbeast.android.MainActivity > /dev/null; until pidof $APP; do sleep 0.1; done; sleep $2; $3 > /dev/null 2>&1" | tr -d '\r' | head -1); sleep 5; [ "$(now)" = "$P" ] || { adb shell am force-stop $APP; alive "$1 $2 s after it began to open"; }
+  adb shell "$4" > /dev/null 2>&1; for i in $(seq 25); do T=$(opened $P); [ -n "$T" ] && break; sleep 1; done; [ -n "$T" ] && [ "$(now)" = "$P" ] || { adb shell am force-stop $APP; alive "$1 $2 s after it began to open, then back"; }; echo "$1 after $2 s: $T"; }
+BACK="am start -n $APP/mudbeast.android.MainActivity"; B=$(date +%s)
+opening "nothing" 0 true true; for t in 0.2 0.5 1 1.5 2 3; do opening "home key" $t "input keyevent 3" "$BACK"; done
+adb shell settings put system accelerometer_rotation 0; opening "turned" 1 "settings put system user_rotation 1" "settings put system user_rotation 0"
+# the pictures of the whole phone change, as with a new wallpaper: our screen must stay, not be made anew. Android 7 has no such thing
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 31 ]; then BAR=com.android.internal.systemui.navbar.threebutton; adb logcat -b events -c; opening "new theme" 1 "cmd overlay enable $BAR" "cmd overlay disable $BAR"; if adb logcat -d -b events | grep "wm_relaunch.*mudbeast"; then echo "Android made our screen anew"; exit 1; fi; fi
+echo "opened again and again for $(($(date +%s) - B)) s"
 adb shell input tap $((W * 5 / 8)) $((H - $(dp 40))); sleep 3; shot 2-levels
 adb shell input tap $((W * 3 / 8)) $((H - $(dp 40))); sleep 3; shot 3-garage
 adb shell input tap $((W * 7 / 8)) $((H - $(dp 40))); sleep 2
