@@ -11,7 +11,7 @@ In normal play there is no recorder. The engine then only asks a few times per s
 | `web/telemetry.js` | the fields (the one source of their names, order, units and signs), the recorder, the overlay |
 | `native/core/.../Telemetry.java`, `TeleView.java` | the same recorder and overlay in Java, by hand: change both. `TeleFields.java` is made by `node tools/export-data.mjs` |
 | `telemetry/scenarios.txt` | the rides: track, start, inputs, seeds |
-| `telemetry/v0/`, `v1/`, `v2/`, `v3/` | the baselines, never to be changed: v0 is the physics before the four issues, v1 the one with the [suspension](SUSPENSION.md) of #21, v2 the one with the [moving rider](RIDER.md) of #22, v3 the one with the [tyres that slip](TYRES.md) of #23 |
+| `telemetry/v0/`, `v1/`, `v2/`, `v3/`, `v4/` | the baselines, never to be changed: v0 is the physics before the four issues, v1 the one with the [suspension](SUSPENSION.md) of #21, v2 the one with the [moving rider](RIDER.md) of #22, v3 the one with the [tyres that slip](TYRES.md) of #23, v4 adds the [quad](BIKES.md#the-quad) of #37 and changes nothing for the others |
 | `telemetry/CURRENT`, `telemetry/LOCK` | which baseline the physics must equal now; a checksum for each baseline |
 | `telemetry/tolerance.json` | how far Java and the browser may be apart |
 | `tools/telemetry.mjs` | all the commands |
@@ -40,7 +40,7 @@ node tools/telemetry.mjs baseline v4 --why "what changed"
 
 Units are metres, seconds, newtons, joules (50 px is 1 m). Masses are the game's own, not real ones: the 450 with its rider is 3.2 kg plus the wheels, and gravity is 13.5 m/s². So forces and energies are right among themselves, but a hundred times smaller than on a real motorcycle.
 
-Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the tyres' squash and energy and the travel of the shock itself at the end. Version 3 (#22) added the rider's place, his push and work, and the turning of everything together. Version 4 (#23) added slip, wind-up and rolling resistance of the tyres, and what the help against spinning takes. A new field goes to the end and raises it; a field never changes its meaning.
+Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the tyres' squash and energy and the travel of the shock itself at the end. Version 3 (#22) added the rider's place, his push and work, and the turning of everything together. Version 4 (#23) added slip, wind-up and rolling resistance of the tyres, and what the help against spinning takes. Version 5 (#37) added the front axle of a machine with four driven wheels. A new field goes to the end and raises it; a field never changes its meaning.
 
 <!-- fields -->
 | Field | Unit | What it is, and its sign | How it is obtained | Rounding |
@@ -92,7 +92,7 @@ Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the t
 | `offer` | Nm | the most torque the engine lets the rear wheel have now | largest torque of the rear motor, while it drives | 0.0001 |
 | `drive` | Nm | torque of the engine on the rear wheel, forward is + | motor impulse of the rear joint / step, while it drives | 0.0001 |
 | `rear_brake` | Nm | torque holding the rear wheel back: brake, or the engine's drag with nothing pressed; against rolling forward is + | the same impulse, while it does not drive | 0.0001 |
-| `front_brake` | Nm | torque of the front brake, against rolling forward is + | motor impulse of the front joint / step | 0.0001 |
+| `front_brake` | Nm | torque holding the front wheel back: brake, or with four driven wheels its part of the engine's drag; against rolling forward is + | the same impulse, while it does not drive | 0.0001 |
 | `gas` |  | gas button, 0 or 1 | input | 1 |
 | `brake` |  | brake button, 0 or 1 | input | 1 |
 | `lean` |  | lean buttons: forward 1, back -1 | input | 1 |
@@ -138,6 +138,9 @@ Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the t
 | `front_roll` | Nm | rolling resistance on the front wheel, against rolling forward is + | impulse in the solver / step | 0.0001 |
 | `l_roll` | J | lost in rolling: tyre and ground give way and do not spring back | that impulse x mean turning speed | 0.001 |
 | `eased` | Nm | torque that the help against spinning took from the engine in this step | pull asked for, less the pull allowed | 0.0001 |
+| `four` |  | how far the front axle is coupled to the engine: 0 two driven wheels, 1 four. Always 0 on a motorcycle | game state | 0.0001 |
+| `front_offer` | Nm | the most torque the engine lets the front wheel have now; `offer` is then the rear wheel's part | largest torque of the front motor, while it drives | 0.0001 |
+| `front_drive` | Nm | torque of the engine on the front wheel, forward is + | motor impulse of the front joint / step, while it drives | 0.0001 |
 <!-- /fields -->
 
 Codes in `rear_ground` and `front_ground`: <!-- grounds -->
@@ -166,7 +169,7 @@ To be kept in mind when reading:
 
 ## The rides
 
-`telemetry/scenarios.txt` holds them with a sentence each: rest, one bump, a row of bumps, a row of low waves (since v1), drops from 0.3, 1, 2 and 4 m, landings on the nose and the tail, hard start, full brake, rolling back, spinning in the air, rocks, long climbs on hard ground, mud, sand and loose stones, a jump with lean, 14 s of level 8 and 14 s of a mountain trail. All eight bikes ride all of them.
+`telemetry/scenarios.txt` holds them with a sentence each: rest, one bump, a row of bumps, a row of low waves (since v1), drops from 0.3, 1, 2 and 4 m, landings on the nose and the tail, hard start, full brake, rolling back, spinning in the air, rocks, long climbs on hard ground, mud, sand and loose stones, a jump with lean, 14 s of level 8 and 14 s of a mountain trail. All nine vehicles ride all of them. Since v4 there are five more that only the quad rides (`only quad`): the climbs in mud, sand and stones with four driven wheels, switching while riding, and a step. In the inputs `x` says that its switch stands on four.
 
 The inputs are fixed: the same buttons at the same step, whatever the bike does. For climbs, rocks and the two real tracks a simple rider made them once for each bike (`inputs`), because without leaning most bikes fall over. A ride ends early at a fall.
 
@@ -196,6 +199,7 @@ Both workflows ride everything again (`Telemetry` in CI, `Java ride telemetry` i
 1. No file of a baseline has changed.
 2. The physics is the current baseline, to the last bit. If a machine rounds a sine differently, two units of the stored rounding are allowed.
 3. Java agrees with the browser within the tolerances below; ground, bikes and inputs are identical.
+3a. The eight motorcycles also still ride as in v3, over all fields that v3 had, to the last bit. The quad must not have changed them. Whoever changes their physics on purpose takes `EIGHT` out of `tools/telemetry.mjs`.
 4. No force is missing from the energy (`e_miss`), and no number is broken.
 5. In Java: a ride is the same to the last bit with and without the recorder.
 
@@ -298,6 +302,28 @@ Each cell: measured / **allowed**. Fields left out are equal.
 | `l_roll` | J | 0.002 / **0.004** | 0.311 / **0.63** | 0.207 / **0.42** | sand orange |
 | `eased` | Nm | 0 / **0.0002** | 3.18 / **6.4** | 0.0251 / **0.051** | rocks orange 0.85 s |
 <!-- /tolerance -->
+
+The quad (since v4) weighs twice as much, so its forces and their differences are larger. It is held to a table of its own in `telemetry/tolerance.json`, so that it does not widen the one of the motorcycles. The fields that matter most:
+
+<!-- quad -->
+| Field | Unit | Calm rides | Rides with hits | Means | Worst, with hits |
+| --- | --- | --- | --- | --- | --- |
+| `x` | m | 0.000143 / **0.00029** | 0.0146 / **0.03** | 0.00519 / **0.011** | jump quad |
+| `y` | m | 0.0000389 / **0.000078** | 0.00299 / **0.006** | 0.00093 / **0.0019** | jump quad |
+| `angle` | rad | 0.00037 / **0.00074** | 0.00231 / **0.0047** | 0.0007 / **0.0014** | jump quad |
+| `vx` | m/s | 0.0009 / **0.0018** | 0.0208 / **0.042** | 0.0063 / **0.013** | jump quad 1.97 s |
+| `rear_load` | N | 1.27 / **2.6** | 5.22 / **11** | 0.05 / **0.1** | scree quad 0.72 s |
+| `rear_slip` | m/s | 0.00276 / **0.0056** | 0.773 / **1.6** | 0.0054 / **0.011** | jump quad |
+| `front_load` | N | 0.549 / **1.1** | 32.1 / **65** | 0.02 / **0.04** | drop2 quad 0.58 s |
+| `front_slip` | m/s | 0.0013 / **0.0026** | 0.0454 / **0.091** | 0.0007 / **0.0014** | jump quad 1.98 s |
+| `offer` | Nm | 0 / **0.0002** | 0.379 / **0.76** | 0.0043 / **0.0086** | mud4 quad 0.03 s |
+| `drive` | Nm | 0.00431 / **0.0087** | 0.519 / **1.1** | 0.0069 / **0.014** | hard quad 2.51 s |
+| `l_slip` | J | 0.006 / **0.012** | 1.03 / **2.1** | 0.529 / **1.1** | jump quad 1.89 s |
+| `spin` | Nms | 0.0284 / **0.057** | 0.171 / **0.35** | 0.0016 / **0.0032** | drop2 quad |
+| `four` |  | 0 / **0.0002** | 0 / **0.0002** | 0 / **0.0002** |  |
+| `front_offer` | Nm | 0 / **0.0002** | 0.235 / **0.47** | 0.0045 / **0.009** | switch quad 1.84 s |
+| `front_drive` | Nm | 0 / **0.0002** | 0.235 / **0.47** | 0.0045 / **0.009** | switch quad 1.84 s |
+<!-- /quad -->
 
 ## What v0 did
 

@@ -63,7 +63,7 @@ They are made at 22,050 samples a second, half of the engine's rate, because not
 
 ## For each bike
 
-`ears` in `physics.js`: `tyre`, `skid`, `land`, `spring`, `stop`, `brake`, `wind` (loudness against the usual, 1) and `tone` (pitch of the tyres). What is left out is 1. All judgement (j): knobbly tyres are 10% louder and lower, the road tyres of ليل and شرار quieter and higher, ليل has a screen against the wind, شرار a bigger brake.
+`ears` in `physics.js`: `tyre`, `skid`, `land`, `spring`, `stop`, `brake`, `wind` (loudness against the usual, 1) and `tone` (pitch of the tyres). What is left out is 1. All judgement (j): knobbly tyres are 10% louder and lower, the road tyres of ليل and شرار quieter and higher, ليل has a screen against the wind, شرار a bigger brake. فهد rolls deeper and louder on its wide tyres and lands softer. Its button makes a dull knock and a short tone, up for four driven wheels, down for two.
 
 These numbers never touch the ride. `Check sound` rides all rides of the telemetry with other numbers and asks for the same ride to the last bit. That is why the telemetry leaves them out when it compares the bikes with a baseline.
 

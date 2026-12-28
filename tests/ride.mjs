@@ -1,16 +1,18 @@
 // Rides the tracks and fails if one cannot be finished.
 //   node tests/ride.mjs levels   [--shard 1/5] [--bikes 0,1,2,3,4,5,6,7] [--seeds 2] [--only 1-10] [--json file]
 //   node tests/ride.mjs mountain | endless | extra
+//   node tests/ride.mjs fit [--shard 1/5] [--seeds 20]    how the quad suits each level and each part of the mountain, measured again and compared with web/fit.js
 //   node tests/ride.mjs trails [--only 1-12] [--seeds 5]   which bikes get up the mountain trails, and which do not (*: shown as able)
 //   node tests/ride.mjs long [--seeds 1] [--first 0]      ten minutes of the endless road on every bike, looked at on every step: no bad number, no wheel out of its place, no unknown force; then drops on the belly.
 //                                                         Always the same rides. --seeds 20 --first 1 rides others, to search
+//   node tests/ride.mjs climb [--write]   the steepest climbs of every vehicle on eight grounds; must agree with native/tests/data/climb.txt, which `Check climb` is compared with
 //   node tests/ride.mjs bench [--write]   every bike on the test bench; must agree with native/tests/data/bench.txt, which the Java bench is compared with
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { serve, launch, open } from './lib.mjs';
 const [mode = 'levels', ...rest] = process.argv.slice(2), arg = (k, d) => { const i = rest.indexOf('--' + k); return i < 0 ? d : rest[i + 1]; };
-const [sh, of] = arg('shard', '1/1').split('/').map(Number), seeds = +arg('seeds', 2), bikes = arg('bikes', '0,1,2,3,4,5,6,7').split(',').map(Number), [from, to] = arg('only', '1-100').split('-').map(Number);
-if (!['levels', 'mountain', 'endless', 'extra', 'bench', 'trails', 'long'].includes(mode)) { console.error('unknown mode: ' + mode); process.exit(2); }
+const [sh, of] = arg('shard', '1/1').split('/').map(Number), seeds = +arg('seeds', 2), bikes = arg('bikes', ['levels', 'mountain', 'extra'].includes(mode) ? '0,1,2,3,4,5,6,7' /* the quad has a table of what suits it: mode fit */ : '0,1,2,3,4,5,6,7,8').split(',').map(Number), [from, to] = arg('only', '1-100').split('-').map(Number);
+if (!['levels', 'mountain', 'endless', 'extra', 'bench', 'trails', 'long', 'fit', 'climb'].includes(mode)) { console.error('unknown mode: ' + mode); process.exit(2); }
 const site = await serve(), browser = await launch('chromium'), { page, errors } = await open(browser, site.url, { bot: true, still: mode === 'long', viewport: { width: 500, height: 300 } });
 page.setDefaultTimeout(0);
 let bad = 0; const out = {}, fail = s => { bad++; console.log('FAIL  ' + s); if (process.env.GITHUB_ACTIONS) console.log('::error::' + s); };
@@ -25,6 +27,13 @@ if (mode === 'levels') {
     if (ok.length < runs.length * .6) fail(`level ${i + 1} (${name}): only ${ok.length} of ${runs.length} rides finished`); }
 } else if (mode === 'mountain') {
   for (let p = 0; p < 8; p++) { if (p % of !== sh - 1) continue; for (const b of bikes.filter(b => b < 3 || b === 3 + p % 5)) { const r = await page.evaluate(([p, b]) => { G.start(G.MT.level(p), b); return ride({ seed: p * 7 + b + 1, cap: 6000 }); }, [p, b]); console.log(`part ${p + 1}  bike ${b}  ${r.ok ? 'finished' : 'STUCK'}  ${r.t} s  ${r.falls} falls`); if (!r.ok) fail(`mountain part ${p + 1}, bike ${b}: ${r.at}`); } }
+} else if (mode === 'fit') {
+  // the letters, and what a repeated measurement must keep to, are explained in web/fit.js and at judge() in Check.java
+  await page.addScriptTag({ path: fileURLToPath(new URL('../web/fit.js', import.meta.url)) }); const { RULE: Q, quad } = await page.evaluate(() => FIT), tries = +arg('seeds', Q.tries), Letter = (ok, all, f) => ok <= all * Q.no ? 'n' : ok >= all * Q.yes && f <= Q.calm ? 'y' : 'h';
+  const judge = (what, said, ok, all, f) => { if (!(said === 'y' ? ok >= all * .7 && f <= Q.calm * 2 : said === 'n' ? ok <= all * .5 : ok > 0 && (all < 8 || ok < all || f > Q.calm / 2))) fail(`${what}: the table in web/fit.js says ${said} for the quad, but ${ok} of ${all} tries finished, with ${f.toFixed(1)} falls`); };
+  let now = '', far = ''; for (let i = 0; i < 100; i++) { if (i % of !== sh - 1 || i < from - 1 || i >= to) { now += '.'; continue; } const r = []; for (let n = 0; n < tries; n++) r.push(await page.evaluate(([i, n, Q]) => { const L = G.LV[i]; G.E.set4(false); G.start({ ...L }, 8); return ride({ seed: n * 31 + i * 7 + 9, chase: L.chase, cap: Q.time, most: Q.falls }); }, [i, n, Q])); const ok = r.filter(r => r.ok), f = ok.reduce((a, r) => a + r.falls, 0) / Math.max(1, ok.length), c = Letter(ok.length, tries, f); now += c; judge(`level ${i + 1}`, quad.levels[i], ok.length, tries, f); if (c !== 'y' || quad.levels[i] !== 'y') console.log(`level ${i + 1}  ${c}  ${ok.length}/${tries} finished, ${f.toFixed(1)} falls`); }
+  if (from === 1) for (let p = 0; p < 8; p++) { if (p % of !== sh - 1) { far += '.'; continue; } const r = [], all = Math.min(tries, 4); for (let n = 0; n < all; n++) r.push(await page.evaluate(([p, n, Q]) => { G.E.set4(false); G.start(G.MT.level(p), 8); const r = ride({ seed: n * 31 + p * 7 + 9, cap: 6000, most: Q.falls }); return { ...r, camps: G.E.state().n }; }, [p, n, Q])); const ok = r.filter(r => r.ok), f = ok.reduce((a, r) => a + r.falls / r.camps, 0) / Math.max(1, ok.length); far += Letter(ok.length, all, f); console.log(`mountain part ${p + 1}  ${ok.length}/${all} finished, ${f.toFixed(1)} falls a camp`); judge(`mountain part ${p + 1}`, quad.mountain[p], ok.length, all, f); }
+  console.log(`levels:   ${now}\nmountain: ${far}`);
 } else if (mode === 'trails') {
   // the ground decides which bikes get up a mountain trail: those shown as able finish at least 4 of 5 rides, the others none in as many honest tries (20 falls at one flag)
   const names = await page.evaluate(() => G.DEFS.map(d => d.ph.id)), all = await page.evaluate(() => TRAILS.map(l => ({ n: l.n, can: l.can })));
@@ -32,9 +41,13 @@ if (mode === 'levels') {
     for (const b of bikes) { const runs = []; for (let n = 0; n < seeds; n++) runs.push(await page.evaluate(([i, b, n]) => { G.start({ ...TRAILS[i] }, b); return ride({ seed: n * 31 + i * 7 + b + 1, climb: true, most: 20, cap: 1200 }); }, [i, b, n])); const ok = runs.filter(r => r.ok), avg = f => ok.reduce((a, r) => a + r[f], 0) / ok.length;
       row.push(`${can(b) ? '*' : ' '}${names[b]} ${ok.length}/${seeds}${ok.length ? ` ${avg('t').toFixed(0)}s ${avg('falls').toFixed(1)}` : ''}`); if (can(b) ? ok.length < seeds * .8 : ok.length) fail(`trail ${i + 1} (${all[i].n}): ${names[b]} should ${can(b) ? '' : 'not '}get up, and finished ${ok.length} of ${seeds}; ${runs.map(r => r.at).join(' / ')}`); }
     console.log(`${String(i + 1).padStart(2)}  ${row.map(s => s.padEnd(20)).join('')} ${all[i].n}`); }
+} else if (mode === 'climb') {
+  await page.addScriptTag({ path: fileURLToPath(new URL('./climb.js', import.meta.url)) }); const file = new URL('../native/tests/data/climb.txt', import.meta.url), G = await page.evaluate(() => CLIMB.GROUNDS), lines = [['bike', ...G.flatMap(g => [g + '_stand', g + '_run']), 'step'].join(' ')], names = [...await page.evaluate(() => G.DEFS.map(d => d.ph.id)), 'quad4'];
+  for (let k = 0; k < names.length; k++) { const r = await page.evaluate(k => climbRow(k), k); lines.push([names[k], ...r].join(' ')); console.log(names[k].padEnd(7) + r.map((v, i) => i % 2 ? '/' + String(v).padEnd(2) : String(v).padStart(5)).join('')); }
+  if (rest.includes('--write')) writeFileSync(file, lines.join('\n') + '\n'); else { const old = readFileSync(file, 'utf8').trim().split('\n'); lines.forEach((l, i) => { if (l !== old[i]) fail(`climb: ${l}, the file says ${old[i]}; if this is meant, run node tests/ride.mjs climb --write`); }); }
 } else if (mode === 'bench') {
   await page.addScriptTag({ path: fileURLToPath(new URL('./bench.js', import.meta.url)) }); const file = new URL('../native/tests/data/bench.txt', import.meta.url), lines = []; let names;
-  for (const b of bikes) { const r = await page.evaluate(b => benchBike(b), b); names = ['start', 'corner', 'straight', 'top', 'brake', 'hard', 'rock', 'mud', 'sand', 'hill', 'bog', 'dune', 'stones', 'turn', 'lift']; if (!lines.length) lines.push(['bike', ...names].join(' ')); lines.push([await page.evaluate(b => G.DEFS[b].ph.id, b), ...names.map(k => r[k].toFixed(3))].join(' ')); }
+  for (const b of [...bikes, ...bikes.includes(8) ? [9] : []] /* 9: the quad with four driven wheels */) { const r = await page.evaluate(b => { G.E.set4(b === 9); return benchBike(Math.min(b, 8)); }, b); names = ['start', 'corner', 'straight', 'top', 'brake', 'hard', 'rock', 'mud', 'sand', 'hill', 'bog', 'dune', 'stones', 'turn', 'lift']; if (!lines.length) lines.push(['bike', ...names].join(' ')); lines.push([b === 9 ? 'quad4' : await page.evaluate(b => G.DEFS[b].ph.id, b), ...names.map(k => r[k].toFixed(3))].join(' ')); }
   for (const l of lines) console.log(l.split(' ').map((v, i) => v.padEnd(i ? 9 : 8)).join(''));
   if (rest.includes('--write')) writeFileSync(file, lines.join('\n') + '\n'); else { const old = readFileSync(file, 'utf8').trim().split('\n'); lines.forEach((l, i) => l.split(' ').forEach((v, j) => { const w = (old[i] || '').split(' ')[j]; if (v !== w && !(Math.abs(v - w) <= Math.max(.02, Math.abs(w) * .01))) fail(`bench ${l.split(' ')[0]}: ${names[j - 1]} is ${v}, the file says ${w}; if this is meant, run node tests/ride.mjs bench --write`); })); }
 } else if (mode === 'long') {
@@ -67,9 +80,9 @@ if (mode === 'levels') {
     console.log(`bike ${b}  ${r.L.join(' ')} m  ${r.falls} falls  ${r.obs} objects`); if (r.still) console.log('        slow near ' + r.near); if (r.still > 3) fail(`endless, bike ${b} seed ${n}: stuck for ${r.still} minutes near ${r.near}`); if (r.obs > 400) fail(`endless: ${r.obs} objects kept`); }
 } else {
   // a month of daily tracks, and random drawings
-  const days = [...Array(31)].map((_, i) => 20270101 + i);
-  for (const d of days) { const r = await page.evaluate(d => { G.start(G.dayLevel(d), d % 8); return ride({ seed: d % 997, cap: 300 }); }, d); if (!r.ok) fail(`daily ${d}: ${r.at}`); }
-  console.log(`${days.length} daily tracks`); let done = 0; const N = 40;
+  let own = 0; const days = [...Array(31)].map((_, i) => 20270101 + i);
+  for (const d of days) { const r = await page.evaluate(d => { G.start(G.dayLevel(d), d % 8); return ride({ seed: d % 997, cap: 300 }); }, d); if (!r.ok) fail(`daily ${d}: ${r.at}`); own += await page.evaluate(d => { G.E.set4(false); G.start(G.dayLevel(d), 8); return ride({ seed: d % 997, cap: 300 }).ok; }, d); }
+  console.log(`${days.length} daily tracks; the quad, which need not suit everything (web/fit.js), finished ${own}`); let done = 0; const N = 40;
   for (let n = 0; n < N; n++) { const r = await page.evaluate(n => { let q = n * 7919 + 3; const R = () => (q = (q * 16807) % 2147483647) / 2147483647, h = []; let v = 24; for (let i = 0; i < 150; i++) { v = Math.max(3, Math.min(60, v + (R() - .5) * 9)); h.push(Math.round(v)); } const s = []; for (let i = 0; i < 6; i++) s.push(['mwblrc'[R() * 6 | 0], 14 + i * 21 + (R() * 6 | 0)]); const T = { w: n % 8, h, s }; if (JSON.stringify(G.trackDec(G.trackEnc(T))) !== JSON.stringify(T)) throw Error('track code changed the drawing'); G.start(G.trackLevel(T), n % 8); return ride({ seed: n + 1, cap: 300 }); }, n); done += r.ok; if (!r.ok) console.log(`drawing ${n}: ${r.at}`); }
   // a drawing can be anything, so a few impossible ones are normal: the author has to finish it before sending it
   console.log(`${done}/${N} random drawings finished`); if (done < N * .85) fail(`only ${done} of ${N} random drawings can be finished`);

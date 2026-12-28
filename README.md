@@ -37,7 +37,7 @@ One repository holds every version, so a new level reaches all of them.
 
 | Folder | What it holds |
 | --- | --- |
-| `web/` | The browser game: `index.html` (screens, saving, modes), `engine.js` (tracks, physics, scenery), `parts.js` (springs, fans, elevators), `bikes.js`, `physics.js` (how each bike rides), `bikeart.js`, `rider.js`, `levels.js`, and planck.js 1.3.0, a JavaScript port of the Box2D physics engine (MIT) |
+| `web/` | The browser game: `index.html` (screens, saving, modes), `engine.js` (tracks, physics, scenery), `parts.js` (springs, fans, elevators), `bikes.js`, `physics.js` (how each bike rides), `bikeart.js`, `quadart.js`, `rider.js`, `levels.js`, and planck.js 1.3.0, a JavaScript port of the Box2D physics engine (MIT) |
 | `native/core`, `native/physics`, `native/gdx` | The same game in Java, shared by every native version |
 | `native/android` | The Android app |
 | `native/desktop` | The Mac app (also Windows and Linux) |

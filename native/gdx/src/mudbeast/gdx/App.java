@@ -61,7 +61,7 @@ public final class App extends InputAdapter implements ApplicationListener, Game
   @Override public boolean touchUp(int x, int y, int pointer, int button) { game.touch(pointer, 2, x(x), y(y)); return true; }
   @Override public boolean touchCancelled(int x, int y, int pointer, int button) { game.cancel(pointer); return true; }
   private static int pad(int k) { switch (k) { case Input.Keys.RIGHT: case Input.Keys.D: return 0; case Input.Keys.LEFT: case Input.Keys.A: return 1; case Input.Keys.UP: case Input.Keys.W: return 2; case Input.Keys.DOWN: case Input.Keys.S: return 3; default: return -1; } }
-  @Override public boolean keyDown(int k) { if (k == Input.Keys.BACK || k == Input.Keys.ESCAPE) { game.back(); return true; } int p = pad(k); if (p < 0) return false; game.key(p, true); return true; }
+  @Override public boolean keyDown(int k) { if (k == Input.Keys.BACK || k == Input.Keys.ESCAPE) { game.back(); return true; } if (k == Input.Keys.NUM_4 || k == Input.Keys.F || k == Input.Keys.NUMPAD_4) { game.flip4(); return true; } int p = pad(k); if (p < 0) return false; game.key(p, true); return true; }
   @Override public boolean keyUp(int k) { int p = pad(k); if (p < 0) return false; game.key(p, false); return true; }
 
   // ---- what the game asks for

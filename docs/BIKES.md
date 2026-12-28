@@ -125,6 +125,7 @@ Every bike on the same made-up roads in the desert, with half of the balance hel
 - `start`: seconds to 6 m/s. `corner`: braked to 3.5 m/s, then seconds to 9 m/s. `straight`: seconds for 120 m. `top`: m/s at its end. `brake`: metres from 10 m/s.
 - `hard`, `rock`, `mud`, `sand`: steepest climb in degrees, arriving at 3 m/s; the hill is 14 m long along the ground.
 - `hill`: seconds for 40 m at 24 degrees. `bog`, `dune`: 40 m of flat mud and sand. `stones`: 16 m of rocks.
+- The last two rows are the quad, with two and with four driven wheels.
 - `turn`: seconds in the air to turn 69 degrees back. `lift`: degrees the front wheel comes up on full gas with the hands still.
 
 The Java game must agree with this table: within 1 degree for climbs and `lift`, 10% for `corner`, `brake` and `stones` (a bounce more or less), 4% for the rest. The physics libraries round differently, so they cannot be equal.
@@ -132,6 +133,69 @@ The Java game must agree with this table: within 1 degree for climbs and `lift`,
 Before issue #21 climbs in mud and sand ended one degree earlier on most bikes and `lift` was 2 to 3 degrees higher: the wheels now stay on the ground. قرش is 9% faster out of corners and over stones. Braking is up to 10% shorter (سهم) and up to 6% longer (جمر); the other times moved by less than 6%.
 
 Read it with care: on hard ground the supermoto's sticky tyres also climb steepest. On everything loose the 450s do.
+
+## The quad
+
+فهد, number nine (index 8, `quad`): a big utility quad with a button for four-wheel drive, for [issue #37](https://github.com/mhashem/games-motocross/issues/37). It comes in black only. Our own bodywork, no brand, name or logo; the numbers are those of a real 700 class machine.
+
+| | Real | Game | Mark |
+| --- | --- | --- | --- |
+| Engine | 675 cc single, 102 x 82.6 mm [10] | voice `utility675`: 1300 to 6900 rpm, deep and muffled | sound (j) |
+| Power, top speed | about 38 hp, 63 mph: from a magazine, quoted in the issue; the maker gives neither. The gears give 62 mph at 6500 rpm on 25 inch tyres (c) | `power` 62 (red 450: 109), `max` 560 px/s = 11.2 m/s (red: 13.1) | power by the formula of the table above (c); `max` (j): low, but not a third below the others as in reality |
+| Gearbox | automatic, torque converter, three gears: 2.052, 1.375, 0.933; primary 1.333, secondary 2.000, final 3.154 rear and 3.231 front [11] | gears .46, .69, 1.03 of the top speed; it changes by itself, as every bike here | order of the ratios (c) |
+| Pull at a standstill | 52 Nm (j) x 17.3 in first (c) x 1.8 in the converter (j), less 15% (j): about as much as it weighs | 15 m/s² against a gravity of 13.5 | (c) from guesses |
+| Weight | 699 to 701 lb with all fluids [10] [12] = 317 kg, and 75 kg of rider | `mass` 2.1: the real ratio to a 450, 392 / 187, not softened by the power 0.6 as for the others | (c) |
+| Wheelbase | 50.6 in = 1285 mm [10] [12] | 69.5 px (450: 80) | (c) |
+| Tyres | 26x8-12 and 26x10-12 [10] [12] at 4.4 and 3.6 psi [11] | radius 17.85 px; stiffness for its load half of a 450's, rim at 110 mm; one wheel stands for the two of an axle | size (c), stiffness (j) |
+| Suspension | double wishbones; travel 6.9 in front, 8.0 in rear [10] [12] | 175 and 203 mm, the real travel | springs for a third of sag (c), dampers by the 450's ratio (c) |
+| Brakes | two 180 mm discs in front, one 170 mm in the rear [10] [12] | `brake` 1.1: 3.6 m from 10 m/s, like a 450 | (j) |
+| Seat, length, clearance | 34.8 in, 86.5 in, 9.5 in [12] | drawn so; `belly` -7 gives 14 px = 256 mm | (c) |
+| Centre of mass | not published. Four machines of 430 to 710 lb, measured with a rider: 22.8 to 24.1 in = 580 to 613 mm high, 49 to 52% of the weight in front [13] | `com` 7: at 81% of the height of a 450 with its rider (610 mm against about 750, our estimate), as the game's 450 is drawn low too | height (c), the 450's (j) |
+| Rider | sits on a wide seat, feet on boards, weight counts less | 50 of 392 kg (13%, on a 450 27%), moves 9 px instead of 13 | (c), way (j) |
+| Grip | | hard .93, mud .96, sand .92, rock .98: a little under the knobbly tyres of the 450s; it sinks less (`drag` .85, .8). `tread` balloon | (j) |
+
+### Two wheels or four
+
+Real ones have a switch: two-wheel drive turns the rear axle, four-wheel drive both, through shafts. Every start of the engine puts it back to two [11]. In the game (`four` in `physics.js`, `front()` in `engine.js` and `Engine.java`):
+
+- **One engine.** Its torque is shared by the axles, never doubled. The shaft holds both to one speed. Two tyres that slip alike pull in proportion to what each can hold, so the torque splits that way; a wheel that runs ahead of the other gives its part away (`lock`).
+- **What it brings:** in two-wheel drive the front half of the weight presses on wheels that do not pull. In four-wheel drive all of it does.
+- **What it costs:** 4% of the force (`loss`) and 5% of the top speed (`top`), for turning the second axle. Judgement (j): the maker only says that steering is lighter in 2WD.
+- **It takes 0.35 s** (`time`) to come in or out, while riding.
+- The start is in two-wheel drive, as in reality. Over the 100 levels it makes no clear difference to the test rider: 5 tries each took 3265 s with 63 falls in two-wheel drive and 3221 s with 52 in four, without the three levels where luck decides most. It matters on loose climbs and when stuck. The choice is kept from ride to ride. When the machine is held up in two-wheel drive with the gas on, the button blinks.
+
+### Steepest climbs
+
+Degrees, on 18 m of an even climb with half of the balance help: from a standstill / arriving at 3 m/s. The last column is the highest step (px) out of mud. Browser: `node tests/ride.mjs climb`; Java: `Check climb`, the same within 2 on loose ground and 6 on firm ground.
+
+| | hard | grass | snow | rock | loose stones | mud | sand | ice | step |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| سهم | 55 / 57 | 55 / 57 | 51 / 57 | 45 / 48 | 38 / 41 | 26 / 28 | 33 / 36 | 15 / 15 | 24 |
+| غزال | 55 / 57 | 55 / 56 | 49 / 55 | 45 / 46 | 33 / 36 | 23 / 24 | 28 / 30 | 14 / 15 | 20 |
+| ليل | 54 / 56 | 53 / 51 | 49 / 52 | 39 / 42 | 31 / 33 | 21 / 22 | 25 / 28 | 14 / 13 | 20 |
+| جمر | 53 / 56 | 56 / 58 | 53 / 58 | 48 / 49 | 40 / 45 | 27 / 31 | 35 / 39 | 15 / 14 | 24 |
+| ديب | 53 / 56 | 55 / 58 | 52 / 58 | 43 / 48 | 40 / 44 | 27 / 30 | 35 / 38 | 15 / 15 | 24 |
+| رعد | 53 / 56 | 54 / 58 | 52 / 58 | 48 / 49 | 39 / 44 | 26 / 30 | 36 / 39 | 15 / 15 | 24 |
+| قرش | 54 / 56 | 56 / 58 | 51 / 57 | 40 / 51 | 37 / 44 | 29 / 31 | 35 / 39 | 15 / 15 | 26 |
+| شرار | 59 / 59 | 55 / 56 | 48 / 53 | 43 / 45 | 27 / 30 | 19 / 19 | 22 / 24 | 13 / 13 | 16 |
+| فهد, two driven wheels | 53 / 55 | 57 / 57 | 56 / 57 | 44 / 45 | 35 / 38 | 24 / 26 | 29 / 33 | 15 / 15 | 22 |
+| **فهد, four** | 54 / 55 | 56 / 57 | 56 / 57 | 50 / 50 | 46 / 47 | 37 / 39 | 42 / 43 | 19 / 22 | 38 |
+
+- **On loose ground four driven wheels climb steeper than anything else:** 9 to 13 degrees more than two. With two the quad is a little worse than a 450.
+- **On firm ground** nothing changes: there every vehicle ends by tipping over backwards, not by sliding.
+- **Against the real one:** we found no measured climbing angle. Another maker allows 25 degrees for its quads [14]; this one gives no number and warns that opening the gas suddenly on a hill can flip it over backwards [11]. Standing still it would tip at about 46 degrees (half the wheelbase over 610 mm, c). So the game's 50 to 57 degrees on firm ground are as generous as those of the motorcycles, and the order between the vehicles is what counts.
+- **Calm:** full gas from standing on 30 degrees of hard ground, hands still: its front comes up by 7 degrees; red, orange and blue go over backwards.
+
+### What suits it
+
+It does not have to suit every level. [`web/fit.js`](../web/fit.js) has a letter for each of the 100 levels and the 8 parts of the mountain (`y` suits it, `h` hard, `n` does not), measured with 20 tries each, and what holds it up. Java has the same in `Fit.java`. Nothing in the game reads it yet; it is there for a later version that offers a vehicle only where it suits.
+
+- **98 levels and 5 of the 8 parts of the mountain suit it.** Riding for the clock (20 tries) it gets the star for the time in 98 levels. It misses 46 by a second (39.8 s, target 39) and 87 by seven (105.9, target 99).
+- **Hard are levels 35 and 97** (9 of 20 tries, and all 20 but with 9 falls each) **and part 7** (9 of 12). **Parts 3 and 4 it hardly ever gets through** (1 and 3 of 12). What stops it is not the big jumps but loose crates and tyres: a motorcycle hops over them; the low, heavy quad pushes them along, up the next climb, to the edge of a gap or onto falling planks, and loses its run-up. In level 97 it is slow to get away from the hammers.
+- A rider who throws in the front axle at the wrong moment has a harder time: on level 20 the test rider first did so in the middle of the climb, pushing crates, and then only 4 of 20 tries came through; with two driven wheels there, all do.
+- The big jumps are no trouble: speed pads and ramps throw it as far as the others.
+- Daily and drawn tracks: all of 31 and of 40.
+- Mountain trails 1 to 4, 8 and 9; on the others it cannot jump the splits (224 px and more across a climb), with two wheels or four. Trail 9, loose stones at 39 degrees, it climbs only with four.
 
 ## Mountains
 
@@ -162,3 +226,8 @@ The star for the time must be within reach of most bikes; `Check fair` proves it
 7. Scooter: [ultimatespecs.com](https://www.ultimatespecs.com/motorcycles-specs/suzuki/suzuki-burgman-400-2023); wheelbase and clearance also in the maker's [leaflet](https://www.suzuki.hu/motor/files/document/document/2410/BURGMAN400info.pdf)
 8. Wheelie limit: [cycleworld.com](https://cycleworld.com/blogs/ask-kevin/motorcycle-wheelie-limit-explained)
 9. Friction table: [engineeringtoolbox.com](https://www.engineeringtoolbox.com/friction-coefficients-d_778.html)
+10. Quad, maker's brochure 2026: [powersports.honda.com](https://powersports.honda.com/-/media/products/family/fourtrax-rubicon-4x4/brochure/2026/2026-fourtrax-rubicon-700-4x4-automatic-brochure.pdf)
+11. Owner's manual of its forerunner with the same engine and gearbox, 2023: [cdn.powersports.honda.com](https://cdn.powersports.honda.com/documentum/MWOM/ml.remawmom.ahs22323omen.pdf)
+12. Maker's press sheet, 2024: [hondanews.com](https://hondanews.com/en-US/releases/release-c28e8d1efb94e520fef21ff3f80c5d05-2024-honda-fourtrax-rubicon-4x4-automatic-specifications)
+13. Measurements of quads for the US Consumer Product Safety Commission: [cpsc.gov](https://www.cpsc.gov/s3fs-public/SEA_Report_to_CPSC_Vehicle_Characteristics_Measurements_of_All_Terrain_Vehicles.pdf). The makes are not named; we read the first four of twelve, and the columns of the height are hard to tell apart there
+14. Riding uphill, another maker's manual: [publications.polaris.com](https://publications.polaris.com/owner/owners-manuals/0000734099.xml/$/0000631930)

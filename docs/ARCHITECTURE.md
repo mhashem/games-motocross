@@ -8,6 +8,7 @@ A static page with no build step, server, account or runtime dependency apart fr
 planck.min.js  physics library        -> planck
 rider.js       rider: parts, poses    -> RIDER
 bikeart.js     five bikes as data     -> BIKEART
+quadart.js     the quad as data       -> QUADART
 physics.js     how each bike rides    -> PHYS
 bikes.js       bikes, paint           -> BIKES
 levels.js      tracks as data         -> LEVELS, WORLDS, PIECES, MOUNTAIN
@@ -32,6 +33,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 | `draw(g, W, H, zoom, dpr)` | Paints one frame |
 | `back()` | Returns to the last flag |
 | `goCp(i)` | Moves to flag `i` (resuming on the mountain) |
+| `four(on)`, `in4()` | Switches four-wheel drive (quad only; without a value it only tells); how far the front axle is in, 0..1 |
 | `help(v)` | Changes the balance help during a run |
 | `photo(w, h, scale)` | Returns a canvas framed on the bike (end screen) |
 | `progress()` | 0..1 along the track; 0 on the endless road |
@@ -39,6 +41,8 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 | `state()` | Position, angle, speed, flag, fall state and mud, for the HUD and ghosts |
 
 `step()` and `info()` are also returned, for the automatic rider in `tests/`.
+
+`fit.js` tells which level suits which vehicle ([BIKES.md](BIKES.md#what-suits-it)). It is data for later: no page loads it yet.
 
 `parts.js` holds every special part (springs, fans, hammers and so on). Each has a piece that lays it on the track, a body, a step and a drawing, so a new part is added in one file.
 
@@ -76,6 +80,7 @@ The engine knows nothing about screens, saving or modes. It asks the app for wha
 - The tyres slip: grip rises to a best slip and falls when the wheel spins or locks, on every ground in its own way, and a mild help takes some of the engine's pull back when the rear wheel spins. See [TYRES.md](TYRES.md).
 - The pull of the rear wheel comes from the bike's torque curve at the engine's rpm, times the gear (`force`). The engine is `SOUND.motor`, run by the physics step, so sound and pull share one rpm.
 - Weight, centre of mass, suspension, tyres, belly and the grip on each ground differ by bike: `physics.js`, explained in [BIKES.md](BIKES.md). Everything that turns the bike grows with its weight, so a heavy bike is not harder to balance.
+- The quad's engine can turn the front wheel as well (`front()`); every other bike leaves that alone. See [BIKES.md](BIKES.md#two-wheels-or-four).
 - Extra forces sit on top of the library: the rider's push, the drag of deep ground, water drag and lift, and the help: for leaning, and for balance, scaled by the level's `help`.
 - Rope bridges are hinged planks, the seesaw is a hinged board with limits, lifts are moved by the game, and falling planks drop 0.42 s after being touched.
 - `record(steps)` turns on a recorder of every physics step, for tests and tuning; it is off in play. See [TELEMETRY.md](TELEMETRY.md).
@@ -94,6 +99,10 @@ The rider is seven jointed parts (helmet, torso, upper arm, forearm, thigh, shin
 Bikes 4 to 8 are written as data in `bikeart.js`, in the same drawing steps as the rider, with a `rig` of points for the moving parts; `ride()` in `bikes.js` puts the parts where the physics has the wheels. A bike's pictures are made when it is first drawn, and only the last three bikes are kept. The small pictures for choosing are painted one a frame.
 
 Night is a dark sheet at one third resolution with the headlight cut out of it.
+
+The quad is data too, in `quadart.js`; `quad()` in `bikes.js` puts its parts together: far wheels, engine and frame, arms and shocks that follow the wheels, near wheels, body. It has one colour, so `repaint` leaves it alone.
+
+**Its flag** is only a picture. `flutter()` in `engine.js` moves five numbers once a frame (bend of the whip as a spring that follows speeding up, bumps and wind; direction of the cloth; height and place of the wave) and `flag()` in `bikes.js` draws eight strips from them, with no memory taken. The physics never reads them; a test spoils the numbers in every frame and asks for the same ride.
 
 ### Mountains
 
@@ -131,6 +140,7 @@ Tyres, skids, suspension, brakes, wind, landings and splashes follow the physics
 | `y` | Daily track: `d` date, `t` time, `g` ghost |
 | `r`, `k` | Three drawn tracks and the open one |
 | `u`, `v` | Highest level opened by the upgrade; version of the save |
+| `x` | The quad's four-wheel drive: 1 on, 0 off |
 | `tip`, `q` | Control hints seen; sound off |
 
 New keys need a default in `sv`. Existing keys must keep their meaning.
@@ -143,7 +153,7 @@ A message contains `WW1:<track>~<ghost>:`, in 64 URL-safe characters:
 
 - `M` + level index (`L` in codes from the 12-level version), `P` + mountain trail index, `D` + date, or `T` + drawn track + `.`
 - Drawn track: world, 150 heights (0..63), then up to 16 objects of one letter and a position.
-- Ghost: bike, time in tenths, then 8 characters per sample (x, y, angle), 5 samples a second, 900 at most (3 minutes).
+- Ghost: bike (one digit, 0 to 8), time in tenths, then 8 characters per sample (x, y, angle), 5 samples a second, 900 at most (3 minutes).
 
 The daily track is generated from the date, so everyone gets the same one with no server. The mountain also uses fixed seeds. Changing `PIECES`, `MOUNTAIN` or `dayLevel` therefore changes tracks that players already know.
 

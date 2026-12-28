@@ -32,8 +32,8 @@ final class Play {
   private static void bikes() {
     for (double[] z : new double[][] {{390, 844}, {844, 390}, {320, 568}}) { Play p = new Play(z[0], z[1]); boolean wide = z[0] > z[1], rows = z[1] >= 700; p.run(.3); if (!p.game.bike().n.equals("سهم")) Check.fail("an old save opens on " + p.game.bike().n);
       double y = wide ? z[1] - 12 - 68 - 28 : rows ? z[1] - 84 - 178 - 101 : z[1] - 84 - 178 - 39; boolean[] had = new boolean[Bikes.COUNT];
-      for (int k = 0; k < Bikes.COUNT; k++) { if (wide) p.tap(1, (16 + z[0] - 96) / 2 + (k - 3.5) * 68, y); else if (rows) p.tap(1, 16 + (k % 4 + .5) * (z[0] - 32 + 8) / 4 - 4, y + k / 4 * 62); else if (k > 0) p.tap(1, z[0] - 40, 70 + (z[1] - 84 - 178 - 66 - 70) / 2 + 4); // the arrow
-        int b = new Save(p.saved).get("bike"); if (b != k) Check.fail("chose bike " + k + " at " + z[0] + "x" + z[1] + " and got " + b); had[b] = true; p.game.start(2); p.run(.1); p.game.key(0, true); p.run(2.5); p.game.key(0, false); if (!(p.game.e.x() > 300)) Check.fail("bike " + k + " does not move"); p.game.finish(); p.run(1.2); if (!new Save(p.saved).str("ghost.2").matches("[0-7].*")) Check.fail("no ghost on bike " + k); if (p.game.made() > 3) Check.fail("keeps " + p.game.made() + " bikes in memory"); p.game.back(); p.game.back(); p.run(.1); if (!p.game.seen.equals("home")) Check.fail("not home but " + p.game.seen); }
+      for (int k = 0; k < Bikes.COUNT; k++) { if (wide) p.tap(1, (16 + z[0] - 96) / 2 + (k - (Bikes.COUNT - 1) / 2.0) * 68, y); else if (rows) p.tap(1, 16 + (k % Game.ROW + .5) * (z[0] - 32 + 8) / Game.ROW - 4, y + k / Game.ROW * 62); else if (k > 0) p.tap(1, z[0] - 40, 70 + (z[1] - 84 - 178 - 66 - 70) / 2 + 4); // the arrow
+        int b = new Save(p.saved).get("bike"); if (b != k) Check.fail("chose bike " + k + " at " + z[0] + "x" + z[1] + " and got " + b); had[b] = true; p.game.start(2); p.run(.1); p.game.key(0, true); p.run(2.5); p.game.key(0, false); if (!(p.game.e.x() > 300)) Check.fail("bike " + k + " does not move"); p.game.finish(); p.run(1.2); if (!new Save(p.saved).str("ghost.2").matches("[0-8].*")) Check.fail("no ghost on bike " + k); if (p.game.made() > 3) Check.fail("keeps " + p.game.made() + " bikes in memory"); p.game.back(); p.game.back(); p.run(.1); if (!p.game.seen.equals("home")) Check.fail("not home but " + p.game.seen); }
       p.saved = p.saved.replaceAll("bike=\\d+", "bike=6").replace("coins=900", "coins=2000") + "own.6.2=1\npaint.6=2\n"; p.open(); p.run(.3); if (!p.game.bike().n.equals("قرش")) Check.fail("after opening again: " + p.game.bike().n); p.game.start(2); p.run(1); p.game.back(); p.game.back(); }
     System.out.println("all " + Bikes.COUNT + " bikes chosen by touch and ridden");
   }
@@ -48,13 +48,27 @@ final class Play {
       if (!p.game.open("WW1:P" + Codes.e(9, 2) + "~" + s.str("hi.ghost.9") + ":")) Check.fail("code of a trail" + at); p.run(.3); if (!p.game.run) Check.fail("a friend's trail does not start" + at); if (p.game.open("WW1:P__:")) Check.fail("a trail that does not exist" + at); p.game.back(); p.frozen("a trail" + at); }
     System.out.println("mountain trails: list, card, bikes, offer, summit and code");
   }
+  /** The 4x4 button of the quad: size and place at every screen, several fingers, sliding over it, none on a motorcycle, the keyboard, kept in the save; one colour in the garage. */
+  private static void four() {
+    for (double[] z : new double[][] {{390, 844}, {844, 390}, {320, 568}, {820, 1180}}) { String at = " at " + (int) z[0] + "x" + (int) z[1]; Play p = new Play(z[0], z[1]); Game q = p.game; q.start(2); p.run(.2); double[] r = q.pad4(); double X = r[0] + r[2] / 2, Y = r[1] + r[3] / 2;
+      if (q.has4()) Check.fail("a motorcycle has the 4x4 button" + at); p.tap(5, X, Y); q.flip4(); if (q.e.want4 || new Save(p.saved).get("four") != 0) Check.fail("4x4 on a motorcycle" + at);
+      p.saved = p.saved.replaceAll("bike=\\d+\n", "") + "bike=8\n"; p.open(); q = p.game; q.start(2); p.run(.2); r = q.pad4(); X = r[0] + r[2] / 2; Y = r[1] + r[3] / 2; if (!q.has4() || q.e.want4) Check.fail("the quad does not start with two driven wheels" + at);
+      for (int i = 0; i < 4; i++) { double[] b = q.pad(i); double d = Math.hypot(Math.max(Math.max(b[0] - r[0] - r[2], 0), r[0] - b[0] - b[2]), Math.max(Math.max(b[1] - r[1] - r[3], 0), r[1] - b[1] - b[3])); if (d < 30) Check.fail("the 4x4 button is only " + d + " from another" + at); } if (r[1] < 64 || r[0] < 0 || Math.min(r[2], r[3]) < 48) Check.fail("the 4x4 button is in a bad place" + at);
+      double[] gas = p.pad(0), back = p.pad(2), fwd = p.pad(3); q.touch(1, 0, gas[0], gas[1]); q.touch(2, 0, X, Y); p.run(DT); p.keys("g", "4x4 with the gas held" + at); if (!q.e.want4) Check.fail("4x4 not at the first touch" + at); q.touch(2, 2, X, Y); p.run(.5); if (!q.e.want4 || q.e.in4 < 1) Check.fail("4x4 did not stay" + at);
+      q.touch(2, 0, back[0], back[1]); q.touch(3, 0, X, Y); p.keys("gl", "three fingers" + at); q.touch(3, 2, X, Y); if (q.e.want4) Check.fail("the second touch did not switch back" + at); q.touch(2, 2, back[0], back[1]); q.touch(2, 0, fwd[0], fwd[1]); q.touch(2, 1, X, Y); p.keys("gr", "slid over the 4x4 button" + at); if (q.e.want4) Check.fail("sliding over it switched" + at); q.touch(2, 2, X, Y);
+      q.touch(2, 0, X, Y); q.touch(2, 1, back[0], back[1]); p.keys("g", "slid off the 4x4 button" + at); q.touch(2, 2, back[0], back[1]); if (!q.e.want4) Check.fail("4x4 lost" + at); q.touch(1, 2, gas[0], gas[1]); p.run(.1); q.back(); p.frozen("4x4 paused" + at); boolean was = q.e.want4; q.flip4(); p.tap(4, X, Y); if (q.seen.equals("stop") && q.e.want4 != was) Check.fail("4x4 switched on the pause card" + at);
+      p.open(); p.game.start(3); p.run(.2); if (!p.game.e.want4) Check.fail("4x4 is not kept" + at); if (new Save(p.saved).get("paint.8") != 0) Check.fail("a painted quad" + at); }
+    // a save of the game with eight bikes opens as it was
+    Play p = new Play(390, 844); p.saved = "bike=7\npaint.7=2\nown.7.2=1\nghost.0=7ABCAAAAAAAA\nstar.0=7\ntime.0=20\n"; p.open(); p.run(.3); if (!p.game.bike().n.equals("شرار")) Check.fail("a save with eight bikes opens on " + p.game.bike().n); p.game.start(0); p.run(.3); if (p.game.has4()) Check.fail("4x4 on the bike of an old save");
+    System.out.println("the 4x4 button: four screens, up to three fingers, motorcycles, pause and saves");
+  }
   /** Opens the game, or a ride, with one picture at most in each frame, as on a very slow phone, and looks at the first whole frame after it. meddle: what goes on meanwhile, once a frame. */
   private long slowly(String what, int least, Runnable meddle) { boolean pieces = least != 0;
     int n = 0; long s; do { int had = Blank.made; g.sum(); game.frame(g, w, h, 0, 0, 0, 0, DT, 2); g.check(); s = g.sum(); if (pieces && Blank.made - had > (game.ready() ? 4 : 2)) Check.fail(what + ": " + (Blank.made - had) + " pictures in one frame"); if (meddle != null && !game.ready()) meddle.run(); } while (!game.ready() && ++n < 2000); if (n < least || n >= 2000) Check.fail(what + ": ready after " + n + " frames"); return s; }
   /** The pictures are made in small pieces, so the phone can pause, turn or leave the game between any two of them; and they are the same pictures as if made at once. */
   private static void opening() {
     int n = 0; for (double[] z : new double[][] {{390, 844}, {844, 390}}) for (int i = 0; i < 100; i += 11) {
-      StringBuilder save = new StringBuilder("tip=1\npaint.0=2\nown.0.2=1\n"); for (int k = 0; k < i; k++) save.append("star.").append(k).append("=7\n"); long home = 0, ride = 0;
+      StringBuilder save = new StringBuilder("tip=1\npaint.0=2\nown.0.2=1\n"); for (int k = 0; k < i; k++) save.append("star.").append(k).append("=7\n"); if (i % 33 == 22) save.append("bike=8\nfour=1\n"); /* the quad too */ long home = 0, ride = 0;
       for (int way = 0; way < 4; way++) { // 0 all at once, 1 in pieces, 2 leaving and touching in every frame, 3 turning, and the phone takes the graphics away
         String what = "opening at level " + (i + 1) + ", " + (int) z[0] + " wide, way " + way; final Play p = new Play(z[0], z[1]); final Game[] q = new Game[1]; p.saved = save.toString(); p.open(); q[0] = p.game; if (way == 1 || way == 3) p.game.slice(0); if (way == 2) p.game.hurry(true);
         Runnable leave = way != 2 ? null : new Runnable() { @Override public void run() { q[0].hidden(); q[0].back(); q[0].touch(1, 0, 40, 40); q[0].touch(1, 2, 40, 40); q[0].shown(); } };
@@ -65,7 +79,7 @@ final class Play {
     System.out.println("opened " + n + " times, most of them picture by picture while leaving, turning and touching: the same screens as when made at once");
   }
   static void all() {
-    opening(); bikes(); trails(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
+    opening(); bikes(); trails(); four(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
     for (double[] z : sizes) { Play p = new Play(z[0], z[1]); double[] stop = {35, 33};
       for (int i : new int[] {0, 3, 12, 27, 44, 55, 77, 99}) for (double wait : new double[] {.5, 2.5}) { p.game.start(i); p.run(.1); p.game.touch(1, 0, p.pad(0)[0], p.pad(0)[1]); p.run(wait); p.tap(2, stop[0], stop[1]); p.frozen("level " + (i + 1)); p.keys("", "paused with the gas held"); p.game.back(); if (!p.game.run) Check.fail("does not go on after a pause"); p.game.touch(1, 2, 0, 0); n++; }
       p.game.start(4); p.run(.1); p.game.e.jump(p.game.e.tr.end - 90); p.game.key(0, true); p.run(.15); p.game.back(); p.frozen("just before the finish"); p.game.key(0, false); p.game.back(); n++;

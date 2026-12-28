@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 globalThis.window = globalThis;
 const load = f => (0, eval)(readFileSync(new URL('../web/' + f, import.meta.url), 'utf8'));
-load('levels.js'); load('rider.js'); load('bikeart.js');
+load('levels.js'); load('rider.js'); load('bikeart.js'); load('quadart.js');
 const tele = await import('../tools/telemetry.mjs'), { posesOf } = await import('../tools/poses.mjs');
 const { LEVELS, TRAILS, WORLDS, TOUR, GATES, PIECES, MOUNTAIN } = window;
 const parse = p => p.split('|').map(q => { const [k, ...v] = q.trim().split(' '); return { k, v: v.map(n => isNaN(n) ? n : +n) }; });
@@ -28,7 +28,7 @@ test('every level has a name of its own, a target time, and known pieces within 
 // mountains: what the pieces may be asked for
 const HIGH = { ...LIMITS, rise: [[-42, 50], [20, 160], null, null, [1, 5]], slope: [[25, 45], [60, 230]], ledges: [[2, 6], [8, 30], [0, 20]], chasm: [[100, 270], [20, 50], [-60, 40]], crack: [[200, 480], [0, 100]], gate: [[126, 150]], rope: [] }, GROUND = ['hard', 'grass', 'rock', 'scree', 'mud', 'sand', 'snow'];
 test('twelve mountain trails: names, pieces, coins and bikes make sense', () => {
-  assert.equal(TRAILS.length, 12); assert.equal(new Set([...TRAILS, ...LEVELS].map(l => l.n)).size, 112); assert.ok(TRAILS.slice(0, 3).every(l => l.can.length === 8), 'the first three are for every bike'); assert.ok(TRAILS.every(l => l.can.length >= 2 && [...l.can].every((k, i) => k < 8 && (!i || k > l.can[i - 1])))); for (let b = 0; b < 8; b++) assert.ok(TRAILS.filter(l => l.can.includes(b)).length >= 4, `bike ${b} has too few trails`);
+  assert.equal(TRAILS.length, 12); assert.equal(new Set([...TRAILS, ...LEVELS].map(l => l.n)).size, 112); assert.ok(TRAILS.slice(0, 3).every(l => l.can === '012345678'), 'the first three are for every bike'); assert.ok(TRAILS.every(l => l.can.length >= 2 && [...l.can].every((k, i) => k < 9 && (!i || k > l.can[i - 1])))); for (let b = 0; b < 9; b++) assert.ok(TRAILS.filter(l => l.can.includes(b)).length >= 4, `bike ${b} has too few trails`);
   TRAILS.forEach((l, i) => { const at = `trail ${i + 1} (${l.n})`; assert.ok(WORLDS[l.w].peak, at + ': not a mountain world'); assert.ok(l.up[0] >= 0 && l.up[1] <= 1 && l.up[1] > l.up[0] + .2, at + ': place on the mountain'); if (i) assert.ok(l.help <= TRAILS[i - 1].help && l.c >= TRAILS[i - 1].c, at + ': easier than the one before');
     for (const { k, v } of parse(l.p)) { const lim = HIGH[k]; assert.ok(lim, `${at}: unknown piece "${k}"`); lim.forEach((r, n) => { if (r && v[n] !== undefined) assert.ok(v[n] >= r[0] && v[n] <= r[1], `${at}: ${k} ${v.join(' ')} is outside ${r}`); }); const g = k === 'ledges' ? v[3] : k === 'rise' || k === 'slope' ? v[2] : undefined; assert.ok(g === undefined || GROUND.includes(g), `${at}: ground ${g}`); } });
 });
@@ -98,14 +98,21 @@ test('sounds of the ride: every ground has its own colour over 300 Hz, no clicks
   gc(); const before = process.memoryUsage().heapUsed; for (let i = 0; i < 20000; i++) { e.in[0] = 20 + i % 17; e.step(1 / 120); } const took = process.memoryUsage().heapUsed - before; assert.ok(took < 200000, `20000 steps of listening took ${took} bytes`); });
 
 test('every bike has an engine sound, and the Java copy is compared with the current one', async () => {
-  load('sound.js'); const { stale } = await import('../tools/sounds.mjs'), used = [...readFileSync(new URL('../web/bikes.js', import.meta.url), 'utf8').matchAll(/sound: '(\w+)'/g)].map(m => m[1]).concat(window.BIKEART.BIKES.map(b => b.sound));
-  assert.equal(used.length, 8); for (const k of used) assert.ok(window.SOUND.KINDS[k], 'no engine called ' + k); assert.equal(stale(), '', 'run node tools/sounds.mjs');
+  load('sound.js'); const { stale } = await import('../tools/sounds.mjs'), used = [...readFileSync(new URL('../web/bikes.js', import.meta.url), 'utf8').matchAll(/sound: '(\w+)'/g)].map(m => m[1]).concat(window.BIKEART.BIKES.map(b => b.sound), window.QUADART.BIKE.sound);
+  assert.equal(used.length, 9); assert.equal(used.filter(s => s === window.QUADART.BIKE.sound).length, 1, 'the quad has a voice of its own'); for (const k of used) assert.ok(window.SOUND.KINDS[k], 'no engine called ' + k); assert.equal(stale(), '', 'run node tools/sounds.mjs');
+});
+
+test('the table of what suits the quad has a letter for every track, and a reason for every hard one', () => {
+  load('fit.js'); const F = window.FIT, q = F.quad; assert.match(q.levels, /^[yhn]{100}$/); assert.match(q.mountain, /^[yhn]{8}$/); const hard = [...q.levels].flatMap((c, i) => c === 'y' ? [] : [String(i + 1)]).concat([...q.mountain].flatMap((c, i) => c === 'y' ? [] : ['m' + (i + 1)])); assert.deepEqual(Object.keys(q.why).sort(), hard.sort()); assert.equal(F.level('quad', 0), 1); assert.equal(F.level('red', 19), 1, 'the motorcycles suit everything'); assert.equal(F.level('quad', 34), .5);
 });
 
 test('every bike has a full set of riding numbers', () => {
-  load('physics.js'); const B = window.PHYS.BIKES, kinds = window.SOUND ? window.SOUND.KINDS : (load('sound.js'), window.SOUND.KINDS); assert.deepEqual(B.map(b => b.id), ['trail', 'scram', 'maxi', 'red', 'green', 'orange', 'blue', 'moto']);
-  assert.deepEqual(B.slice(3).map(b => b.id), window.BIKEART.BIKES.map(b => b.id)); assert.ok(kinds);
-  for (const b of B) { const within = (k, lo, hi) => [].concat(b[k]).forEach(v => assert.ok(v >= lo && v <= hi, `${b.id}: ${k} is ${v}`));
+  load('physics.js'); const B = window.PHYS.BIKES, kinds = window.SOUND ? window.SOUND.KINDS : (load('sound.js'), window.SOUND.KINDS); assert.deepEqual(B.map(b => b.id), ['trail', 'scram', 'maxi', 'red', 'green', 'orange', 'blue', 'moto', 'quad']);
+  assert.deepEqual(B.slice(3, 8).map(b => b.id), window.BIKEART.BIKES.map(b => b.id)); assert.ok(kinds);
+  // the quad is another kind of machine, with limits of its own from the real one: about twice as heavy as a 450 with its rider, shorter travel on harder springs, tyres that give way twice as far for their load
+  const quad = B[8], ratio = (317 + 75) / 187; assert.equal(quad.id, window.QUADART.BIKE.id); assert.ok(Math.abs(quad.mass - ratio) < .05, 'mass'); assert.deepEqual([quad.front.travel, quad.rear.travel], [175, 203], '6.9 and 8.0 inches'); assert.ok(Math.abs(window.QUADART.BIKE.L - 1285 / 18.5) < .1 && Math.abs(window.QUADART.BIKE.r - 26 * 25.4 / 2 / 18.5) < .1, 'wheelbase and tyres'); assert.ok(quad.max < Math.min(...B.slice(0, 8).map(b => b.max))); assert.ok(quad.tyre[0] / quad.mass < .6 * B[3].tyre[0] && quad.tyre[2] > 80, 'soft tyres'); assert.ok(quad.steady > .9 && quad.agile < .8); assert.ok(quad.four.loss > 0 && quad.four.top > 0 && quad.four.time > .1 && quad.four.time < 1 && quad.four.lock > 0); assert.ok(quad.rider.mass < .6 * B[3].rider.mass, 'his weight counts less');
+  for (const l of [quad.front, quad.rear]) { assert.ok(l.stop[0] < l.travel / 2 && l.lever[0] >= l.lever[1] && quad.tyre[0] > 6 * l.rate); const x = (load => { load = window.LEG ? window.LEG.of(l).rest(46.7) / l.travel : .3; return load; })(); assert.ok(x > .25 && x < .38, `stands at ${x} of its travel`); } assert.ok(quad.gears.length === 3 && quad.gears.at(-1) >= 1.02); for (const g in quad.grip) assert.ok(quad.grip[g] > .85 && quad.grip[g] < 1.1); assert.ok(B.slice(0, 8).every(b => !b.four && !b.head), 'only the quad has four driven wheels');
+  for (const b of B.slice(0, 8)) { const within = (k, lo, hi) => [].concat(b[k]).forEach(v => assert.ok(v >= lo && v <= hi, `${b.id}: ${k} is ${v}`));
     within('max', 560, 720); within('power', 50, 120); within('pull', .2, 1); assert.equal(b.pull.length, 6); assert.ok(Math.max(...b.pull) > .98); within('mass', .9, 1.4); within('com', 12, 22); within('agile', .8, 1.2); within('steady', 0, 1); within('stand', 5, 10);
     for (const l of [b.front, b.rear]) { const at = (k, lo, hi) => [].concat(l[k]).forEach(v => assert.ok(v >= lo && v <= hi, `${b.id}: ${k} is ${v}`)); at('mass', .05, .2); at('travel', 180, 360); at('rate', 150, 400); at('pre', 0, 60); at('compress', 5, 60); at('rebound', 5, 40); at('hold', 0, 6); at('lever', 1, 4); assert.ok(l.stop[0] < l.travel / 2, b.id + ': the rubber takes half of the travel'); assert.ok(l.lever[0] >= l.lever[1], b.id + ': the shock must not get softer on the way in'); }
     assert.equal(b.tyre.length, 4); assert.ok(b.tyre[0] > 8 * b.front.rate && b.tyre[2] < 80, b.id + ': the tyre must be much stiffer than the springs');
@@ -136,7 +143,7 @@ test('a bike written before the rider had numbers of his own gets a whole rider'
 });
 test('the drawn rider is where the simulated one is, and his limbs keep their length', () => {
   const R = window.RIDER, poses = readFileSync(new URL('../native/tests/data/poses.txt', import.meta.url), 'utf8'); assert.equal(poses, posesOf(), 'run node tools/poses.mjs');
-  const src = readFileSync(new URL('../web/bikes.js', import.meta.url), 'utf8'), P = [...src.matchAll(/id: '(\w+)', pose: (\{[^}]*\})/g)].map(m => (0, eval)('(' + m[2] + ')')).concat(window.BIKEART.BIKES.map(b => b.pose)); let far = 0;
+  const src = readFileSync(new URL('../web/bikes.js', import.meta.url), 'utf8'), P = [...src.matchAll(/id: '(\w+)', pose: (\{[^}]*\})/g)].map(m => (0, eval)('(' + m[2] + ')')).concat(window.BIKEART.BIKES.map(b => b.pose), window.QUADART.BIKE.pose); let far = 0;
   window.PHYS.BIKES.forEach((b, k) => { const p = P[k], r = b.rider, seat = R.mass(R.ride(p)), limb = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     for (let dx = -r.back; dx <= r.fwd; dx += 1) for (let dy = -10; dy <= r.up; dy += 1) { const J = R.ride(p, dx, dy), m = R.mass(J), off = Math.hypot(m[0] - seat[0] - dx, m[1] - seat[1] + dy); far = Math.max(far, off); assert.ok(off < 7.5, `${b.id}: drawn ${off.toFixed(1)} px beside the simulated rider at ${dx}, ${dy}`);
       for (const [a, b2, l, n] of [['sh', 'el', 0, 'arm'], ['el', 'hand', 1, 'forearm'], ['hip', 'kn', 2, 'thigh'], ['kn', 'ank', 3, 'shin'], ['sh2', 'el2', 0, 'arm'], ['el2', 'hand2', 1, 'forearm'], ['hip2', 'kn2', 2, 'thigh'], ['kn2', 'ank2', 3, 'shin']]) { const s = limb(J[a], J[b2]) / R.LIMBS[l]; assert.ok(s > .55 && s < 1.03, `${b.id}: ${n} is ${s.toFixed(2)} of its length at ${dx}, ${dy}`); }
@@ -172,7 +179,7 @@ test('telemetry baselines are as they were recorded, and the page of fields is u
 });
 test('telemetry rides: known pieces, inputs as long as the ride, every bike', () => {
   const rides = tele.read(tele.at('telemetry/scenarios.txt')); assert.ok(rides.terrain >= 1 && rides.length >= 20);
-  for (const s of rides) { assert.ok(s.rider ? tele.IDS.every(b => s.drives[b]) : s.drive, s.id + ': no inputs'); for (const d of s.rider ? Object.values(s.drives) : [s.drive]) assert.equal(d.reduce((a, w) => a + Number(w.match(/^[gb<>-]*?(\d+)$/)[1]), 0), s.steps, s.id + ': inputs and steps differ'); assert.ok(s.trace.every(b => tele.IDS.includes(b)), s.id); }
+  for (const s of rides) { assert.ok(s.rider ? (s.only ? [s.only] : tele.IDS).every(b => s.drives[b]) : s.drive, s.id + ': no inputs'); for (const d of s.rider ? Object.values(s.drives) : [s.drive]) assert.equal(d.reduce((a, w) => a + Number(w.match(/^[gbx<>-]*?(\d+)$/)[1]), 0), s.steps, s.id + ': inputs and steps differ'); assert.ok(s.trace.every(b => tele.IDS.includes(b)), s.id); }
 });
 
 test('a build runs again after a failed download, and only then', async () => {

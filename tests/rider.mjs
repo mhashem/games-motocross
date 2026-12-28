@@ -6,7 +6,7 @@ import * as T from '../tools/telemetry.mjs';
 const rest = process.argv.slice(2), arg = (k, d) => { const i = rest.indexOf('--' + k); return i < 0 ? d : rest[i + 1]; }, game = arg('game', 'web');
 let bad = 0; const fail = s => { bad++; console.log((process.env.GITHUB_ACTIONS ? '::error::' : 'FAIL  ') + s); };
 const base = await T.ride(T.at('telemetry/scenarios.txt'), [game], arg('raw')), own = await T.ride(T.at('tests/rider.txt'), [game], arg('rides'));
-const bikes = window.PHYS.BIKES, G = 13.5, DEG = 180 / Math.PI, max = a => a.reduce((m, v) => Math.max(m, v), -Infinity), mean = a => a.reduce((s, v) => s + v, 0) / a.length, first = (a, f) => { const i = a.findIndex(f); return i < 0 ? 9 : i / 120; };
+const bikes = window.PHYS.BIKES.filter(b => !b.four) /* the eight motorcycles; the quad has tests/quad.mjs */, G = 13.5, DEG = 180 / Math.PI, max = a => a.reduce((m, v) => Math.max(m, v), -Infinity), mean = a => a.reduce((s, v) => s + v, 0) / a.length, first = (a, f) => { const i = a.findIndex(f); return i < 0 ? 9 : i / 120; };
 const ride = (id, x) => { const r = own.find(r => r.scenario === id && r.bike === x.id) || base.find(r => r.scenario === id && r.bike === x.id), n = T.names(r), col = {}; return { n: r.rows, end: r.end, wheel: r.r / 50, all: k => col[k] ||= Float64Array.from({ length: r.rows }, (_, i) => r.data[i * n.length + n.indexOf(k)]) }; };
 const flying = r => { const a = r.all('rear_touch'), b = r.all('front_touch'), i = a.findIndex((v, i) => v || b[i]); return i < 0 ? r.n : i; };
 // how much faster (+) or slower the bike itself turns at the end of the flight than when the button went down

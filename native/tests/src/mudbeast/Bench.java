@@ -10,7 +10,8 @@ final class Bench {
   static final String[] NAMES = {"start", "corner", "straight", "top", "brake", "hard", "rock", "mud", "sand", "hill", "bog", "dune", "stones", "turn", "lift"};
   private static final double D = 1 / 120.0; private static final int NO = -1;
   private final Bot b; private final Engine e; private double t;
-  private Bench(int k) { b = new Bot(Check.BIKES.all[k]); e = b.e; }
+  private Bench(int k) { b = new Bot(Check.BIKES.all[Math.min(k, Bikes.QUAD)]); e = b.e; e.want4 = k > Bikes.QUAD; }
+  /** Every vehicle, and the quad once more with four driven wheels. */ private static final int ROWS = Bikes.COUNT + 1;
 
   /** A road on hard ground in the desert, with half of the balance help. */
   private void road(String p) { Level l = new Level(); l.n = "bench"; l.p = p; l.w = 5; l.help = .5; b.start(l, 1); t = 0; e.key.clear(); for (int i = 0; i < 90; i++) e.step(D, true); }
@@ -42,7 +43,7 @@ final class Bench {
   /** The browser's numbers and these may differ by so much: whole degrees for the climbs, degrees for the front wheel, otherwise a share. */
   private static double allowed(String n, double v) { switch (n) { case "hard": case "rock": case "mud": case "sand": return 1; case "lift": return 1; case "stones": case "corner": case "brake": return v * .1; default: return v * .04; } }
   private static int col(String n) { for (int i = 0; i < NAMES.length; i++) if (NAMES[i].equals(n)) return i; throw new IllegalArgumentException(n); }
-  private static double at(double[][] r, String id, String n) { for (int k = 0; k < r.length; k++) if (Check.BIKES.all[k].ph.id.equals(id)) return r[k][col(n)]; throw new IllegalArgumentException(id); }
+  private static double at(double[][] r, String id, String n) { for (int k = 0; k < r.length; k++) if (Climb.name(k).equals(id)) return r[k][col(n)]; throw new IllegalArgumentException(id); }
   private static final String ALL = "trail scram maxi red green orange blue moto", MX = "red green orange blue";
   /** Every bike of the first list has a smaller number than every bike of the second. */
   private static void less(double[][] r, String who, String n, String few, String many) { for (String a : few.split(" ")) for (String b : many.split(" ")) if (!a.equals(b) && !(at(r, a, n) < at(r, b, n))) Check.fail(who + " bench: in '" + n + "' " + a + " (" + at(r, a, n) + ") should be under " + b + " (" + at(r, b, n) + ")"); }
@@ -53,14 +54,16 @@ final class Bench {
     less(r, who, "brake", "moto", ALL); less(r, who, "hard", ALL, "moto"); // road tyres hold best on hard ground
     for (String g : new String[] {"mud", "sand"}) { less(r, who, g, "trail", MX); less(r, who, g, "scram", "trail"); less(r, who, g, "maxi", "scram"); less(r, who, g, "moto", "maxi"); } less(r, who, "rock", "scram maxi moto", MX + " trail"); less(r, who, "rock", "maxi", ALL); // the 450s climb best on loose ground
     less(r, who, "hill", ALL, "maxi"); less(r, who, "bog", ALL, "moto"); less(r, who, "bog", MX, "trail scram maxi moto"); less(r, who, "dune", MX, "trail scram maxi moto"); less(r, who, "stones", ALL, "maxi");
+    // the quad: the slowest at the top and heavy to turn, its front wheels stay down better than on any 450; four driven wheels cost speed and climb loose ground steeper than anything else
+    less(r, who, "top", "quad4", "quad"); less(r, who, "top", "quad", ALL); less(r, who, "straight", ALL, "quad"); less(r, who, "straight", "quad", "quad4"); less(r, who, "turn", ALL, "quad"); less(r, who, "lift", "quad quad4", MX); for (String g : new String[] {"mud", "sand"}) { less(r, who, g, ALL + " quad", "quad4"); less(r, who, g, "quad", MX); }
     less(r, who, "turn", "orange", ALL); less(r, who, "turn", ALL, "maxi"); less(r, who, "lift", "maxi", ALL); less(r, who, "lift", "green", MX); // orange lightest in the air, green the easiest 450 to keep down
   }
 
   static void all(String file) throws Exception {
-    double[][] r = new double[Bikes.COUNT][], web = new double[Bikes.COUNT][NAMES.length]; StringBuilder h = new StringBuilder(String.format("%-8s", "bike")); for (String s : NAMES) h.append(String.format("%9s", s)); System.out.println(h);
-    for (int k = 0; k < Bikes.COUNT; k++) { r[k] = new Bench(k).all(); StringBuilder s = new StringBuilder(String.format("%-8s", Check.BIKES.all[k].ph.id)); for (double v : r[k]) s.append(String.format(Locale.ROOT, "%9.2f", v)); System.out.println(s); }
+    double[][] r = new double[ROWS][], web = new double[ROWS][NAMES.length]; StringBuilder h = new StringBuilder(String.format("%-8s", "bike")); for (String s : NAMES) h.append(String.format("%9s", s)); System.out.println(h);
+    for (int k = 0; k < ROWS; k++) { r[k] = new Bench(k).all(); StringBuilder s = new StringBuilder(String.format("%-8s", Climb.name(k))); for (double v : r[k]) s.append(String.format(Locale.ROOT, "%9.2f", v)); System.out.println(s); }
     List<String> l = Files.readAllLines(Paths.get(file)); if (!l.get(0).equals("bike " + String.join(" ", NAMES))) Check.fail("other columns in " + file); double worst = 0; String where = "";
-    for (int k = 0; k < Bikes.COUNT; k++) { String[] p = l.get(k + 1).split(" "); if (!p[0].equals(Check.BIKES.all[k].ph.id)) Check.fail("other bikes in " + file); for (int i = 0; i < NAMES.length; i++) { double w = web[k][i] = Double.parseDouble(p[i + 1]), off = Math.abs(w - r[k][i]), ok = allowed(NAMES[i], w) + 1e-6; if (off / ok > worst) { worst = off / ok; where = p[0] + " " + NAMES[i] + " " + w + " against " + r[k][i]; } if (off > ok) Check.fail("bench: " + p[0] + " " + NAMES[i] + " is " + r[k][i] + " here and " + w + " in the browser"); if (r[k][i] < 0 || w < 0) Check.fail("bench: " + p[0] + " cannot do " + NAMES[i]); } }
-    character(r, "Java"); character(web, "browser"); System.out.printf(Locale.ROOT, "%d numbers agree with the browser; the furthest apart uses %.0f%% of what is allowed: %s%n", Bikes.COUNT * NAMES.length, worst * 100, where);
+    for (int k = 0; k < ROWS; k++) { String[] p = l.get(k + 1).split(" "); if (!p[0].equals(Climb.name(k))) Check.fail("other bikes in " + file); for (int i = 0; i < NAMES.length; i++) { double w = web[k][i] = Double.parseDouble(p[i + 1]), off = Math.abs(w - r[k][i]), ok = allowed(NAMES[i], w) + 1e-6; if (off / ok > worst) { worst = off / ok; where = p[0] + " " + NAMES[i] + " " + w + " against " + r[k][i]; } if (off > ok) Check.fail("bench: " + p[0] + " " + NAMES[i] + " is " + r[k][i] + " here and " + w + " in the browser"); if (r[k][i] < 0 || w < 0) Check.fail("bench: " + p[0] + " cannot do " + NAMES[i]); } }
+    character(r, "Java"); character(web, "browser"); System.out.printf(Locale.ROOT, "%d numbers agree with the browser; the furthest apart uses %.0f%% of what is allowed: %s%n", ROWS * NAMES.length, worst * 100, where);
   }
 }

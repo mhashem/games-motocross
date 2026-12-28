@@ -54,6 +54,8 @@ The travel used for the spring is the one at the start of the step. That way of 
 
 The fork legs, swingarm and wheels are drawn where the physics has the wheels, over the whole travel. The shock of the five newer bikes shortens by the leg's own shock travel, through the lever. A tyre is drawn as flat as the solver squashed it. On the three older bikes the shock is fixed to the drawn swingarm, so it follows the wheel by its own geometry, not by `lever`.
 
+The quad (#37) has the short travel of the real one, 175 and 203 mm, on springs three times as hard for twice the weight, and tyres that give way twice as far. One leg and one wheel stand for both sides of an axle. The table below is about the eight motorcycles.
+
 ## Before and after
 
 Browser, the same buttons on the same roads. Ranges go over the eight bikes. Everything: `node tests/suspension.mjs --print`.

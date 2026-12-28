@@ -74,7 +74,7 @@ final class Tour {
   }
   /** How loud a bike is must never touch how it rides: the same rides with other numbers, to the last bit. */
   private static void same() throws Exception {
-    int n = 0; for (Tele.Scenario s : Tele.read(Tele.current())) { double[] my = Phys.BIKES[3].ears, was = my.clone(); ArrayList<float[]> a = new ArrayList<float[]>(), b = new ArrayList<float[]>(); Tele.run(s, 3, false, a, new StringBuilder()); for (int i = 0; i < my.length; i++) my[i] = i * .37 + .01; Tele.run(s, 3, false, b, new StringBuilder()); System.arraycopy(was, 0, my, 0, my.length); boolean ok = a.size() == b.size(); for (int i = 0; ok && i < a.size(); i++) ok = Arrays.equals(a.get(i), b.get(i)); if (!ok) Check.fail("the ride " + s.id + " changes with the loudness of the bike"); n++; }
+    int n = 0; for (Tele.Scenario s : Tele.read(Tele.current())) { if (!s.has(Check.BIKES.all[3].ph.id)) continue; double[] my = Phys.BIKES[3].ears, was = my.clone(); ArrayList<float[]> a = new ArrayList<float[]>(), b = new ArrayList<float[]>(); Tele.run(s, 3, false, a, new StringBuilder()); for (int i = 0; i < my.length; i++) my[i] = i * .37 + .01; Tele.run(s, 3, false, b, new StringBuilder()); System.arraycopy(was, 0, my, 0, my.length); boolean ok = a.size() == b.size(); for (int i = 0; ok && i < a.size(); i++) ok = Arrays.equals(a.get(i), b.get(i)); if (!ok) Check.fail("the ride " + s.id + " changes with the loudness of the bike"); n++; }
     System.out.println(n + " rides with other loudness: the same to the last bit"); if (n < 20) Check.fail("only " + n + " rides");
   }
 

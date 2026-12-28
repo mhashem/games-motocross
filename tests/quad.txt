@@ -1,0 +1,107 @@
+# Rides for tests/quad.mjs: four driven wheels against two, the same buttons on the same road. Written as telemetry/scenarios.txt. x: the switch stands on four.
+terrain 1
+
+scenario mud2w
+about from a standstill on 32 degrees of mud, gas held, hands still: two driven wheels
+only quad
+track flat 30 0|slope 32 120 mud|flat 60 0
+start 1500 0 32
+steps 600
+hits 1
+drive -30 g570
+
+scenario mud4w
+about the same with four
+only quad
+track flat 30 0|slope 32 120 mud|flat 60 0
+start 1500 0 32
+steps 600
+hits 1
+drive x-30 gx570
+
+scenario sand2w
+about from a standstill on 38 degrees of sand: two driven wheels
+only quad
+track flat 30 0|slope 38 120 sand|flat 60 0
+start 1500 0 38
+steps 600
+hits 1
+drive -30 g570
+
+scenario sand4w
+about the same with four
+only quad
+track flat 30 0|slope 38 120 sand|flat 60 0
+start 1500 0 38
+steps 600
+hits 1
+drive x-30 gx570
+
+scenario scree2w
+about from a standstill on 42 degrees of loose stones: two driven wheels
+only quad
+track flat 30 0|slope 42 120 scree|flat 60 0
+start 1500 0 42
+steps 600
+hits 1
+drive -30 g570
+
+scenario scree4w
+about the same with four
+only quad
+track flat 30 0|slope 42 120 scree|flat 60 0
+start 1500 0 42
+steps 600
+hits 1
+drive x-30 gx570
+
+scenario rescue
+about digging in on 32 degrees of mud with two driven wheels, then four are switched on with the gas held
+only quad
+track flat 30 0|slope 32 120 mud|flat 60 0
+start 1500 0 32
+steps 840
+hits 1
+drive -30 g270 gx540
+
+scenario flat2
+about full gas on hard flat ground: two driven wheels
+only quad
+track flat 700 0
+start 1500
+steps 1440
+hits 1
+drive -30 g1410
+
+scenario flat4
+about the same with four
+only quad
+track flat 700 0
+start 1500
+steps 1440
+hits 1
+drive x-30 gx1410
+
+scenario roll2
+about rolling out from 9 m/s with nothing pressed: two driven wheels
+only quad
+track flat 400 0
+start 1500 0 0 9
+steps 360
+drive -360
+
+scenario roll4
+about the same with four
+only quad
+track flat 400 0
+start 1500 0 0 9
+steps 360
+drive x-360
+
+scenario rear
+about full gas with the hands still on 30 degrees of hard ground, every vehicle: does the front come up?
+track flat 30 0|slope 30 120|flat 60 0
+start 1500 0 30
+steps 300
+hits 1
+drive -30 g270

@@ -76,7 +76,7 @@ public final class Telemetry {
   private void put(double x) { data[o++] = x; }
   /** After the library's step: work out where the energy went, and write one row. */
   void write() {
-    double M0 = before, g = e.W.grav, known = 0; read(); Phys ph = e.bk.ph; WheelJoint rear = e.ja; boolean drive = rear.getMotorSpeed() != 0;
+    double M0 = before, g = e.W.grav, known = 0; read(); Phys ph = e.bk.ph; WheelJoint rear = e.ja; boolean drive = rear.getMotorSpeed() != 0, pulls = e.jb.getMotorSpeed() != 0;
     for (int k = 0; k < KINDS; k++) { double w = 0; for (int i = 0; i < 9; i++) w += F[k * 9 + i] * h * (was[i] + v[i]) / 2; for (int i = 0; i < 2; i++) w += out[k * 2 + i] * h * (rwas[i] + rv[i]) / 2; if (k == LIMBS) w += h * (e.man.fx * (rwas[0] + rv[0]) + e.man.fy * (rwas[1] + rv[1])) / 2; if (k >= BALANCE && k <= AIR) sum[TWIST] += h * F[k * 9 + 2]; work[k] = w; known += w; }
     zero(spring); zero(stop); zero(motor);
     if (!slept) { known -= mr * g * h * (rwas[1] + rv[1]) / 2;
@@ -95,11 +95,11 @@ public final class Telemetry {
     for (int i = 0; i < 2; i++) { Body b = B[i + 1]; Vec2 q = b.getPosition(); int w = (i + 1) * 3, t = i * 8; boolean on = touch[t + 5] > 0 || touch[t + 4] > 0; double rx = q.x - z.x, ry = q.y - z.y, along = v[w] * touch[t + 1] - v[w + 1] * touch[t] - touch[t + 6], face = -v[w + 2] * (on ? touch[t + 7] : e.r / U.PPM), slip = on ? face - along : 0; mx += m[i + 1] * q.x; my += m[i + 1] * q.y;
       put(q.x); put(q.y); put(v[w + 2]); put(e.travel(i)); put((v[w] - v[0] + v[2] * ry) * a.x + (v[w + 1] - v[1] - v[2] * rx) * a.y); put(spring[i]); put(stop[i]); put(e.touching(b) ? 1 : 0); put(TeleFields.ground(e.ground(b))); put(on ? touch[t + 4] : 0); put(touch[t + 2] / h); put(touch[t + 3] / h); put(slip); put(slip / Math.max(Math.max(Math.abs(along), Math.abs(face)), SLOW)); }
     put(Math.hypot(hit[0], hit[1]) / h); put(e.mr); put(e.man.x); put(e.man.y); mx = (mx + mr * e.man.x) / all4; my = (my + mr * e.man.y) / all4; put(mx); put(my);
-    put(e.motor.rpm); put(ph.gears.length > 0 ? e.motor.gear + 1 : 0); put(drive ? rear.getMaxMotorTorque() : 0); put(drive ? -motor[0] : 0); put(drive ? 0 : motor[0]); put(motor[1]); put(key.gas ? 1 : 0); put(key.brake ? 1 : 0); put((key.fwd ? 1 : 0) - (key.back ? 1 : 0)); put(e.dirt); put(e.air); put(c.isAwake() ? 1 : 0);
+    put(e.motor.rpm); put(ph.gears.length > 0 ? e.motor.gear + 1 : 0); put(drive ? rear.getMaxMotorTorque() : 0); put(drive ? -motor[0] : 0); put(drive ? 0 : motor[0]); put(pulls ? 0 : motor[1]); put(key.gas ? 1 : 0); put(key.brake ? 1 : 0); put((key.fwd ? 1 : 0) - (key.back ? 1 : 0)); put(e.dirt); put(e.air); put(c.isAwake() ? 1 : 0);
     put(move); put(turn); put(high); put(coil); for (int k = 0; k <= MOVED; k++) put(s[k]); put(all); put(s[MISS]);
     put(B[1].m_tyre.depth); put(B[2].m_tyre.depth); put(e.leg(0).shaft(e.travel(0))); put(air);
     double sx = mr * rv[0], sy = mr * rv[1]; for (int i = 0; i < 3; i++) { sx += m[i] * v[i * 3]; sy += m[i] * v[i * 3 + 1]; } sx /= all4; sy /= all4; double L = mr * ((e.man.x - mx) * (rv[1] - sy) - (e.man.y - my) * (rv[0] - sx)); for (int i = 0; i < 3; i++) { Vec2 q = B[i].getWorldCenter(); L += J[i] * v[i * 3 + 2] + m[i] * ((q.x - mx) * (v[i * 3 + 1] - sy) - (q.y - my) * (v[i * 3] - sx)); }
     put(e.man.dx); put(e.man.dy); put(Math.hypot(e.man.fx, e.man.fy)); put(s[LIMB]); put(L); put(s[TWIST]);
-    for (int i = 1; i < 3; i++) { Tyre q = B[i].m_tyre; put(q.slip); put(q.wind); put(slept ? 0 : q.rolled / h); } put(s[ROLL]); put(e.eased); assert o == (at + 1) * N : "a field is missing";
+    for (int i = 1; i < 3; i++) { Tyre q = B[i].m_tyre; put(q.slip); put(q.wind); put(slept ? 0 : q.rolled / h); } put(s[ROLL]); put(e.eased); put(ph.four ? e.in4 : 0); put(pulls ? e.jb.getMaxMotorTorque() : 0); put(pulls ? -motor[1] : 0); assert o == (at + 1) * N : "a field is missing";
   }
 }
