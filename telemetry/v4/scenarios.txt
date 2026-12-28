@@ -1,0 +1,340 @@
+# The rides that telemetry records, for both games (tools/telemetry.mjs, native/tests/src/mudbeast/Tele.java). Explained in docs/TELEMETRY.md.
+# Tracks are written out here, not looked up, so a change to a level does not change a recording. A baseline keeps its own copy of this file.
+# terrain: raise it when a track, a start or an input below changes.
+#
+# track: pieces as in web/levels.js. dice: seed of the track's own small bumps and stones. seed: of the random numbers during the ride.
+# start: place along the track (px); then clearance under the wheels (m), angle (degrees, nose up +), speed forward and up (m/s), turning (rad/s). Without it the bike starts at the first flag.
+# steps: of 1/120 s; a fall or the finish ends the ride sooner. drive: buttons held for so many steps: g gas, b brake, < back, > forward, - none.
+# rider: the drive lines below it, one for each bike, were made by `tools/telemetry.mjs inputs` with this rule, once; they are replayed like the others.
+# agree: seconds in which Java and the browser are compared; later on small differences have grown too large to mean anything. hits: a ride with
+#   landings or a slipping wheel, where the two may differ more (telemetry/tolerance.json). trace: bikes kept step by step.
+# only: the one bike that rides it. x among the buttons: the switch of the quad stands on four driven wheels.
+terrain 1
+
+scenario rest
+about standing still on flat ground after being put down
+track flat 200 0
+start 1500
+steps 600
+drive -600
+trace red maxi
+
+scenario bump
+about rolling over one smooth bump at 6 m/s, no buttons
+track flat 100 0|hill 16 10|flat 160 0
+start 1400 0 0 6
+steps 360
+drive -360
+trace red maxi moto
+
+scenario bumps
+about a row of eight bumps with short pushes of the gas
+track flat 100 0|whoops 8 8|flat 120 0
+start 1500 0 0 6
+steps 540
+agree 1.5
+hits 1
+drive -40 g30 -30 g30 -30 g30 -30 g30 -30 g30 -30 g30 -170
+trace red maxi
+
+scenario ripples
+about a long row of low waves, 60 mm high and 2.5 m apart, at about 8 m/s with short pushes of the gas: the ground falls away at nearly 1 g, so a good wheel can just stay on it
+track flat 100 0|whoops 20 1.5|flat 160 0
+start 1500 0 0 8
+steps 600
+hits 1
+drive -40 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37 g3 -37
+agree 1.5
+trace red maxi
+
+scenario drop03
+about dropped flat from 0.3 m, standing
+track flat 200 0
+start 1500 .3
+steps 420
+hits 1
+drive -420
+trace red
+
+scenario drop1
+about dropped flat from 1 m, standing
+track flat 200 0
+start 1500 1
+steps 420
+hits 1
+drive -420
+trace red maxi moto
+
+scenario drop2
+about dropped flat from 2 m, rolling at 6 m/s
+track flat 300 0
+start 1500 2 0 6
+steps 480
+hits 1
+drive -480
+trace red
+
+scenario drop4
+about dropped flat from 4 m, rolling at 6 m/s
+track flat 300 0
+start 1500 4 0 6
+steps 540
+hits 1
+drive -540
+trace red maxi
+
+scenario nose
+about landing on the front wheel, 1 m up and 30 degrees nose down
+track flat 300 0
+start 1500 1 -30 6
+steps 420
+hits 1
+drive -420
+trace red maxi
+
+scenario tail
+about landing on the rear wheel, 1 m up and 30 degrees nose up
+track flat 300 0
+start 1500 1 30 6
+steps 420
+hits 1
+drive -420
+trace red maxi
+
+scenario start
+about full gas from standing, hands still
+track flat 400 0
+start 1500
+steps 480
+hits 1
+drive -60 g420
+trace red blue maxi moto
+
+scenario brake
+about full brake from 11 m/s, then it is let go
+track flat 500 0
+start 1500 0 0 11
+steps 420
+hits 1
+drive -30 b300 -90
+trace red maxi moto
+
+scenario reverse
+about the brake held while standing rolls the bike back
+track flat 300 0
+start 2500
+steps 300
+drive -60 b180 -60
+trace red
+
+scenario spin
+about thrown up turning, no buttons: what the help in the air does
+track flat 400 0
+start 1500 4 0 5 3 2
+steps 360
+hits 1
+drive -360
+trace red
+
+scenario rocks
+about full gas up 12 degrees of rock with stones on it
+track flat 60 0|rise 12 70 rock rock 5|flat 240 0
+start 1200 0 0 5
+steps 720
+agree 1
+hits 1
+rider full
+drive.trail g88 g>28 g24 g>4 g40 g>40 g8 g>4 g32 g<12 g36 g>8 g28 g<12 g356
+drive.scram g88 g>20 g72 g>52 g72 g>20 g396
+drive.maxi g96 g>20 g52 g<36 g36 g>8 g4 g<8 g48 g>44 g8 g>4 g12 g<32 g16 g>8 g16 g>4 g4 g>4 g28 g<20 g28 g>4 g180
+drive.red g88 g>28 g84 g<24 g44 g>4 g40 g>28 g32 g>4 g4 g>4 g336
+drive.green g88 g>28 g24 g>4 g40 g>36 g12 g>4 g32 g<32 g32 g>4 g12 g<4 g4 g>12 g4 g>4 g12 g>4 g20 g<24 g24 g>8 g252
+drive.orange g88 g>28 g68 g>16 g52 g<36 g12 g<4 g20 g>12 g384
+drive.blue g88 g>28 g20 g>4 g40 g<4 g>36 g64 g<4 g4 g>28 g12 g>4 g40 g<8 g336
+drive.moto g84 g>28 g24 g>4 g36 g>48 g44 g<12 g48 g>4 g12 g>8 g12 g>4 g20 g<24 g24 g>4 g280
+drive.quad g100 g>20 g24 g<4 g64 g>24 g20 g<4 g24 g>8 g12 g<40 g24 g>12 g20 g>8 g4 g>4 g28 g<12 g264
+trace red maxi
+
+scenario hard
+about a long climb of 18 degrees on hard ground
+track flat 60 0|slope 18 140 hard|flat 240 0
+start 1200 0 0 4
+steps 720
+agree 3
+hits 1
+rider full
+drive.trail g76 g>8 g448 g>4 g8 g<12 g164
+drive.scram g76 g>8 g384 g>4 g72 g<8 g168
+drive.maxi g80 g>8 g492 g<8 g132
+drive.red g76 g>8 g4 g>4 g432 g>4 g12 g<8 g172
+drive.green g76 g>8 g4 g>4 g436 g>4 g12 g<8 g168
+drive.orange g76 g>8 g4 g>4 g372 g>4 g72 g<12 g168
+drive.blue g76 g>4 g4 g>8 g380 g>4 g72 g<8 g164
+drive.moto g76 g>12 g412 g>4 g20 g<8 g188
+drive.quad g84 g>4 g632
+trace red maxi moto
+
+scenario mud
+about the same climb in mud
+track flat 60 0|slope 18 140 mud|flat 240 0
+start 1200 0 0 4
+steps 720
+agree 2
+hits 1
+rider full
+drive.trail g76 g>8 g636
+drive.scram g76 g>8 g636
+drive.maxi g80 g>8 g632
+drive.red g76 g>8 g4 g>4 g628
+drive.green g76 g>8 g636
+drive.orange g76 g>8 g4 g>4 g628
+drive.blue g76 g>8 g4 g>4 g628
+drive.moto g76 g>8 g636
+drive.quad g84 g>4 g632
+trace red maxi moto
+
+scenario sand
+about the same climb in sand
+track flat 60 0|slope 18 140 sand|flat 240 0
+start 1200 0 0 4
+steps 720
+agree 2
+hits 1
+rider full
+drive.trail g76 g>8 g496 g>4 g60 g<4 g72
+drive.scram g76 g>8 g636
+drive.maxi g80 g>8 g632
+drive.red g76 g>8 g4 g>4 g424 g>4 g72 g<8 g120
+drive.green g76 g>8 g4 g>4 g420 g>4 g72 g<8 g124
+drive.orange g76 g>8 g4 g>4 g420 g>4 g72 g<8 g124
+drive.blue g76 g>8 g4 g>4 g428 g>4 g72 g<4 g120
+drive.moto g76 g>8 g636
+drive.quad g84 g>4 g632
+trace red
+
+scenario scree
+about the same climb on loose stones
+track flat 60 0|slope 18 140 scree|flat 240 0
+start 1200 0 0 4
+steps 720
+agree 3
+hits 1
+rider full
+drive.trail g76 g>8 g408 g>4 g72 g<8 g144
+drive.scram g76 g>8 g424 g>4 g72 g<8 g128
+drive.maxi g80 g>8 g564 g<4 g64
+drive.red g76 g>8 g4 g>4 g380 g>4 g72 g<12 g160
+drive.green g76 g>8 g4 g>4 g384 g>4 g72 g<8 g160
+drive.orange g76 g>8 g4 g>4 g384 g>4 g72 g<8 g160
+drive.blue g76 g>8 g4 g>4 g392 g>4 g72 g<8 g152
+drive.moto g76 g>4 g4 g>4 g524 g<4 g104
+drive.quad g84 g>4 g632
+trace red
+
+scenario jump
+about a jump at 9 m/s, leaning back and then forward in the air
+track flat 60 0|jump 70|flat 120 0
+start 1150 0 0 9
+steps 480
+agree 2.1
+hits 1
+drive g45 -20 <35 >35 -345
+trace red orange maxi
+
+scenario level
+about the first 14 seconds of level 8, as it is in terrain 1
+world 0
+help .92
+track logs 3 12|cp|to 120 30|rocks 30|cp|bridge|cp|ramp|whoops 3 9|cp|mud 46 1|to 150 36|cp|jump 74|water 36 44
+steps 1680
+agree 0.75
+hits 1
+rider ride
+drive.trail g20 g>8 g40 g>4 g4 -16 g8 -16 g4 -52 g4 -8 g8 g>48 g40 g>4 g32 g<64 g36 g>20 g12 g>4 g4 g>4 g8 g>4 g20 g<36 g28 g>12 g28 -44 g4 -8 g4 -4 g4 g>16 g64 >8 g12 -24 g<4 -8 >8 g64 -4 g4 g>12 g52 g>4 g12 -8 <4 -24 g4 -36 g4 -8 >20 <16 -12 g8 -4 >12 -8 g<4 -40 >4 g>4 >4 -4 g<16 g4 g>8 g68 g>4 g8 g<8 g8 -44 g4 g>12 >12 g4 -4 g4 g>4 >24 -4 <20 g40 g>8 g<32 g20 g>4 g24 g<4 g12 g>4 g24 g<16 g12 g>8 g4 g<8 g12
+drive.scram g20 g>4 g56 -36 g8 -32 g4 -32 g>60 g36 g>8 g4 g<8 g4 g>32 g8 g>20 g<32 g36 g>4 g8 g>52 g4 g<36 g28 g>8 g32 -48 g8 g>16 g72 -8 g12 -20 g<4 g4 g>32 g8 g<12 g28 g<8 g4 g>32 g40 -20 g>4 -52 g4 -24 g4 >20 -4 <12 -12 g8 -4 >12 -8 g<4 -40 >4 g>4 >4 -4 g<20 g>4 >4 g4 g<12 g44 g>4 g12 g<4 g24 -36 g4 -8 g>8 >12 g>4 >4 g>4 g4 g>4 >4 -4 g>4 >16 -4 <16 g44 g>8 g<32 g12 g>4 g32 g<4 g36 g<12 g12
+drive.maxi g100 -28 g4 -24 g4 -24 g4 -8 g4 g>52 g48 g<8 g4 g>8 g8 g>4 g8 g>4 g28 g>16 g12 g>4 g4 g>8 g4 g<32 g16 g<4 g16 g>16 g12 g>8 g36 g<32 g32 g>8 g40 -32 g4 -8 g4 g>8 g20 g>4 g64 -8 g12 -24 g>40 g12 g<4 g28 g<16 g28 g>16 g8 g>4 g4 g<12 g48 -24 g4 -20 g4 -16 g4 -16 g4 -4 >20 <16 -4 g16 >12 -12 g<4 -36 g4 >8 g>4 -4 g<20 g4 g>12 g60 g>4 g12 g<8 g16 g>4 -28 g4 -16 g4 g>12 >8 g>4 >4 g>4 g4 g>16 >16 -8 <8 g56 g<28 g4
+drive.red g20 g>8 g44 g>4 g4 -40 g4 -20 g4 -40 g4 g>52 g4 g>4 g48 g>12 g12 g>8 g44 g>32 g52 -4 <8 -8 g8 -48 g>24 g64 b>4 b4 g4 g<4 g4 -8 b12 <4 g<4 -8 >8 g52 g<8 g12 g>16 g4 g<4 g48 -28 g4 -40 g4 -24 >20 <16 g20 >16 -4 g<8 -32 >12 -4 g<16 g4 g>12 g4 g>8 g48 g>4 -4 g<4 <8 g4 -32 g8 g>4 >8 g>4 >4 g>4 -4 g4 g>4 >4 -4 >16 -8 <12 -12 g36 g>4 g4 g<28 g48 g>4 g<8 g28 g>8 g40 g>4 g<8 g28 g>4 g32 g>8 g4 g<4 g20 g<4 g24 g>16 -4
+drive.green g20 g>8 g48 -12 g4 -24 g4 -52 g4 -12 g4 g>36 g44 g>4 g12 g>4 g8 -8 g4 g<44 g32 g>24 g8 g>4 g32 g<28 g28 g>4 g28 -44 g4 g>8 g12 g>8 g60 -4 g12 -20 <4 g12 >12 g4 g<16 g16 g>4 g16 g<4 g16 g>12 g44 -24 g4 -48 g4 -28 >20 -4 <12 g20 -4 >12 -4 <4 g<4 -36 >12 -4 g<16 g4 g>12 g16 g>4 g48 <4 g<4 g4 -44 g4 g>12 >12 g>4 g4 -8 g4 g>4 >16 -8 <12 -8 g40 g>4 g4 g<28 g48 g>4 g4 g<4 g32 g>4 g36 g>4 g68 g>8 g20
+drive.orange g20 g>8 g48 -4 g4 -32 g4 -24 g4 -40 g4 g>52 g52 g>12 g8 g>8 g44 g>28 g56 -4 <4 g4 -36 g4 -20 g4 g>8 g12 g>4 g4 g>4 g52 b>4 -4 g12 -4 b4 -8 <4 g<4 g12 g>8 >4 g4 g<16 g16 g>4 g16 g<4 g8 g>16 g4 g>4 g32 g<4 <4 -16 g4 >8 -28 g4 -24 g4 -16 g4 -4 >20 <16 -12 g8 -4 >12 -8 g<4 g4 -8 >4 -28 >8 g8 g<16 g4 g>8 g60 g>4 g8 g<8 g12 -4 g4 -36 g4 g>20 >8 g>4 g8 g>8 >20 -4 <12 g<4 g32 g>4 g8 g>8 g<16 g24 g>4 g36 g<4 g32 g<8 g8 g<4 g20 g>12 g8 g<4 g8 g>4 g24 g>12 g20 g<16 g8 g>12 >4 -8 <4 -4
+drive.blue g20 g>8 g44 g>4 -12 g4 -20 g4 -36 g4 -32 g4 g>40 g48 g>4 g24 -4 g<40 g4 g<8 g12 g>36 g20 g<28 g24 g>8 g32 -36 g4 g>8 g12 g>4 g4 g>4 g56 -4 g12 b4 -16 <4 g<4 -12 >4 g52 g<4 g12 g>20 g<12 g40 >4 -20 g4 -44 g4 -24 >20 <16 g20 >16 -4 <4 g<4 -36 >12 -4 g<16 g4 g>8 g32 g>4 g28 -4 g4 <4 g12 -32 g4 g>8 >8 g>8 -8 g4 >4 -4 >16 -8 <8 g<4 g44 g>8 g4 g<16 g20 g>4 g44 g<4 g36 g>4 g28 g>12 g12 g<8 g12 g>4 g28 g>8 g52 g>8 -4
+drive.moto g20 g>4 g56 -12 g12 -44 g4 -40 g4 g>60 g44 g<8 g4 g>20 g4 g>4 g20 g>12 g20 g<44 g8 g<8 g20 g>16 g8 g>12 g4 g>4 g32 g<36 g28 g>12 g32 -40 g4 -12 g4 g>4 g4 g>8 g68 >4 g12 -24 g4 -8 >4 -4 g4 g<12 g48 -8 g>12 g56 -8 <8 -28 g4 -36 g4 -8 >20 <16 -12 g8 -4 >12 -8 g<4 -40 >12 g4 g<20 g>4 >4 g12 g<4 g40 g>4 g16 g<8 -8 g4 -36 g8 g>4 >12 g>4 >4 g4 -4 g4 g>4 >24 -4 <8 -12 g40 g>4 g4 g<24 g16 g>4 g44 g<12 g24 g>8 g8
+drive.quad g80 -24 g4 -24 g4 -8 g4 -24 g4 -8 g4 g>32 g48 g>4 g16 g>40 g72 g>40 g84 -12 g4 -16 g4 -20 g4 -4 g104 -8 g12 -12 g20 g>24 g12 g<8 g32 g<16 g4 g>24 g8 g<8 g12 g<16 -44 g4 -20 g4 -8 g4 -24 g4 g>20 g<12 <4 -12 g8 -4 >12 -8 g4 -28 g8 -4 >8 g>8 g4 g<20 >4 g>4 g80 -28 g4 -16 g8 g>8 >4 g>20 g4 g>12 >8 g>8 g4 g<8 -20 g32 g>8 g36 g>4 g72 g<4 g40 g<4 g56
+trace red
+
+scenario trail
+about the first 14 seconds of mountain trail 1, as it is in terrain 1
+world 10
+help .9
+dice 40
+track flat 6|rise 13 60 grass|flat 10|rise 18 80|cp|flat 6|logs 2 14|rise 20 90 grass|flat 14|cp|to -70 30|flat 6|rise 23 110|coins 5|flat 10|cp|ledges 2 10 6|flat 10|rise 22 110 grass|cp|rise -16 40|flat 8|whoops 2 6|rise 25 120|flat 12|cp|rise 21 80 rock|flat 8|hill 36 30|cp|rise 24 90 grass log 2|flat 8|rise 27 120 grass
+steps 1680
+agree 2
+hits 1
+rider ride
+drive.trail g20 g>8 g40 g>4 g4 -12 g4 -12 g4 -40 g4 -4 g4 -20 g4 -4 g8 g>12 -8 g20 -8 g16 b8 g<4 g16 -8 g44 b4 g20 b4 g20 b8 b<12 b8 -8 <8 -16 g>20 g220 b12 b<4 b12 b<4 b12 b<20 b4 >4 -12 >4 -40 g>60 g40 g<8 g4 g>72 g20 g<20 g12 g>16 g24 g>8 g268 b16 b<4 b16 b<4 b16 b<8 b12 >8 -4 >4 -20 <4 -20 <4 -108 g>12 g52
+drive.scram g20 g>8 g48 -28 g4 -4 g8 -52 g4 -8 g8 -4 g8 -12 g24 -8 g20 b4 g20 b4 -4 g44 b8 g<4 g40 b16 b<8 b4 <4 -36 g>12 g224 b24 b<4 b4 b<4 b12 b<12 b4 b>8 -4 >4 -40 g4 g>56 g40 g<12 g4 g>68 g20 g<20 g36 g>8 g20 g>16 g264 b20 b<4 b12 b<8 b16 b<4 b12 b>4 >4 -32 <4 -136 g12 g>16 g8
+drive.maxi g96 -24 g4 -24 g4 -8 g4 -20 g24 g>4 -8 g24 -8 g20 -4 g20 b4 -4 g48 b4 -4 g20 -4 g20 b8 -12 <4 -36 g4 -4 g16 g>8 g248 b28 b<4 b4 b<8 b4 b<4 -8 >16 -8 <8 -48 g>48 g48 g<8 g4 g>52 g20 g<20 g4 g>12 g324 b20 b<4 b16 b<8 b12 -4 >8 -184
+drive.red g20 g>8 g52 -28 g4 -4 g4 -32 g4 -28 g4 -4 g4 g>12 -8 g20 -8 g20 b4 g20 b4 g44 b4 g40 b8 b<12 b12 b<12 <4 -4 >8 g>20 g212 b24 b<4 b12 b<4 b4 b<12 b12 -44 g4 g>48 g36 g>4 g12 g>28 g60 g>4 g4 g>8 g4 g>4 g264 b16 b<4 b16 b<4 b16 b<8 b12 b>4 -8 >4 -20 <4 -132 >4 -4 g4 g>12 g140
+drive.green g20 g>4 g56 -24 g4 -8 g4 -36 g4 -24 g4 -4 g8 g>4 g4 -8 g20 -8 g20 b4 g20 b4 -4 g44 b8 g<4 g36 b12 b<12 b4 <4 -8 <4 -16 >8 g4 g>8 g220 b24 b<4 b12 b<4 b4 b<8 b12 -48 g4 g>48 g28 g>4 g12 g<4 g>44 g52 g<4 g4 g>8 g4 g>4 g8 g>8 g252 b20 b<4 b12 b<4 b16 b<4 b16 >12 -164 g4 g>12 g120
+drive.orange g20 g>4 g60 -44 g4 -20 g4 -28 g12 g>8 g4 -8 g20 -8 g20 b4 g20 b4 g44 b8 g<4 g36 b12 b<12 b8 -4 <8 -20 >4 g>8 g4 g>4 g224 b24 b<4 b16 b<4 b20 -52 g4 g>48 g32 g>4 g8 g<8 g>68 g12 g<28 g8 g>12 g28 g>8 g256 b16 b<4 b16 b<4 b16 b<4 b16 >8 -52 <4 -108 g>12 g4 g>4 g76
+drive.blue g20 g>8 g44 g>4 g4 -24 g4 -8 g4 -36 g4 -24 g8 -4 g4 g>4 g4 -8 g24 -4 g20 b4 g20 b4 -4 g44 b4 g20 b4 g16 b12 <12 -44 g>4 >4 g4 g>4 g224 b24 b<4 b4 b<4 b12 b<12 b8 >4 -12 >4 -40 g>60 g40 g<12 g>68 g24 g<20 g8 g>16 g24 g>8 g260 b20 b<4 b12 b<4 b16 b<8 b12 >8 -32 <4 -132 >4 g4 g>16 g44
+drive.moto g20 g>8 g40 g>4 -12 g4 -12 g4 -40 g4 -28 g4 -8 g4 g>12 -8 g20 -8 g20 b4 g20 b4 g44 b8 g<4 g36 b16 b<4 b12 b<4 <12 -4 >8 -4 g>12 g212 b24 b<4 b12 b<4 b4 b<4 b8 b<4 b12 b>4 -24 g4 g>24 g60 g>12 g4 g<28 g28 g>8 g16 g>4 g4 g>4 g256 b16 b<4 b12 b<4 b16 b<4 b12 b<8 b12 -112 >4 -36 g4 g>12 g200
+drive.quad g84 -28 g8 -28 g4 -20 g16 -4 g12 -4 g28 -8 g20 -8 g24 -4 g48 b4 -4 g20 -4 g20 b4 -64 g16 g>4 g268 b24 b<8 b4 b<4 b12 -8 b4 -12 g16 -12 g4 -28 g4 -4 g4 g>32 g72 g>60 g16 g<24 g36 g>4 g368 b24 b<8 b12 b<4 <4 -108 g4
+trace red moto
+
+scenario mud4
+about the climb of `mud` with four driven wheels
+only quad
+track flat 60 0|slope 18 140 mud|flat 240 0
+start 1200 0 0 4
+steps 600
+agree 1
+hits 1
+rider full4
+drive.quad gx84 gx>4 gx512
+trace quad
+
+scenario sand4
+about the climb of `sand` with four driven wheels
+only quad
+track flat 60 0|slope 18 140 sand|flat 240 0
+start 1200 0 0 4
+steps 600
+agree 1
+hits 1
+rider full4
+drive.quad gx84 gx>4 gx512
+trace quad
+
+scenario scree4
+about the climb of `scree` with four driven wheels
+only quad
+track flat 60 0|slope 18 140 scree|flat 240 0
+start 1200 0 0 4
+steps 600
+agree 1
+hits 1
+rider full4
+drive.quad gx84 gx>4 gx512
+trace quad
+
+scenario switch
+about full gas on flat sand, the front axle put in and taken out twice while riding, then the gas let go, the brake, and back
+only quad
+track flat 60 0|slope 0 300 sand|flat 60 0
+start 1500
+steps 960
+hits 1
+drive -60 g120 gx120 g90 gx90 x60 -60 g60 gx60 xb60 -30 xb120 -30
+trace quad
+
+scenario step4
+about slowly up a step of 24 px with four driven wheels
+only quad
+track flat 100 0|step 24|flat 120 0
+start 1100
+steps 420
+agree 1
+hits 1
+drive x-60 gx60 x30 gx30 x20 gx220
+trace quad
