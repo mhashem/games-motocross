@@ -6,7 +6,7 @@ import * as T from '../tools/telemetry.mjs';
 const rest = process.argv.slice(2), arg = (k, d) => { const i = rest.indexOf('--' + k); return i < 0 ? d : rest[i + 1]; }, game = arg('game', 'web');
 let bad = 0; const fail = s => { bad++; console.log((process.env.GITHUB_ACTIONS ? '::error::' : 'FAIL  ') + s); };
 const base = await T.ride(T.at('telemetry/scenarios.txt'), [game], arg('raw')), own = await T.ride(T.at('tests/tyres.txt'), [game], arg('rides'));
-const bikes = window.PHYS.BIKES, GROUNDS = ['hard', 'grass', 'snow', 'rock', 'scree', 'mud', 'sand', 'ice'], max = a => a.reduce((m, v) => Math.max(m, v), -Infinity), mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const bikes = window.PHYS.BIKES.filter(b => !b.four) /* the eight motorcycles; the quad has tests/quad.mjs */, GROUNDS = ['hard', 'grass', 'snow', 'rock', 'scree', 'mud', 'sand', 'ice'], max = a => a.reduce((m, v) => Math.max(m, v), -Infinity), mean = a => a.reduce((s, v) => s + v, 0) / a.length;
 const ride = (id, x) => { const r = own.find(r => r.scenario === id && r.bike === x.id) || base.find(r => r.scenario === id && r.bike === x.id), n = T.names(r), col = {}; return { id, n: r.rows, end: r.end, all: k => col[k] ||= Float64Array.from({ length: r.rows }, (_, i) => r.data[i * n.length + n.indexOf(k)]) }; };
 const everywhere = (f, how = Math.max) => x => how(...GROUNDS.map(g => f(g, x)));
 // steps of a full brake until the bike is as slow as 0.9 m/s; there the button starts to mean "back"

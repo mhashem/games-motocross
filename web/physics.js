@@ -78,7 +78,7 @@ window.PHYS = {
       rear: { mass: .1, travel: 265, rate: 255, pre: 20, compress: 22, rebound: 14, hold: 2.6, stop: [75, 9000, 210], lever: [2.8, 2.4] },
       rider: { mass: .24, at: [-10, 44.5], up: 8 },
       tyre: [5000, 42, 40, 34000] },
-    { id: 'quad', max: 560, gears: [.46, .69, 1.03], power: 62, pull: [.7, .97, 1, .92, .78, .6], mass: 2.1, com: 10, agile: .72, steady: .95, stand: 3, belly: -7, scrape: .38, brake: 1.1, grip: { hard: .93, grass: 1, rock: .98, mud: .96, sand: .92, snow: 1 }, drag: [.85, .8], tread: 'balloon', ease: .6, wheel: [72, 78], ears: { tyre: 1.15, skid: .9, land: .85, spring: .9, stop: 1.15, brake: .9, wind: .85, tone: .84 }, head: [-1, 72], four: { loss: .04, top: .05, time: .35, lock: 2.5 },
+    { id: 'quad', max: 560, gears: [.46, .69, 1.03], power: 62, pull: [.7, .97, 1, .92, .78, .6], mass: 2.1, com: 7, agile: .72, steady: .95, stand: 3, belly: -7, scrape: .38, brake: 1.1, grip: { hard: .93, grass: 1, rock: .98, mud: .96, sand: .92, snow: 1 }, drag: [.85, .8], tread: 'balloon', ease: .6, wheel: [72, 78], ears: { tyre: 1.15, skid: .9, land: .85, spring: .9, stop: 1.15, brake: .9, wind: .85, tone: .84 }, head: [-1, 72], four: { loss: .04, top: .05, time: .35, lock: 2.5 },
       front: { mass: .092, travel: 175, rate: 630, pre: 20, compress: 46, rebound: 30, hold: 3, stop: [60, 16000, 380] },
       rear: { mass: .105, travel: 203, rate: 560, pre: 20, compress: 44, rebound: 29, hold: 2.8, stop: [60, 16000, 380], lever: [1.6, 1.5] },
       rider: { mass: .128, at: [-8, 37], back: 9, fwd: 9, up: 6, pull: 5, tuck: 4 },

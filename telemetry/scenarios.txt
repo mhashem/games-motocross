@@ -152,7 +152,7 @@ drive.green g88 g>28 g24 g>4 g40 g>36 g12 g>4 g32 g<32 g32 g>4 g12 g<4 g4 g>12 g
 drive.orange g88 g>28 g68 g>16 g52 g<36 g12 g<4 g20 g>12 g384
 drive.blue g88 g>28 g20 g>4 g40 g<4 g>36 g64 g<4 g4 g>28 g12 g>4 g40 g<8 g336
 drive.moto g84 g>28 g24 g>4 g36 g>48 g44 g<12 g48 g>4 g12 g>8 g12 g>4 g20 g<24 g24 g>4 g280
-drive.quad g100 g>16 g60 g<4 g32 g>24 g24 g<4 g20 g>12 g12 g<40 g28 g>8 g28 g>12 g296
+drive.quad g100 g>20 g24 g<4 g64 g>24 g20 g<4 g24 g>8 g12 g<40 g24 g>12 g20 g>8 g4 g>4 g28 g<12 g264
 trace red maxi
 
 scenario hard
@@ -258,7 +258,7 @@ drive.green g20 g>8 g48 -12 g4 -24 g4 -52 g4 -12 g4 g>36 g44 g>4 g12 g>4 g8 -8 g
 drive.orange g20 g>8 g48 -4 g4 -32 g4 -24 g4 -40 g4 g>52 g52 g>12 g8 g>8 g44 g>28 g56 -4 <4 g4 -36 g4 -20 g4 g>8 g12 g>4 g4 g>4 g52 b>4 -4 g12 -4 b4 -8 <4 g<4 g12 g>8 >4 g4 g<16 g16 g>4 g16 g<4 g8 g>16 g4 g>4 g32 g<4 <4 -16 g4 >8 -28 g4 -24 g4 -16 g4 -4 >20 <16 -12 g8 -4 >12 -8 g<4 g4 -8 >4 -28 >8 g8 g<16 g4 g>8 g60 g>4 g8 g<8 g12 -4 g4 -36 g4 g>20 >8 g>4 g8 g>8 >20 -4 <12 g<4 g32 g>4 g8 g>8 g<16 g24 g>4 g36 g<4 g32 g<8 g8 g<4 g20 g>12 g8 g<4 g8 g>4 g24 g>12 g20 g<16 g8 g>12 >4 -8 <4 -4
 drive.blue g20 g>8 g44 g>4 -12 g4 -20 g4 -36 g4 -32 g4 g>40 g48 g>4 g24 -4 g<40 g4 g<8 g12 g>36 g20 g<28 g24 g>8 g32 -36 g4 g>8 g12 g>4 g4 g>4 g56 -4 g12 b4 -16 <4 g<4 -12 >4 g52 g<4 g12 g>20 g<12 g40 >4 -20 g4 -44 g4 -24 >20 <16 g20 >16 -4 <4 g<4 -36 >12 -4 g<16 g4 g>8 g32 g>4 g28 -4 g4 <4 g12 -32 g4 g>8 >8 g>8 -8 g4 >4 -4 >16 -8 <8 g<4 g44 g>8 g4 g<16 g20 g>4 g44 g<4 g36 g>4 g28 g>12 g12 g<8 g12 g>4 g28 g>8 g52 g>8 -4
 drive.moto g20 g>4 g56 -12 g12 -44 g4 -40 g4 g>60 g44 g<8 g4 g>20 g4 g>4 g20 g>12 g20 g<44 g8 g<8 g20 g>16 g8 g>12 g4 g>4 g32 g<36 g28 g>12 g32 -40 g4 -12 g4 g>4 g4 g>8 g68 >4 g12 -24 g4 -8 >4 -4 g4 g<12 g48 -8 g>12 g56 -8 <8 -28 g4 -36 g4 -8 >20 <16 -12 g8 -4 >12 -8 g<4 -40 >12 g4 g<20 g>4 >4 g12 g<4 g40 g>4 g16 g<8 -8 g4 -36 g8 g>4 >12 g>4 >4 g4 -4 g4 g>4 >24 -4 <8 -12 g40 g>4 g4 g<24 g16 g>4 g44 g<12 g24 g>8 g8
-drive.quad g80 -24 g4 -24 g4 -12 g4 -20 g4 -8 g4 g>36 g48 g>4 g16 g>48 g28 g<16 g8 g>8 g16 g>32 g88 -24 g4 -20 g20 g>4 g80 -8 g20 -12 g16 g>24 g12 g<8 g40 g<12 g8 g>24 g8 g<4 g20 g<12 -32 g4 -12 g4 -24 g4 -8 g12 -12 >12 g>8 g<4 <12 -12 g<4 g4 -4 >12 -8 g8 -36 g4 g>4 >8 g4 g<16 g4 g>8 g40 g>4 g32 -20 g4 -12 g4 -12 g4 g>12 >4 g>20 g4 g>8 >8 g>12 g4 g<4 <4 -20 g32 g>8 g4 g<8 g68 g>16 g24 g<4 g84
+drive.quad g80 -24 g4 -24 g4 -8 g4 -24 g4 -8 g4 g>32 g48 g>4 g16 g>40 g72 g>40 g84 -12 g4 -16 g4 -20 g4 -4 g104 -8 g12 -12 g20 g>24 g12 g<8 g32 g<16 g4 g>24 g8 g<8 g12 g<16 -44 g4 -20 g4 -8 g4 -24 g4 g>20 g<12 <4 -12 g8 -4 >12 -8 g4 -28 g8 -4 >8 g>8 g4 g<20 >4 g>4 g80 -28 g4 -16 g8 g>8 >4 g>20 g4 g>12 >8 g>8 g4 g<8 -20 g32 g>8 g36 g>4 g72 g<4 g40 g<4 g56
 trace red
 
 scenario trail
@@ -279,7 +279,7 @@ drive.green g20 g>4 g56 -24 g4 -8 g4 -36 g4 -24 g4 -4 g8 g>4 g4 -8 g20 -8 g20 b4
 drive.orange g20 g>4 g60 -44 g4 -20 g4 -28 g12 g>8 g4 -8 g20 -8 g20 b4 g20 b4 g44 b8 g<4 g36 b12 b<12 b8 -4 <8 -20 >4 g>8 g4 g>4 g224 b24 b<4 b16 b<4 b20 -52 g4 g>48 g32 g>4 g8 g<8 g>68 g12 g<28 g8 g>12 g28 g>8 g256 b16 b<4 b16 b<4 b16 b<4 b16 >8 -52 <4 -108 g>12 g4 g>4 g76
 drive.blue g20 g>8 g44 g>4 g4 -24 g4 -8 g4 -36 g4 -24 g8 -4 g4 g>4 g4 -8 g24 -4 g20 b4 g20 b4 -4 g44 b4 g20 b4 g16 b12 <12 -44 g>4 >4 g4 g>4 g224 b24 b<4 b4 b<4 b12 b<12 b8 >4 -12 >4 -40 g>60 g40 g<12 g>68 g24 g<20 g8 g>16 g24 g>8 g260 b20 b<4 b12 b<4 b16 b<8 b12 >8 -32 <4 -132 >4 g4 g>16 g44
 drive.moto g20 g>8 g40 g>4 -12 g4 -12 g4 -40 g4 -28 g4 -8 g4 g>12 -8 g20 -8 g20 b4 g20 b4 g44 b8 g<4 g36 b16 b<4 b12 b<4 <12 -4 >8 -4 g>12 g212 b24 b<4 b12 b<4 b4 b<4 b8 b<4 b12 b>4 -24 g4 g>24 g60 g>12 g4 g<28 g28 g>8 g16 g>4 g4 g>4 g256 b16 b<4 b12 b<4 b16 b<4 b12 b<8 b12 -112 >4 -36 g4 g>12 g200
-drive.quad g80 -24 g4 -24 g4 -12 g4 -20 g16 -4 g8 -4 g32 -8 g20 -8 g20 -8 g48 b4 -4 g20 -4 g20 -72 g4 g>8 g260 b24 b<4 b4 b<8 b12 -84 g4 -4 g4 g>32 g72 g>68 g16 g<28 g24 g>12 g364 b20 b<4 b4 b<4 b12 b<4 <4 -112 g4 -4
+drive.quad g84 -28 g8 -28 g4 -20 g16 -4 g12 -4 g28 -8 g20 -8 g24 -4 g48 b4 -4 g20 -4 g20 b4 -64 g16 g>4 g268 b24 b<8 b4 b<4 b12 -8 b4 -12 g16 -12 g4 -28 g4 -4 g4 g>32 g72 g>60 g16 g<24 g36 g>4 g368 b24 b<8 b12 b<4 <4 -108 g4
 trace red moto
 
 scenario mud4

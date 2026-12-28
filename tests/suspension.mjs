@@ -6,7 +6,7 @@ import * as T from '../tools/telemetry.mjs';
 const rest = process.argv.slice(2), arg = (k, d) => { const i = rest.indexOf('--' + k); return i < 0 ? d : rest[i + 1]; }, game = arg('game', 'web');
 let bad = 0; const fail = s => { bad++; console.log((process.env.GITHUB_ACTIONS ? '::error::' : 'FAIL  ') + s); };
 const now = await T.ride(T.at('telemetry/scenarios.txt'), [game], arg('raw')), steps = await T.ride(T.at('tests/suspension.txt'), [game], arg('steps')), v0 = await T.load('v0', [game]);
-const bikes = window.PHYS.BIKES, max = a => a.reduce((m, v) => Math.max(m, v), -Infinity), min = a => a.reduce((m, v) => Math.min(m, v), Infinity), mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const bikes = window.PHYS.BIKES.filter(b => !b.four) /* the eight motorcycles; the quad has tests/quad.mjs */, max = a => a.reduce((m, v) => Math.max(m, v), -Infinity), min = a => a.reduce((m, v) => Math.min(m, v), Infinity), mean = a => a.reduce((s, v) => s + v, 0) / a.length;
 const ride = (set, id, b) => { const r = set.find(r => r.scenario === id && r.bike === b), n = T.names(r), col = {}; return { n: r.rows, end: r.end, all: k => col[k] ||= Float64Array.from({ length: r.rows }, (_, i) => r.data[i * n.length + n.indexOf(k)]) }; };
 // smallest, largest, mean and last value in v0
 const was = (id, b, k) => { const r = v0.find(r => r.scenario === id && r.bike === b), [lo, hi, avg, last] = r.sum[T.names(r).indexOf(k)].all; return { lo, hi, avg, last, most: Math.max(-lo, hi) }; };
