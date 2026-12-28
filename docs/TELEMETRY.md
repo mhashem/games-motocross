@@ -11,7 +11,7 @@ In normal play there is no recorder. The engine then only asks a few times per s
 | `web/telemetry.js` | the fields (the one source of their names, order, units and signs), the recorder, the overlay |
 | `native/core/.../Telemetry.java`, `TeleView.java` | the same recorder and overlay in Java, by hand: change both. `TeleFields.java` is made by `node tools/export-data.mjs` |
 | `telemetry/scenarios.txt` | the rides: track, start, inputs, seeds |
-| `telemetry/v0/`, `v1/`, `v2/` | the baselines, never to be changed: v0 is the physics before the four issues, v1 the one with the [suspension](SUSPENSION.md) of #21, v2 the one with the [moving rider](RIDER.md) of #22 |
+| `telemetry/v0/`, `v1/`, `v2/`, `v3/` | the baselines, never to be changed: v0 is the physics before the four issues, v1 the one with the [suspension](SUSPENSION.md) of #21, v2 the one with the [moving rider](RIDER.md) of #22, v3 the one with the [tyres that slip](TYRES.md) of #23 |
 | `telemetry/CURRENT`, `telemetry/LOCK` | which baseline the physics must equal now; a checksum for each baseline |
 | `telemetry/tolerance.json` | how far Java and the browser may be apart |
 | `tools/telemetry.mjs` | all the commands |
@@ -25,7 +25,7 @@ node tools/telemetry.mjs plot v0 now drop1 red       # before and after as a pic
 node tools/telemetry.mjs csv now mud maxi > mud.csv
 node tools/telemetry.mjs findings now                # the table of findings below, for every bike
 node tools/telemetry.mjs record out/mine --all       # every ride, every step, in a folder of its own
-node tools/telemetry.mjs baseline v3 --why "what changed"
+node tools/telemetry.mjs baseline v4 --why "what changed"
 ```
 
 `--game web` or `--game java` takes one game. Java runs through Gradle; with compiled classes at hand, `TELE_JAVA="java -cp ... mudbeast.Check"` is faster.
@@ -34,13 +34,13 @@ node tools/telemetry.mjs baseline v3 --why "what changed"
 
 ### After a change to the physics
 
-`check` fails, and that is its job. Look at the difference (`compare v0 now`), decide whether it is what you wanted, commit, then run `baseline v3 --why "..."` and `measure`. `v3` becomes the current baseline; the older ones stay and can always be compared with. CI fails if a file of any baseline is edited, removed or added.
+`check` fails, and that is its job. Look at the difference (`compare v0 now`), decide whether it is what you wanted, commit, then run `baseline v4 --why "..."` and `measure`. `v4` becomes the current baseline; the older ones stay and can always be compared with. CI fails if a file of any baseline is edited, removed or added.
 
 ## The fields
 
 Units are metres, seconds, newtons, joules (50 px is 1 m). Masses are the game's own, not real ones: the 450 with its rider is 3.2 kg plus the wheels, and gravity is 13.5 m/s². So forces and energies are right among themselves, but a hundred times smaller than on a real motorcycle.
 
-Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the tyres' squash and energy and the travel of the shock itself at the end. Version 3 (#22) added the rider's place, his push and work, and the turning of everything together. A new field goes to the end and raises it; a field never changes its meaning.
+Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the tyres' squash and energy and the travel of the shock itself at the end. Version 3 (#22) added the rider's place, his push and work, and the turning of everything together. Version 4 (#23) added slip, wind-up and rolling resistance of the tyres, and what the help against spinning takes. A new field goes to the end and raises it; a field never changes its meaning.
 
 <!-- fields -->
 | Field | Unit | What it is, and its sign | How it is obtained | Rounding |
@@ -62,7 +62,7 @@ Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the t
 | `rear_stop` | N | force of the rubber stops at both ends of the travel, with their damping; same sign: the one at the end of the travel is - | the leg's own sums | 0.01 |
 | `rear_touch` |  | 1: the wheel touches something fixed | the contact list, as the game asks it | 1 |
 | `rear_ground` | code | ground under the wheel, a code from GROUNDS; also in the air | the zone, or wood under the wheel | 1 |
-| `rear_grip` |  | largest friction allowed: force along the ground / force into it; 0 without contact | friction of the contact | 0.0001 |
+| `rear_grip` |  | largest friction allowed: force along the ground / force into it; 0 without contact. Since v3 what is left of it at this slip | friction of the contact, times the tyre's curve | 0.0001 |
 | `rear_load` | N | force of the ground pressing on the wheel, 0 or more | sum of normal impulses / step | 0.01 |
 | `rear_push` | N | force of the ground along the ground; pushing the bike forward is + | sum of tangent impulses / step | 0.01 |
 | `rear_slip` | m/s | speed of the tyre's surface over the ground: spinning faster than the ground is +, locked is -; 0 without contact | -spin x radius - speed of the axle along the ground | 0.0001 |
@@ -76,7 +76,7 @@ Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the t
 | `front_stop` | N | force of the rubber stops at both ends of the travel, with their damping; same sign: the one at the end of the travel is - | the leg's own sums | 0.01 |
 | `front_touch` |  | 1: the wheel touches something fixed | the contact list, as the game asks it | 1 |
 | `front_ground` | code | ground under the wheel, a code from GROUNDS; also in the air | the zone, or wood under the wheel | 1 |
-| `front_grip` |  | largest friction allowed: force along the ground / force into it; 0 without contact | friction of the contact | 0.0001 |
+| `front_grip` |  | largest friction allowed: force along the ground / force into it; 0 without contact. Since v3 what is left of it at this slip | friction of the contact, times the tyre's curve | 0.0001 |
 | `front_load` | N | force of the ground pressing on the wheel, 0 or more | sum of normal impulses / step | 0.01 |
 | `front_push` | N | force of the ground along the ground; pushing the bike forward is + | sum of tangent impulses / step | 0.01 |
 | `front_slip` | m/s | speed of the tyre's surface over the ground: spinning faster than the ground is +, locked is -; 0 without contact | -spin x radius - speed of the axle along the ground | 0.0001 |
@@ -130,6 +130,14 @@ Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the t
 | `w_rider` | J | work of the rider's legs and arms on bike and rider since the start; + added by his muscles, - taken up, as in a landing | their force x mean speed, on both | 0.001 |
 | `spin` | Nms | angular momentum of everything about its common centre of mass: how much turning there is in bike, wheels and rider together; nose rising is +. In the air only `spin_help` can change it | sum of inertia x turn and mass x place x speed | 0.0001 |
 | `spin_help` | Nms | turning given from outside by the help since the start: balance, leaning and control in the air | the torque our step applies x step | 0.0001 |
+| `rear_dig` |  | slip of the rear tyre as its hold follows it: a little late, for digging loose and finding grip again both take some ground; + spins, - is locked | the tyre's own sums | 0.0001 |
+| `rear_wind` | m | how far the tread of the rear tyre is wound up against the rim; pulling forward is + | the tyre's own sums | 0.00001 |
+| `rear_roll` | Nm | rolling resistance on the rear wheel, against rolling forward is + | impulse in the solver / step | 0.0001 |
+| `front_dig` |  | slip of the front tyre as its hold follows it: a little late, for digging loose and finding grip again both take some ground; + spins, - is locked | the tyre's own sums | 0.0001 |
+| `front_wind` | m | how far the tread of the front tyre is wound up against the rim; pulling forward is + | the tyre's own sums | 0.00001 |
+| `front_roll` | Nm | rolling resistance on the front wheel, against rolling forward is + | impulse in the solver / step | 0.0001 |
+| `l_roll` | J | lost in rolling: tyre and ground give way and do not spring back | that impulse x mean turning speed | 0.001 |
+| `eased` | Nm | torque that the help against spinning took from the engine in this step | pull asked for, less the pull allowed | 0.0001 |
 <!-- /fields -->
 
 Codes in `rear_ground` and `front_ground`: <!-- grounds -->
@@ -150,6 +158,7 @@ To be kept in mind when reading:
 - Before v2 the rider was part of the bike's mass and could not move: `rider_mass` was 0, and `rider_x`, `rider_y` were the centre of mass of bike and rider as one piece. Since v2 they are his own, and `vx`, `vy` are those of the frame without him.
 - In v0 the tyres were hard, and `l_hit` was what a real tyre would have swallowed. Since v1 it is what the tyre's damping takes.
 - In v0 the sign of `rear_spring` and `rear_stop` was described the wrong way round. The numbers were always as the table says now: pushing wheel and bike apart is -.
+- `rear_grip` and `front_grip` are what the ground lets the tyre have now. Until v2 that was one number for each ground; since v3 it falls when the tyre slides. `l_slip` holds a little energy of the wound-up tread for a moment.
 - With nothing pressed, the engine's drag is a small torque on the rear wheel; it is counted under `rear_brake` and `l_brake`. Rolling back is done by the rear motor and counts as `drive`.
 - Lean and balance help are torques from nowhere, not weight that moves. `h_lean`, `h_balance` and `h_air` say how much energy they add, `spin_help` how much turning. Before v2 all leaning was of this kind; now the help gives what the rider's weight does not. `w_rider` is the work of his legs and arms.
 
@@ -159,7 +168,7 @@ To be kept in mind when reading:
 
 The inputs are fixed: the same buttons at the same step, whatever the bike does. For climbs, rocks and the two real tracks a simple rider made them once for each bike (`inputs`), because without leaning most bikes fall over. A ride ends early at a fall.
 
-**Random numbers.** Mud, dust and stones flying about use random numbers. They get a fixed seed, the same in both games. They do not touch the ride, with one exception: in mud they decide when dirt sticks to the bike, and dirt takes engine power. Another seed moves the bike by about 2 cm after 6 s of mud, and by nothing in every other ride.
+**Random numbers.** Mud, dust and stones flying about use random numbers. They get a fixed seed, the same in both games. They do not touch the ride. Until v2 there was one exception: in mud they decided when dirt stuck to the bike, and dirt takes engine power. Since v3 it sticks by the average of that.
 
 ## A baseline
 
@@ -196,6 +205,7 @@ The browser's library counts in 64-bit numbers, Java's in 32-bit ones, and Java 
 - A hit may come up to 2 steps (17 ms) earlier or later in one game: each value is held against the range the other game had around that moment.
 - There are two tolerances, for calm rides (rest, one bump, brake, rolling back) and for rides with landings or a slipping wheel, and a third, much tighter, for the mean of a ride.
 - They were measured once more for v2, with the moving rider. Two rides are now compared for less time, rather than making the tolerances ten times wider for all: the rocks for 1 s instead of 1.5, where رعد (orange) touches a stone a step apart and rides on differently, and the jump for 2.2 s instead of all of it, because رعد lands it on its nose.
+- They were measured again for v3, with the tyres that slip. Of 255 numbers 134 got tighter and 41 wider, most of the wider ones because a wheel that slips turns a small difference in its load into one in its speed. `brake` counts among the rides with hits now: the rear wheel slides, lifts and comes down. The jump is compared for 2.1 s instead of 2.2, because قرش lands a step apart just after it.
 - `start` counts among the rides with hits since v1: its rear wheel spins, and its front wheel comes down from a wheelie. In v0 it was called calm.
 - The tolerances were measured again for v1. Most got tighter. Some got wider, nearly all from two bikes on the rocks, where the two games now touch a stone a step apart a little earlier than before; the time compared there stayed the same.
 - Allowed is twice the measured difference, rounded up to two digits. Twice, because the rides are always the same: the room is only for small changes to come, not for chance.
@@ -205,78 +215,86 @@ Each cell: measured / **allowed**. Fields left out are equal.
 <!-- tolerance -->
 | Field | Unit | Calm rides | Rides with hits | Means | Worst, with hits |
 | --- | --- | --- | --- | --- | --- |
-| `x` | m | 0.0037 / **0.0074** | 0.0608 / **0.13** | 0.0119 / **0.024** | rocks orange |
-| `y` | m | 0.00035 / **0.0007** | 0.0549 / **0.11** | 0.00831 / **0.017** | jump orange |
-| `angle` | rad | 0.0013 / **0.0026** | 0.0717 / **0.15** | 0.0128 / **0.026** | jump orange 2.19 s |
-| `vx` | m/s | 0.00402 / **0.0081** | 0.322 / **0.65** | 0.0643 / **0.13** | rocks orange 0.68 s |
-| `vy` | m/s | 0.0426 / **0.086** | 0.259 / **0.52** | 0.0422 / **0.085** | jump blue 2.19 s |
-| `turn` | rad/s | 0.0417 / **0.084** | 0.387 / **0.78** | 0.0326 / **0.066** | jump blue 2.19 s |
-| `rear_x` | m | 0.00352 / **0.0071** | 0.0649 / **0.13** | 0.019 / **0.038** | rocks orange |
-| `rear_y` | m | 0.000347 / **0.0007** | 0.109 / **0.22** | 0.0143 / **0.029** | jump orange |
-| `rear_spin` | rad/s | 0.0145 / **0.029** | 2.41 / **4.9** | 0.125 / **0.25** | rocks red 0.79 s |
-| `rear_travel` | m | 0.000674 / **0.0014** | 0.0256 / **0.052** | 0.00119 / **0.0024** | jump blue 2.19 s |
-| `rear_travel_v` | m/s | 0.0763 / **0.16** | 1.65 / **3.3** | 0.0131 / **0.027** | rocks orange |
-| `rear_spring` | N | 1.14 / **2.3** | 37.8 / **76** | 0.48 / **0.96** | rocks orange 0.82 s |
-| `rear_stop` | N | 5.67 / **12** | 43.6 / **88** | 0.16 / **0.32** | jump red 2.15 s |
-| `rear_touch` |  | 0 / **0** | 1 / **1** | 0 / **0.023** | drop2 maxi 0.68 s |
-| `rear_grip` |  | 0 / **0.0002** | 1.47 / **3** | 0.0151 / **0.031** | drop2 maxi 0.68 s |
-| `rear_load` | N | 1.68 / **3.4** | 135 / **270** | 0.64 / **1.3** | rocks red |
-| `rear_push` | N | 1.15 / **2.3** | 106 / **220** | 0.44 / **0.88** | jump red 2.15 s |
-| `rear_slip` | m/s | 0.00754 / **0.016** | 9.75 / **20** | 0.0424 / **0.085** | jump blue 2.15 s |
-| `rear_ratio` |  | 0.0067 / **0.014** | 1 / **2** | 0.0039 / **0.0078** | jump blue |
-| `front_x` | m | 0.00399 / **0.008** | 0.0596 / **0.12** | 0.0148 / **0.03** | rocks orange |
-| `front_y` | m | 0.000741 / **0.0015** | 0.0594 / **0.12** | 0.0116 / **0.024** | rocks orange |
-| `front_spin` | rad/s | 0.0131 / **0.027** | 4.39 / **8.8** | 1.3 / **2.6** | rocks orange 0.68 s |
-| `front_travel` | m | 0.00114 / **0.0023** | 0.0143 / **0.029** | 0.00316 / **0.0064** | rocks orange 0.69 s |
-| `front_travel_v` | m/s | 0.0698 / **0.14** | 2.28 / **4.6** | 0.0055 / **0.011** | rocks orange 0.68 s |
-| `front_spring` | N | 1.52 / **3.1** | 52.3 / **110** | 0.53 / **1.1** | rocks orange |
-| `front_stop` | N | 8.86 / **18** | 32.5 / **65** | 0.14 / **0.28** | jump blue 1.73 s |
-| `front_touch` |  | 0 / **0** | 1 / **1** | 0 / **0.075** | rocks orange 0.04 s |
-| `front_grip` |  | 0 / **0.0002** | 1.47 / **3** | 0.0474 / **0.095** | hard scram 2.49 s |
-| `front_load` | N | 3.58 / **7.2** | 201 / **410** | 0.78 / **1.6** | rocks blue |
-| `front_push` | N | 0.212 / **0.43** | 45.6 / **92** | 0.43 / **0.86** | rocks orange |
-| `front_slip` | m/s | 0.004 / **0.008** | 2.38 / **4.8** | 0.0688 / **0.14** | level scram 0.67 s |
-| `front_ratio` |  | 0.00117 / **0.0024** | 0.27 / **0.54** | 0.0078 / **0.016** | level scram 0.67 s |
+| `x` | m | 0.000991 / **0.002** | 0.0461 / **0.093** | 0.0154 / **0.031** | jump blue |
+| `y` | m | 0.000346 / **0.0007** | 0.0404 / **0.081** | 0.00295 / **0.0059** | jump blue |
+| `angle` | rad | 0.00129 / **0.0026** | 0.0544 / **0.11** | 0.00808 / **0.017** | rocks orange |
+| `vx` | m/s | 0.00365 / **0.0073** | 0.188 / **0.38** | 0.0308 / **0.062** | rocks orange 0.97 s |
+| `vy` | m/s | 0.0424 / **0.085** | 0.195 / **0.39** | 0.0164 / **0.033** | rocks orange 0.99 s |
+| `turn` | rad/s | 0.0416 / **0.084** | 0.5 / **1** | 0.0531 / **0.11** | rocks orange 0.99 s |
+| `rear_x` | m | 0.001 / **0.002** | 0.0343 / **0.069** | 0.0155 / **0.031** | start red 3.99 s |
+| `rear_y` | m | 0.000347 / **0.0007** | 0.0772 / **0.16** | 0.00733 / **0.015** | jump blue |
+| `rear_spin` | rad/s | 0.0327 / **0.066** | 3.56 / **7.2** | 0.1 / **0.2** | rocks maxi |
+| `rear_travel` | m | 0.000673 / **0.0014** | 0.0111 / **0.023** | 0.00228 / **0.0046** | rocks orange |
+| `rear_travel_v` | m/s | 0.076 / **0.16** | 1.65 / **3.3** | 0.0104 / **0.021** | rocks maxi 0.97 s |
+| `rear_spring` | N | 1.14 / **2.3** | 65.5 / **140** | 0.49 / **0.98** | rocks orange |
+| `rear_stop` | N | 5.65 / **12** | 86 / **180** | 0.09 / **0.18** | drop4 maxi 0.77 s |
+| `rear_touch` |  | 0 / **0** | 1 / **1** | 0 / **0.023** | drop4 maxi 0.90 s |
+| `rear_grip` |  | 0.000205 / **0.00041** | 1.53 / **3.1** | 0.0168 / **0.034** | drop4 maxi 0.90 s |
+| `rear_load` | N | 1.69 / **3.4** | 282 / **570** | 0.98 / **2** | rocks maxi |
+| `rear_push` | N | 0.961 / **2** | 45.5 / **91** | 0.27 / **0.54** | rocks orange |
+| `rear_slip` | m/s | 0.00802 / **0.017** | 1.14 / **2.3** | 0.0308 / **0.062** | rocks maxi 0.99 s |
+| `rear_ratio` |  | 0.0156 / **0.032** | 0.101 / **0.21** | 0.0024 / **0.0048** | rocks maxi 0.99 s |
+| `front_x` | m | 0.000993 / **0.002** | 0.0512 / **0.11** | 0.0174 / **0.035** | jump blue 2.09 s |
+| `front_y` | m | 0.00074 / **0.0015** | 0.0251 / **0.051** | 0.00261 / **0.0053** | rocks orange |
+| `front_spin` | rad/s | 0.0199 / **0.04** | 1.71 / **3.5** | 0.126 / **0.26** | jump trail |
+| `front_travel` | m | 0.00115 / **0.0023** | 0.00582 / **0.012** | 0.000378 / **0.00076** | jump blue 1.88 s |
+| `front_travel_v` | m/s | 0.0693 / **0.14** | 0.751 / **1.6** | 0.0018 / **0.0036** | jump trail 1.77 s |
+| `front_spring` | N | 1.52 / **3.1** | 8.96 / **18** | 0.12 / **0.24** | jump trail |
+| `front_stop` | N | 8.85 / **18** | 24.4 / **49** | 0.1 / **0.2** | start red 1.82 s |
+| `front_touch` |  | 0 / **0** | 1 / **1** | 0 / **0.034** | rocks blue 0.08 s |
+| `front_grip` |  | 0 / **0.0002** | 1.52 / **3.1** | 0.0253 / **0.051** | rocks blue 0.08 s |
+| `front_load` | N | 3.57 / **7.2** | 69.4 / **140** | 0.24 / **0.48** | jump orange 1.80 s |
+| `front_push` | N | 0.183 / **0.37** | 27.8 / **56** | 0.03 / **0.06** | jump trail |
+| `front_slip` | m/s | 0.0112 / **0.023** | 2.7 / **5.4** | 0.013 / **0.026** | start red |
+| `front_ratio` |  | 0.00414 / **0.0083** | 0.257 / **0.52** | 0.0014 / **0.0028** | start red |
 | `rider_mass` | kg | 0 / **0.0002** | 0 / **0.0002** | 0 / **0.0002** | bumps trail 0.00 s |
-| `rider_x` | m | 0.00365 / **0.0073** | 0.0838 / **0.17** | 0.0216 / **0.044** | rocks orange |
-| `rider_y` | m | 0.000473 / **0.00095** | 0.0538 / **0.11** | 0.00587 / **0.012** | jump orange 2.19 s |
-| `mass_x` | m | 0.00363 / **0.0073** | 0.0682 / **0.14** | 0.0145 / **0.029** | rocks orange 0.99 s |
-| `mass_y` | m | 0.000281 / **0.00057** | 0.0513 / **0.11** | 0.00605 / **0.013** | jump orange 2.19 s |
-| `rpm` | rpm | 7.6 / **16** | 1080 / **2200** | 63.4 / **130** | mud orange 1.02 s |
-| `offer` | Nm | 0 / **0.0002** | 2.9 / **5.8** | 0.0284 / **0.057** | rocks blue 0.48 s |
-| `drive` | Nm | 0.13 / **0.26** | 7.89 / **16** | 0.16 / **0.32** | rocks orange 0.64 s |
-| `rear_brake` | Nm | 0.462 / **0.93** | 0.462 / **0.93** | 0.0054 / **0.011** | start trail 0.00 s |
-| `front_brake` | Nm | 0 / **0.0002** | 0 / **0.0002** | 0 / **0.0002** |  |
-| `mud` |  | 0 / **0.0002** | 0.0181 / **0.037** | 0.0018 / **0.0036** | mud orange 0.96 s |
-| `air` | s | 0 / **0.0002** | 0.0084 / **0.017** | 0.0029 / **0.0058** | jump blue |
+| `rider_x` | m | 0.00164 / **0.0033** | 0.0343 / **0.069** | 0.0148 / **0.03** | start red 3.99 s |
+| `rider_y` | m | 0.000122 / **0.00025** | 0.0372 / **0.075** | 0.00202 / **0.0041** | jump blue 2.09 s |
+| `mass_x` | m | 0.001 / **0.002** | 0.0343 / **0.069** | 0.0152 / **0.031** | jump orange 2.09 s |
+| `mass_y` | m | 0.0001 / **0.0002** | 0.0371 / **0.075** | 0.00241 / **0.0049** | jump blue |
+| `rpm` | rpm | 3.7 / **7.4** | 139 / **280** | 12.5 / **25** | rocks orange 0.99 s |
+| `offer` | Nm | 0 / **0.0002** | 12.4 / **25** | 0.105 / **0.21** | start red 2.32 s |
+| `drive` | Nm | 0.00595 / **0.012** | 6.87 / **14** | 0.108 / **0.22** | start red 2.32 s |
+| `rear_brake` | Nm | 0.356 / **0.72** | 2.45 / **4.9** | 0.0052 / **0.011** | brake blue 0.57 s |
+| `front_brake` | Nm | 0 / **0.0002** | 0 / **0.0002** | 0 / **0.0002** | brake scram 0.27 s |
+| `mud` |  | 0 / **0.0002** | 0.000711 / **0.0015** | 0.0003 / **0.0006** | mud blue 1.99 s |
+| `air` | s | 0 / **0.0002** | 0.0167 / **0.034** | 0.0012 / **0.0024** | drop4 maxi 0.92 s |
 | `awake` |  | 1 / **1** | 1 / **1** | 0 / **0.0048** | drop03 trail 2.83 s |
-| `e_move` | J | 0.0382 / **0.077** | 7.44 / **15** | 1.88 / **3.8** | rocks orange |
-| `e_turn` | J | 0.0151 / **0.031** | 5.81 / **12** | 1.52 / **3.1** | rocks blue 0.96 s |
-| `e_height` | J | 0.0158 / **0.032** | 2.8 / **5.6** | 0.34 / **0.68** | jump orange |
-| `e_spring` | J | 0.0115 / **0.023** | 0.828 / **1.7** | 0.111 / **0.23** | jump red 2.19 s |
-| `w_engine` | J | 0.05 / **0.1** | 4.89 / **9.8** | 1.98 / **4** | rocks orange 0.87 s |
-| `l_damper` | J | 0.0391 / **0.079** | 13.2 / **27** | 3.31 / **6.7** | rocks orange 0.99 s |
-| `l_slip` | J | 0.0602 / **0.13** | 1.99 / **4** | 0.454 / **0.91** | jump red 2.19 s |
-| `l_hit` | J | 0.201 / **0.41** | 17.8 / **36** | 5.26 / **11** | rocks orange 0.84 s |
-| `l_brake` | J | 0.093 / **0.19** | 0.309 / **0.62** | 0.075 / **0.15** | jump green 2.19 s |
-| `l_drag` | J | 0 / **0.002** | 1.46 / **3** | 0.25 / **0.5** | scree red 2.99 s |
-| `l_air` | J | 0.002 / **0.004** | 0.281 / **0.57** | 0.051 / **0.11** | jump orange |
-| `l_guide` | J | 0.00239 / **0.0048** | 2.65 / **5.3** | 0.402 / **0.81** | jump blue 2.17 s |
-| `h_balance` | J | 0.00221 / **0.0045** | 0.983 / **2** | 0.061 / **0.13** | jump orange 2.17 s |
-| `h_lean` | J | 0 / **0.002** | 0.667 / **1.4** | 0.244 / **0.49** | rocks orange |
-| `h_air` | J | 0 / **0.002** | 1.33 / **2.7** | 0.373 / **0.75** | jump green |
-| `e_rest` | J | 0.00266 / **0.0054** | 0.367 / **0.74** | 0.076 / **0.16** | rocks orange |
-| `e_miss` | J | 0.001 / **0.002** | 0.005 / **0.01** | 0.003 / **0.006** | scree red |
-| `rear_tyre` | m | 0.0000985 / **0.0002** | 0.019 / **0.038** | 0.00039 / **0.00078** | rocks orange 0.82 s |
-| `front_tyre` | m | 0.0014 / **0.0028** | 0.0185 / **0.037** | 0.00024 / **0.00048** | rocks orange 0.68 s |
-| `rear_shaft` | m | 0.000276 / **0.00056** | 0.00956 / **0.02** | 0.00045 / **0.0009** | jump blue 2.19 s |
-| `e_tyre` | J | 0.239 / **0.48** | 6.46 / **13** | 0.137 / **0.28** | rocks orange |
-| `rider_dx` | m | 0.000424 / **0.00085** | 0.0101 / **0.021** | 0.00224 / **0.0045** | jump green 2.19 s |
-| `rider_dy` | m | 0.000202 / **0.00041** | 0.0143 / **0.029** | 0.00095 / **0.0019** | jump blue |
-| `rider_hold` | N | 0.09 / **0.18** | 13.2 / **27** | 0.61 / **1.3** | jump blue |
-| `w_rider` | J | 0.007 / **0.014** | 1.73 / **3.5** | 0.456 / **0.92** | rocks orange 0.99 s |
-| `spin` | Nms | 0.0399 / **0.08** | 0.621 / **1.3** | 0.0752 / **0.16** | jump blue |
-| `spin_help` | Nms | 0.00198 / **0.004** | 0.666 / **1.4** | 0.0875 / **0.18** | jump orange 2.17 s |
+| `e_move` | J | 0.0293 / **0.059** | 3.55 / **7.1** | 0.815 / **1.7** | rocks orange 0.80 s |
+| `e_turn` | J | 0.0212 / **0.043** | 3.55 / **7.1** | 0.126 / **0.26** | rocks maxi 0.99 s |
+| `e_height` | J | 0.00521 / **0.011** | 2.08 / **4.2** | 0.145 / **0.29** | jump blue 2.09 s |
+| `e_spring` | J | 0.0111 / **0.023** | 0.629 / **1.3** | 0.075 / **0.15** | rocks orange 0.83 s |
+| `w_engine` | J | 0.027 / **0.054** | 4.32 / **8.7** | 1.91 / **3.9** | start red 2.34 s |
+| `l_damper` | J | 0.012 / **0.024** | 6.53 / **14** | 1.01 / **2.1** | rocks orange |
+| `l_slip` | J | 0.032 / **0.064** | 2.2 / **4.4** | 1.83 / **3.7** | level orange 0.67 s |
+| `l_hit` | J | 0.0387 / **0.078** | 7.09 / **15** | 1.81 / **3.7** | rocks orange 0.84 s |
+| `l_brake` | J | 0.003 / **0.006** | 0.07 / **0.14** | 0.056 / **0.12** | brake orange |
+| `l_drag` | J | 0 / **0.002** | 1.42 / **2.9** | 0.273 / **0.55** | sand red |
+| `l_air` | J | 0.001 / **0.002** | 0.214 / **0.43** | 0.051 / **0.11** | jump scram 2.09 s |
+| `l_guide` | J | 0.001 / **0.002** | 1.42 / **2.9** | 0.774 / **1.6** | start red 1.96 s |
+| `h_balance` | J | 0.001 / **0.002** | 0.462 / **0.93** | 0.029 / **0.058** | jump trail |
+| `h_lean` | J | 0 / **0.002** | 0.578 / **1.2** | 0.09 / **0.18** | rocks orange |
+| `h_air` | J | 0 / **0.002** | 2.16 / **4.4** | 0.16 / **0.32** | rocks orange |
+| `e_rest` | J | 0.002 / **0.004** | 0.365 / **0.73** | 0.055 / **0.11** | rocks orange 0.82 s |
+| `e_miss` | J | 0.001 / **0.002** | 0.00533 / **0.011** | 0.002 / **0.004** | start scram 3.98 s |
+| `rear_tyre` | m | 0.0000766 / **0.00016** | 0.0177 / **0.036** | 0.00038 / **0.00076** | rocks orange 0.82 s |
+| `front_tyre` | m | 0.000132 / **0.00027** | 0.00393 / **0.0079** | 0.00006 / **0.00012** | scree trail 1.81 s |
+| `rear_shaft` | m | 0.00028 / **0.00056** | 0.00491 / **0.0099** | 0.00084 / **0.0017** | rocks maxi |
+| `e_tyre` | J | 0.0358 / **0.072** | 5.03 / **11** | 0.069 / **0.14** | rocks orange 0.81 s |
+| `rider_dx` | m | 0.000376 / **0.00076** | 0.0131 / **0.027** | 0.00085 / **0.0017** | rocks orange |
+| `rider_dy` | m | 0.0000535 / **0.00011** | 0.00426 / **0.0086** | 0.00039 / **0.00078** | rocks orange 0.85 s |
+| `rider_hold` | N | 0.0713 / **0.15** | 11.9 / **24** | 0.29 / **0.58** | rocks orange 0.83 s |
+| `w_rider` | J | 0.00247 / **0.005** | 1.43 / **2.9** | 1.09 / **2.2** | drop4 maxi 0.85 s |
+| `spin` | Nms | 0.0403 / **0.081** | 0.73 / **1.5** | 0.102 / **0.21** | rocks orange |
+| `spin_help` | Nms | 0.00197 / **0.004** | 0.304 / **0.61** | 0.0508 / **0.11** | jump blue 1.98 s |
+| `rear_dig` |  | 0.0008 / **0.0016** | 0.0798 / **0.16** | 0.0052 / **0.011** | rocks orange 0.80 s |
+| `rear_wind` | m | 0.000214 / **0.00043** | 0.00609 / **0.013** | 0.00012 / **0.00024** | hard green 2.25 s |
+| `rear_roll` | Nm | 0.0402 / **0.081** | 0.511 / **1.1** | 0.0046 / **0.0092** | rocks maxi 0.97 s |
+| `front_dig` |  | 0.00117 / **0.0024** | 0.0393 / **0.079** | 0.0018 / **0.0036** | start red |
+| `front_wind` | m | 0.0000511 / **0.00011** | 0.00595 / **0.012** | 0.00016 / **0.00032** | rocks blue 0.09 s |
+| `front_roll` | Nm | 0.0394 / **0.079** | 0.202 / **0.41** | 0.0018 / **0.0036** | scree trail 1.80 s |
+| `l_roll` | J | 0.002 / **0.004** | 0.311 / **0.63** | 0.207 / **0.42** | sand orange |
+| `eased` | Nm | 0 / **0.0002** | 3.18 / **6.4** | 0.0251 / **0.051** | rocks orange 0.85 s |
 <!-- /tolerance -->
 
 ## What v0 did

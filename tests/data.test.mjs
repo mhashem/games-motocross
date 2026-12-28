@@ -127,6 +127,26 @@ test('the drawn rider is where the simulated one is, and his limbs keep their le
 test('the leg: force and energy belong together, and it only gets stiffer', () => {
   load('suspension.js'); for (const b of window.PHYS.BIKES) for (const s of [b.front, b.rear]) { const l = window.LEG.of(s), F = x => l.spring(x) + l.stops(x), d = 1e-5; let last = F(-.01); for (let x = -.0095; x < l.travel + .05; x += .0005) { const f = F(x); assert.ok(f > last, `${b.id}: softer at ${x}`); last = f; assert.ok(Math.abs((l.energy(x + d) - l.energy(x - d)) / 2 / d - f) < .01 + Math.abs(f) * 1e-3, `${b.id}: energy at ${x}`); assert.ok(l.damper(x, 1) > 0 && l.damper(x, -1) > 0 && l.rubber(x, 1 / 120) >= 0); } }
 });
+test('the tyre in its rig: grip rises to the best slip, falls beyond it, on every ground, and never passes what the ground can hold', async () => {
+  const { rig, sweep, SLIPS, GROUNDS, FILE } = await import('../tools/tyres.mjs'), curve = (r, z) => Math.sign(z) * r.mu * Math.min(1, Math.abs(z) / r.grip.slip) * r.grip.left(z);
+  for (const b of window.PHYS.BIKES) for (const g of GROUNDS) for (const v of [3, 12]) { const h = SLIPS.map(z => { const r = rig(b, g, z, v), off = Math.abs(r.hold - curve(r, z)) / r.mu, who = `${b.id} on ${g}, slip ${z} at ${v} m/s: ${r.hold.toFixed(3)}`;
+      // off the curve because of what is left of the damping of a standing wheel, and of the step of 1/120 s. Measured: at most 3.4% at 3 m/s and 1.0% at 12; allowed is half as much again
+      assert.ok(off < (v < 5 ? .05 : .015), `${who}, the curve says ${curve(r, z).toFixed(3)}`); assert.ok(r.most <= r.mu * 1.0001, `${who}: pushes ${r.most} times its load`); assert.ok(r.hold * z > 0, `${who}: pushes the wrong way`); return Math.abs(r.hold); });
+    const top = h.indexOf(Math.max(...h)), good = window.PHYS.BIKES.find(x => x === b).hold[g][0]; assert.ok(Math.abs(SLIPS[top]) >= good * .55 && Math.abs(SLIPS[top]) <= good * 2.5, `${b.id} on ${g}: holds best at ${SLIPS[top]}`); assert.ok(h.at(-1) < h[top] * .97 && h[0] < h[top] * .97, `${b.id} on ${g}: spinning costs nothing`); }
+  assert.deepEqual(readFileSync(FILE, 'utf8').trim().split('\n').slice(1), sweep(), 'run node tools/tyres.mjs');
+});
+test('the tyre in its rig: the push builds up over a short way, and a standing wheel holds still', async () => {
+  const { rig } = await import('../tools/tyres.mjs');
+  for (const b of window.PHYS.BIKES) for (const v of [2, 6, 12]) { const p = [], best = b.hold.hard[0], r = rig(b, 'hard', best * .8, v, 240, (push, load) => p.push(push / load)); const end = p.at(-1), n = p.findIndex(x => x > end * .63), way = n * v / 120; // metres until 63% of the force
+    assert.ok(n >= 0 && way < .3 + 2 * v / 120, `${b.id} at ${v} m/s: 63% of the push after ${way.toFixed(2)} m`); if (v < 7) assert.ok(p[0] < end * .75, `${b.id} at ${v} m/s: the push is there at once`); assert.ok(r.most < end * 1.1, `${b.id}: overshoots`); }
+  // let go of a wheel that was dragged along: it stops within a few centimetres and does not swing back and forth
+  for (const b of window.PHYS.BIKES) { const r = rig(b, 'hard', 0, 0, 60, (push, load, w) => { assert.ok(Math.abs(push) < 1e-6 * 28 + 1e-9, b.id + ': a standing wheel pushes'); }); assert.ok(Math.abs(r.load - 28) < 1); }
+});
+test('a tyre entry can leave things out, and every ground has its curve', () => {
+  const P = window.PHYS, old = { id: 'old', mass: 1.06, sag: 8.6, damp: .42, stop: 11 }, b = P.fill(old); assert.equal(b.tread, 'dual'); assert.ok(b.ease > 0 && b.ease < 1 && b.wheel.length === 2); assert.deepEqual(Object.keys(b.hold).sort(), Object.keys(P.GROUND).sort()); assert.deepEqual(P.fill({ ...old, tread: 'road' }).hold.mud, P.fill({ ...b, tread: 'road' }).hold.mud);
+  for (const x of P.BIKES) { assert.ok(x.ease >= .5 && x.ease <= .85, x.id + ': the help against spinning takes a share of the pull, never all of it'); for (const g in x.hold) { const [slip, slide, fade, dig, build, settle, roll] = x.hold[g]; assert.ok(slip > .05 && slip < .35 && slide >= .6 && slide < 1 && fade > 0 && dig >= build && build > .05 && settle > 0 && roll > 0 && roll < .1, `${x.id} on ${g}`); }
+    for (const g of ['mud', 'sand', 'scree']) assert.ok(x.hold[g][6] > 2 * x.hold.hard[6] && x.hold[g][0] > x.hold.hard[0], `${x.id}: ${g} rolls as easily as hard ground`); }
+});
 test('telemetry baselines are as they were recorded, and the page of fields is up to date', async () => {
   // v0 is the physics before any of the four physics issues. If this line has to change, something is wrong
   assert.deepEqual(tele.locks()[0], ['v0', '29f6778d78f1e1631d474bc0dffd1d060fadb4c0ddde6f62d12e5e61e0b261a1']); assert.deepEqual(tele.locked(), []);

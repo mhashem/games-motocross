@@ -31,7 +31,7 @@ Each end of each bike is a `leg` with its own numbers. With x the travel, all me
 
 The libraries only know hard contacts: a wheel that touches stops at once, and at 10 m/s that alone is 10 times the bike's weight. Here a wheel has a tyre: its contact gives way like a spring with a damper, up to the rim, which is much stiffer.
 
-This is worked out inside the library's contact solver, not as a second force beside it. So there is one force from the ground, and nothing is counted twice; friction is still a share of that same force, so the grip rules are untouched; and it works on everything a wheel can touch, in whatever direction: ground, logs, planks, a seesaw. For planck.js this is done from outside (`soften()`, which wraps three methods of its contacts); for jbox2d in its source, which we keep. Without a tyre both do exactly what they did: with the change in place and no tyre set, all rides of baseline v0 came out the same to the last bit.
+This is worked out inside the library's contact solver, not as a second force beside it. So there is one force from the ground, and nothing is counted twice; friction is still a share of that same force, so the grip rules were untouched (how a tyre holds along the ground came with issue #23: [TYRES.md](TYRES.md)); and it works on everything a wheel can touch, in whatever direction: ground, logs, planks, a seesaw. For planck.js this is done from outside (`soften()`, which wraps three methods of its contacts); for jbox2d in its source, which we keep. Without a tyre both do exactly what they did: with the change in place and no tyre set, all rides of baseline v0 came out the same to the last bit.
 
 Two rules keep it honest on uneven ground:
 

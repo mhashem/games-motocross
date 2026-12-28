@@ -7,6 +7,7 @@ import org.jbox2d.common.Vec2;
 import org.jbox2d.dynamics.Body;
 import org.jbox2d.dynamics.contacts.Contact;
 import org.jbox2d.dynamics.contacts.ContactEdge;
+import org.jbox2d.dynamics.contacts.Tyre;
 import org.jbox2d.dynamics.joints.WheelJoint;
 
 /**
@@ -15,12 +16,12 @@ import org.jbox2d.dynamics.joints.WheelJoint;
  */
 public final class Telemetry {
   static final int HOP = 0, BALANCE = 1, LEAN = 2, AIR = 3, DRAG = 4, PARTS = 5, STOP = 6, LIMBS = 7, KINDS = 8;
-  private static final int ENGINE = 0, DAMPER = 1, SLIP = 2, HIT = 3, BODY = 4, BRAKE = 5, SOFT = 6, DAMP = 7, GUIDE = 8, H = 9, PART = 13, MOVED = 14, MISS = 15, LIMB = 16, TWIST = 17;
+  private static final int ENGINE = 0, DAMPER = 1, SLIP = 2, HIT = 3, BODY = 4, BRAKE = 5, SOFT = 6, DAMP = 7, GUIDE = 8, H = 9, PART = 13, MOVED = 14, MISS = 15, LIMB = 16, TWIST = 17, ROLL = 18;
   private static final double SLOW = .5;
   public static final int N = TeleFields.NAMES.length;
   /** One row of N numbers for each step. */ public final double[] data; public final int steps; /** Steps seen. */ public int count;
   private final boolean ring; private final Engine e;
-  private final double[] sum = new double[18], work = new double[KINDS], kick = new double[KINDS], F = new double[KINDS * 9], m = new double[3], J = new double[3], v = new double[9], was = new double[9], f = new double[9], arm = new double[4], hit = new double[18], touch = new double[16], spring = new double[2], stop = new double[2], motor = new double[2];
+  private final double[] sum = new double[19], work = new double[KINDS], kick = new double[KINDS], F = new double[KINDS * 9], m = new double[3], J = new double[3], v = new double[9], was = new double[9], f = new double[9], arm = new double[4], hit = new double[18], touch = new double[16], spring = new double[2], stop = new double[2], motor = new double[2];
   /** The rider: speed now and before, forces of the track on him. */ private final double[] rv = new double[2], rwas = new double[2], out = new double[KINDS * 2], given = new double[2]; private double mr;
   private final Body[] B = new Body[3]; private final Vec2 up = new Vec2(), P = new Vec2(); private final WorldManifold wm = new WorldManifold(); private final Transform X = new Transform(), Y = new Transform(); private double h, held, start, before, move, turn, high, coil, air, air0; private boolean slept; private int o;
 
@@ -68,7 +69,7 @@ public final class Telemetry {
     Body A = c.getFixtureA().getBody(), D = c.getFixtureB().getBody();
     for (int i = 0; i < 3; i++) { double s = B[i] == A ? -1 : B[i] == D ? 1 : 0; if (s == 0) continue; /* where the bodies were when it was solved: they have moved on since */ A.m_sweep.getTransform(X, 0); D.m_sweep.getTransform(Y, 0); wm.initialize(c.getManifold(), X, c.getFixtureA().getShape().getRadius(), Y, c.getFixtureB().getShape().getRadius()); double nx = wm.normal.x, ny = wm.normal.y; Vec2 o = B[i].m_sweep.c0; int l = i * 6;
       for (int k = 0; k < z.count; k++) { double Pn = z.normalImpulses[k], Pt = z.tangentImpulses[k], x = wm.points[k].x - o.x, y = wm.points[k].y - o.y, p = s * Pn, q = s * Pt; hit[l] += p * nx; hit[l + 1] += p * ny; hit[l + 2] += p * (x * ny - y * nx); hit[l + 3] += q * ny; hit[l + 4] -= q * nx; hit[l + 5] -= q * (x * nx + y * ny);
-        if (i > 0) { int t = (i - 1) * 8; Vec2 u = (s > 0 ? A : D).getLinearVelocityFromWorldPoint(wm.points[k]); touch[t + 2] += Pn; touch[t + 3] += Pt; if (Pn >= touch[t + 5]) { touch[t + 5] = Pn; touch[t] = s * nx; touch[t + 1] = s * ny; touch[t + 4] = c.getFriction(); touch[t + 6] = u.x * s * ny - u.y * s * nx; touch[t + 7] = Math.sqrt(x * x + y * y); } } }
+        if (i > 0) { int t = (i - 1) * 8; Vec2 u = (s > 0 ? A : D).getLinearVelocityFromWorldPoint(wm.points[k]); touch[t + 2] += Pn; touch[t + 3] += Pt; if (Pn >= touch[t + 5]) { touch[t + 5] = Pn; touch[t] = s * nx; touch[t + 1] = s * ny; touch[t + 4] = c.getFriction() * (c.m_grip == null ? 1 : c.m_grip.left(B[i].m_tyre.slip)); touch[t + 6] = u.x * s * ny - u.y * s * nx; touch[t + 7] = Math.sqrt(x * x + y * y); } } }
       return; }
   }
   private double mid(int i, int k) { return (was[i * 3 + k] + v[i * 3 + k]) / 2; }
@@ -85,10 +86,10 @@ public final class Telemetry {
         double guide = -P.x * uy + P.y * ux; motor[i] = j.getMotorTorque((float) (1 / h)); double roll = (was[w + 2] - was[2] + v[w + 2] - v[2]) / 2, damp = e.now[i][2], soft = e.now[i][3], P0 = P.x * ux + P.y * uy;
         /* what the joint did beyond spring and stops is damping. Its own impulse tells, not the speed now: a wheel that hits something in the middle of the step is stopped after the joint was solved */ double damping = -P0 - e.now[i][0] - e.now[i][1]; stop[i] = -e.now[i][1] - damping * soft / (damp + soft); spring[i] = P0 - stop[i]; known += h * (P0 * mid + guide * side + motor[i] * roll); sum[GUIDE] -= h * guide * side; sum[DAMPER] += h * damping * mid;
         if (j.getMotorSpeed() != 0) sum[ENGINE] += h * motor[i] * roll; else sum[BRAKE] -= h * motor[i] * roll; }
-      for (int i = 0; i < 3; i++) { int l = i * 6; double a = hit[l] * mid(i, 0) + hit[l + 1] * mid(i, 1) + hit[l + 2] * mid(i, 2), b = hit[l + 3] * mid(i, 0) + hit[l + 4] * mid(i, 1) + hit[l + 5] * mid(i, 2); known += a + b; if (i > 0) { sum[HIT] -= a; sum[SLIP] -= b; } else sum[BODY] -= a + b; }
+      for (int i = 0; i < 3; i++) { int l = i * 6; double a = hit[l] * mid(i, 0) + hit[l + 1] * mid(i, 1) + hit[l + 2] * mid(i, 2), b = hit[l + 3] * mid(i, 0) + hit[l + 4] * mid(i, 1) + hit[l + 5] * mid(i, 2); known += a + b; if (i > 0) { double roll = B[i].m_tyre.rolled * mid(i, 2); known += roll; sum[ROLL] -= roll; sum[HIT] -= a; sum[SLIP] -= b; } else sum[BODY] -= a + b; }
     }
     for (int k = HOP; k <= AIR; k++) sum[H + k] += work[k] + kick[k]; sum[SOFT] -= work[DRAG] + kick[DRAG]; sum[PART] += work[PARTS] + kick[PARTS]; sum[LIMB] += work[LIMBS] + kick[LIMBS]; sum[MISS] += motion() - M0 - known;
-    held = energy(); sum[HIT] -= air - air0; double[] s = sum; double all = held - start - s[ENGINE] + s[DAMPER] + s[SLIP] + s[HIT] + s[BODY] + s[BRAKE] + s[SOFT] + s[DAMP] + s[GUIDE] - s[H] - s[H + 1] - s[H + 2] - s[H + 3] - s[PART] - s[MOVED] - s[LIMB];
+    held = energy(); sum[HIT] -= air - air0; double[] s = sum; double all = held - start - s[ENGINE] + s[DAMPER] + s[SLIP] + s[HIT] + s[BODY] + s[BRAKE] + s[SOFT] + s[DAMP] + s[GUIDE] - s[H] - s[H + 1] - s[H + 2] - s[H + 3] - s[PART] - s[MOVED] - s[LIMB] + s[ROLL];
     int at = ring ? count % steps : count; count++; if (at >= steps) return; o = at * N; Body c = e.c; Vec2 p = c.getPosition(), a = c.getWorldVector(new Vec2(0, 1)), z = c.getWorldCenter(); Engine.Keys key = e.key; double mx = m[0] * z.x, my = m[0] * z.y, all4 = m[0] + m[1] + m[2] + mr;
     put(count); put(count * h); put(p.x); put(p.y); put(c.getAngle()); put(v[0]); put(v[1]); put(v[2]);
     for (int i = 0; i < 2; i++) { Body b = B[i + 1]; Vec2 q = b.getPosition(); int w = (i + 1) * 3, t = i * 8; boolean on = touch[t + 5] > 0 || touch[t + 4] > 0; double rx = q.x - z.x, ry = q.y - z.y, along = v[w] * touch[t + 1] - v[w + 1] * touch[t] - touch[t + 6], face = -v[w + 2] * (on ? touch[t + 7] : e.r / U.PPM), slip = on ? face - along : 0; mx += m[i + 1] * q.x; my += m[i + 1] * q.y;
@@ -98,6 +99,7 @@ public final class Telemetry {
     put(move); put(turn); put(high); put(coil); for (int k = 0; k <= MOVED; k++) put(s[k]); put(all); put(s[MISS]);
     put(B[1].m_tyre.depth); put(B[2].m_tyre.depth); put(e.leg(0).shaft(e.travel(0))); put(air);
     double sx = mr * rv[0], sy = mr * rv[1]; for (int i = 0; i < 3; i++) { sx += m[i] * v[i * 3]; sy += m[i] * v[i * 3 + 1]; } sx /= all4; sy /= all4; double L = mr * ((e.man.x - mx) * (rv[1] - sy) - (e.man.y - my) * (rv[0] - sx)); for (int i = 0; i < 3; i++) { Vec2 q = B[i].getWorldCenter(); L += J[i] * v[i * 3 + 2] + m[i] * ((q.x - mx) * (v[i * 3 + 1] - sy) - (q.y - my) * (v[i * 3] - sx)); }
-    put(e.man.dx); put(e.man.dy); put(Math.hypot(e.man.fx, e.man.fy)); put(s[LIMB]); put(L); put(s[TWIST]); assert o == (at + 1) * N : "a field is missing";
+    put(e.man.dx); put(e.man.dy); put(Math.hypot(e.man.fx, e.man.fy)); put(s[LIMB]); put(L); put(s[TWIST]);
+    for (int i = 1; i < 3; i++) { Tyre q = B[i].m_tyre; put(q.slip); put(q.wind); put(slept ? 0 : q.rolled / h); } put(s[ROLL]); put(e.eased); assert o == (at + 1) * N : "a field is missing";
   }
 }

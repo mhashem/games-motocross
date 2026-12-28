@@ -56,6 +56,8 @@ The game is not a simulator: 50 px is a metre, gravity is 13.5 m/s² and the top
 | wheel size | 18.4 px for the 450s, 16.5 px for the supermoto, 18.8, 17.6 and 15.6 px for the first three: from their drawings |
 | `com`, `agile`, `steady`, `scrape`, `brake` | Judgement (j), in the order that weight, seat height and the testers suggest. No measured centre of mass was found |
 | `grip`, `drag` | Judgement (j), from the kind of tyre: knobbly, dual purpose, road |
+| `tread`, `ease` | The kind of tyre from the makers' sheets [1] [4] [5] [7]; what it does to the curve, and how much the help against spinning takes, is judgement (j), found by riding. See [TYRES.md](TYRES.md) |
+| `wheel` | How hard a wheel is to turn: half of its old mass × radius² (c), the same as before; front and rear can now differ |
 
 ### Suspension
 
@@ -96,20 +98,28 @@ Issue #22. Every bike weighs the same as before and has its weight in the same p
 
 No bike got more power (قرش got less). Steepest climbs on rock, mud and sand end 1 to 3 degrees earlier on some bikes.
 
+### After the tyres learned to slip
+
+Issue #23. Grip is no longer one number but a curve, so the numbers of grip were set again, bike by bike, until each climbed mud, sand, loose stones and rock as steeply as before (within a degree, measured to a quarter of a degree). What changed for the bikes:
+
+- `grip` in mud and sand moved by up to 7%, for شرار in mud 12%, against new numbers for the ground. On hard ground غزال, ليل and شرار got 3, 6 and 2% less: with the ground's own higher peak the first two would have climbed steeper than the supermoto, whose road tyres should be best there. On rock ليل got 3% more and غزال 1.5% less.
+- `power` went up by 0.5 to 1.5% on six bikes (not سهم and غزال): this pays for the rolling resistance, which was not there before. Without it ديب and رعد had no room left on trails 10 and 12. On hard ground the times on the bench moved by less than 1% over 120 m; flat mud and sand are crossed 3 to 19% faster, because less is spun away.
+- Pushing through mud, sand and loose stones takes less (1.35 to 1.15, 0.8 to 0.6, 0.35 to 0.22), because rolling resistance does the rest.
+
 ## The test bench
 
 Every bike on the same made-up roads in the desert, with half of the balance help. Browser: `node tests/ride.mjs bench`. Java: `Check bench`. Both assert who is better at what.
 
 | Bike | `start` | `corner` | `straight` | `top` | `brake` | `hard` | `rock` | `mud` | `sand` | `hill` | `bog` | `dune` | `stones` | `turn` | `lift` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| سهم | 0.42 | 0.53 | 9.82 | 12.7 | 3.1 | 55 | 52 | 29 | 37 | 4.06 | 4.38 | 3.56 | 2.86 | 0.46 | 8.6 |
-| غزال | 0.40 | 0.50 | 9.76 | 12.8 | 3.2 | 57 | 48 | 24 | 30 | 4.05 | 5.42 | 3.76 | 3.44 | 0.51 | 10.9 |
-| ليل | 0.49 | 0.65 | 10.28 | 12.3 | 3.0 | 56 | 41 | 23 | 29 | 4.65 | 5.50 | 4.08 | 3.61 | 0.53 | 4.7 |
-| جمر | 0.44 | 0.54 | 9.63 | 13.0 | 3.6 | 55 | 50 | 31 | 40 | 3.88 | 4.07 | 3.45 | 2.98 | 0.44 | 10.3 |
-| ديب | 0.48 | 0.52 | 9.72 | 12.9 | 3.6 | 55 | 49 | 31 | 39 | 3.94 | 4.07 | 3.48 | 2.90 | 0.43 | 9.0 |
-| رعد | 0.45 | 0.60 | 9.71 | 12.9 | 3.7 | 55 | 50 | 31 | 40 | 3.92 | 4.06 | 3.48 | 3.02 | 0.38 | 10.3 |
-| قرش | 0.45 | 0.47 | 9.90 | 12.7 | 3.3 | 55 | 50 | 32 | 40 | 4.04 | 4.13 | 3.53 | 3.01 | 0.45 | 9.5 |
-| شرار | 0.38 | 0.53 | 9.03 | 13.9 | 2.9 | 58 | 46 | 19 | 25 | 3.81 | 8.14 | 4.54 | 3.57 | 0.47 | 10.0 |
+| سهم | 0.42 | 0.55 | 9.85 | 12.8 | 3.3 | 57 | 49 | 29 | 37 | 4.11 | 4.10 | 3.56 | 3.02 | 0.46 | 9.0 |
+| غزال | 0.42 | 0.54 | 9.79 | 12.9 | 3.2 | 57 | 47 | 25 | 31 | 4.08 | 4.59 | 3.59 | 3.65 | 0.51 | 10.2 |
+| ليل | 0.54 | 0.66 | 10.31 | 12.3 | 3.0 | 56 | 42 | 23 | 29 | 4.68 | 4.80 | 3.90 | 3.73 | 0.53 | 4.7 |
+| جمر | 0.45 | 0.56 | 9.65 | 13.1 | 3.7 | 57 | 50 | 31 | 40 | 3.89 | 3.88 | 3.44 | 2.98 | 0.44 | 10.8 |
+| ديب | 0.48 | 0.55 | 9.72 | 13.0 | 3.5 | 57 | 49 | 31 | 39 | 3.97 | 3.90 | 3.48 | 3.17 | 0.44 | 9.9 |
+| رعد | 0.45 | 0.61 | 9.72 | 13.0 | 3.7 | 57 | 50 | 31 | 40 | 3.95 | 3.91 | 3.47 | 3.07 | 0.38 | 11.1 |
+| قرش | 0.45 | 0.50 | 9.92 | 12.7 | 3.3 | 56 | 49 | 32 | 40 | 4.08 | 3.97 | 3.53 | 2.98 | 0.45 | 10.1 |
+| شرار | 0.39 | 0.54 | 9.06 | 14.0 | 2.9 | 58 | 46 | 19 | 25 | 3.83 | 6.58 | 3.96 | 3.38 | 0.47 | 10.7 |
 
 - `start`: seconds to 6 m/s. `corner`: braked to 3.5 m/s, then seconds to 9 m/s. `straight`: seconds for 120 m. `top`: m/s at its end. `brake`: metres from 10 m/s.
 - `hard`, `rock`, `mud`, `sand`: steepest climb in degrees, arriving at 3 m/s; the hill is 14 m long along the ground.
@@ -124,7 +134,7 @@ Read it with care: on hard ground the supermoto's sticky tyres also climb steepe
 
 ## Mountains
 
-`scree` (loose stones) is our own judgement (j): friction 1.1, tyres hold as on sand, and drag 0.35 against 0.8 for sand.
+`scree` (loose stones) is our own judgement (j): friction 1.18, tyres hold as on sand, and drag 0.22 against 0.6 for sand.
 
 What stops a bike on a long climb in the game, found with the automatic rider on full gas (17 to 28 m long; about the last angle it still climbs):
 
@@ -138,7 +148,7 @@ A `crack` across a hard climb sorts by power instead: at the end of a long climb
 
 ## Fair times
 
-The star for the time must be within reach of most bikes; `Check fair` proves it with a rider in a hurry, 60 tries on each. Four levels were made easier for this, all four full of hammers or lifts, where a rider who misses one swing waits for the next: 48 (70 to 73 s), 75 (36 to 55 s), 85 (39 to 45 s) and 90 (65 to 72 s). Level 75 was already out of reach for most bikes before this change. Some levels still suit some bikes better: the test rider does not get the time star of level 51, which is nearly all mud, on the supermoto.
+The star for the time must be within reach of most bikes; `Check fair` proves it with a rider in a hurry, 60 tries on each. Four levels were made easier for this, all four full of hammers or lifts, where a rider who misses one swing waits for the next: 48 (70 to 73 s), 75 (36 to 55 s), 85 (39 to 45 s) and 90 (65 to 72 s). Level 75 was already out of reach for most bikes before this change. Some levels still suit some bikes better: on the supermoto the test rider gets the time star of level 51, which is nearly all mud, only once in 60 tries (28.7 s against 30). Before the tyres learned to slip he never did.
 
 ## Sources
 

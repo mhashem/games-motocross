@@ -44,6 +44,8 @@ public class ContactVelocityConstraint {
   /** The tyre of one of the two bodies, or null; how far it is squashed and how fast it closes; the spring as the solver needs it. */
   Tyre tyre;
   float squash, closing, give, push;
+  /** How it holds: largest share of the load along the ground now, the tread as the solver needs it, rolling resistance as a lever on the load, m, and what that has given. */
+  Grip grip; float holds, slack, wound, drag, rolling;
 
   public ContactVelocityConstraint() {
     for (int i = 0; i < points.length; i++) {

@@ -148,6 +148,7 @@ public class ContactSolver {
       pc.radiusB = radiusB;
       // a tyre may sink in until well past its rim; only then is it pushed out like anything else
       vc.tyre = bodyA.m_tyre != null ? bodyA.m_tyre : bodyB.m_tyre;
+      vc.grip = vc.tyre == null ? null : contact.m_grip;
       if (vc.tyre != null) { if (bodyA.m_tyre != null) pc.radiusA -= 1.5f * vc.tyre.most; else pc.radiusB -= 1.5f * vc.tyre.most; }
       pc.type = manifold.type;
 
@@ -353,13 +354,38 @@ public class ContactSolver {
       for (int j = 0; j < m_count; ++j) { ContactVelocityConstraint o = m_velocityConstraints[j]; if (o.tyre == t) all += Math.max(0, (own(j) ? 1 : -1) * (x * o.normal.x + y * o.normal.y)); }
       VelocityConstraintPoint vcp = vc.points[0]; float share = (1 - t.given(x, y)) / Math.max(1, all), h = m_step.dt, D = share * t.damping(vc.squash, vc.closing, h);
       if (vc.squash > t.depth) t.depth = vc.squash;
-      if (D < 1e-3f) { vc.give = vc.push = 0; vcp.normalMass = 0; vcp.normalImpulse = vcp.tangentImpulse = 0; continue; }
+      if (D < 1e-3f) { vc.give = vc.push = 0; vcp.normalMass = 0; vcp.normalImpulse = vcp.tangentImpulse = 0; if (vc.grip != null) bite(vc, vcp, own(i), 0); continue; }
       vc.give = 1 / (h * D); vc.push = share * t.force(vc.squash) / D; vcp.normalMass = 1 / (1 / vcp.normalMass + vc.give);
+      if (vc.grip != null) bite(vc, vcp, own(i), Math.max(0, share * (t.force(vc.squash) + t.damping(vc.squash, vc.closing, h) * vc.closing)));
     }
     // When a wheel runs into something new in the middle of a step, the library goes back to that moment and solves the rest of the step again, with everything the wheel touches then.
     // A hard contact does nothing the second time, but a spring would push twice. So a tyre remembers which way it has pushed, and gives that push only once a step
     for (int i = 0; i < m_count; ++i) { ContactVelocityConstraint vc = m_velocityConstraints[i]; if (vc.tyre != null && vc.squash > 0) { float out = own(i) ? 1 : -1; vc.tyre.pushed(out * vc.normal.x, out * vc.normal.y); } }
   }
+  /**
+   * The tyre along the ground. The tread is a spring between rim and ground: it winds up as the wheel slips and unwinds as it rolls on, so a steady slip gives a steady force, and a standing wheel holds still.
+   * More than `holds` times the real load it cannot give; then it slides. load: what will press on it in this step, to make the spring stiffer under more weight.
+   */
+  private void bite(ContactVelocityConstraint vc, VelocityConstraintPoint vcp, boolean first, float load) {
+    Tyre t = vc.tyre; Grip g = vc.grip; float h = m_step.dt, tx = vc.normal.y, ty = -vc.normal.x, wA = m_velocities[vc.indexA].w, wB = m_velocities[vc.indexB].w; Vec2 vA = m_velocities[vc.indexA].v, vB = m_velocities[vc.indexB].v;
+    float turnA = -wA * vcp.rA.y * tx + wA * vcp.rA.x * ty, turnB = -wB * vcp.rB.y * tx + wB * vcp.rB.x * ty, over = (vB.x - vA.x) * tx + (vB.y - vA.y) * ty + turnB - turnA, face = first ? -turnA : turnB, fast = Math.max(Math.abs(face), Math.abs(over - face));
+    t.grip = g; if (!t.fresh) { t.fresh = true; t.h = h; t.now = -over / Math.max(fast, g.calm); t.slip = (t.slip - h * over / g.dig) / (1 + h * Math.max(fast, g.calm) / g.dig); }
+    float K = vc.friction * load / (g.slip * g.build), worn = 1 / (1 + h * fast / g.build), D = K * worn * h + K * g.settle / (1 + fast * fast / (Grip.REST * Grip.REST));
+    vc.holds = vc.friction * g.left(t.slip); vc.rolling = 0; vc.drag = g.roll * (first ? vcp.rA : vcp.rB).length();
+    if (h * D < 1e-6f) { vc.slack = vc.wound = 0; vcp.tangentMass = 0; vcp.tangentImpulse = 0; vc.drag = 0; return; }
+    vc.slack = 1 / (h * D); vc.wound = K * worn * t.wind / D; vcp.tangentMass = 1 / (1 / vcp.tangentMass + vc.slack); t.pushed += vcp.tangentImpulse; t.could += vc.holds * vcp.normalImpulse; t.stiff += h * K; t.soft += h * D; t.worn = worn;
+  }
+  /** One round of the solver for a tyre: first the load, then the push along the ground, which so never passes what this load can hold, then the rolling resistance, which only ever slows the wheel down. */
+  private void solveTyre(ContactVelocityConstraint vc) {
+    VelocityConstraintPoint p = vc.points[0]; float mA = vc.invMassA, mB = vc.invMassB, iA = vc.invIA, iB = vc.invIB, nx = vc.normal.x, ny = vc.normal.y, ax = p.rA.x, ay = p.rA.y, bx = p.rB.x, by = p.rB.y; Vec2 vA = m_velocities[vc.indexA].v, vB = m_velocities[vc.indexB].v; float wA = m_velocities[vc.indexA].w, wB = m_velocities[vc.indexB].w;
+    float dx = vB.x - wB * by - vA.x + wA * ay, dy = vB.y + wB * bx - vA.y - wA * ax, was = p.normalImpulse, now = Math.max(0, was - p.normalMass * (dx * nx + dy * ny - vc.push + vc.give * was)), l = now - was, Px = nx * l, Py = ny * l; p.normalImpulse = now; vc.tyre.could += vc.holds * l;
+    vA.x -= Px * mA; vA.y -= Py * mA; wA -= iA * (ax * Py - ay * Px); vB.x += Px * mB; vB.y += Py * mB; wB += iB * (bx * Py - by * Px);
+    dx = vB.x - wB * by - vA.x + wA * ay; dy = vB.y + wB * bx - vA.y - wA * ax; was = p.tangentImpulse; float most = vc.holds * p.normalImpulse; now = MathUtils.clamp(was - p.tangentMass * (dx * ny - dy * nx - vc.wound + vc.slack * was), -most, most); l = now - was; Px = ny * l; Py = -nx * l; p.tangentImpulse = now; vc.tyre.pushed += l;
+    vA.x -= Px * mA; vA.y -= Py * mA; wA -= iA * (ax * Py - ay * Px); vB.x += Px * mB; vB.y += Py * mB; wB += iB * (bx * Py - by * Px);
+    was = vc.rolling; most = vc.drag * p.normalImpulse; now = MathUtils.clamp(was + (wA - wB) / (iA + iB), -most, most); l = now - was; vc.rolling = now; wA -= iA * l; wB += iB * l; vc.tyre.rolled += own(vc) ? -l : l;
+    m_velocities[vc.indexA].w = wA; m_velocities[vc.indexB].w = wB;
+  }
+  private boolean own(ContactVelocityConstraint vc) { return m_contacts[vc.contactIndex].m_fixtureA.getBody().m_tyre != null; }
   /** Whether the tyre is the first of the two bodies: the normal points from the first to the second. */
   private boolean own(int i) { return m_contacts[m_velocityConstraints[i].contactIndex].m_fixtureA.getBody().m_tyre != null; }
 
@@ -367,6 +393,7 @@ public class ContactSolver {
   public final void solveVelocityConstraints() {
     for (int i = 0; i < m_count; ++i) {
       final ContactVelocityConstraint vc = m_velocityConstraints[i];
+      if (vc.grip != null) { solveTyre(vc); continue; }
 
       int indexA = vc.indexA;
       int indexB = vc.indexB;

@@ -14,8 +14,19 @@ public final class Tyre {
   private final float[] side = new float[16]; private int sides;
 
   public Tyre(double rate, double damp, double most, double rim) { this.rate = (float) rate; this.damp = (float) damp; this.most = (float) most; this.rim = (float) rim; }
-  /** Before every step of the game. */
-  public void start() { depth = 0; sides = 0; }
+  /** Slip of the tread, a little late: digging loose and finding grip again both take some ground. See Grip. */ public float slip;
+  /** The same with no delay. */ public float now;
+  /** The most the ground could hold in the last step, Ns. */ public float could;
+  /** How far the tread is wound up against the rim, m; pulling forward is +. */ public float wind;
+  /** Turning that the ground's rolling resistance gave the wheel in this step, Nms. */ public float rolled;
+  /** The ground it stands on, or stood on last. */ public Grip grip;
+  /** Of this step: whether the slip was counted, push of all contacts along the ground, their springs and dampers, and how far the wind has worn off by rolling. */
+  boolean fresh; float pushed, stiff, soft, worn, h;
+  /** Before every step of the game: what the last one left. In the air the tread springs back, and the slip is forgotten in a tenth of a second. */
+  public void start(double d) {
+    depth = 0; sides = 0; rolled = now = could = 0;
+    if (soft > 0) { float s = (pushed - worn * wind * stiff) / soft; wind = worn * (wind + h * s); } else { wind = 0; slip *= (float) Math.max(0, 1 - d * 10); }
+    fresh = false; pushed = stiff = soft = 0; }
   void pushed(float x, float y) { if (sides < 8) { side[sides * 2] = x; side[sides * 2 + 1] = y; sides++; } }
   /** How much of the push in this direction has been given already: 1 is all of it. */
   float given(float x, float y) { float s = 0; for (int i = 0; i < sides; i++) s += Math.max(0, x * side[i * 2] + y * side[i * 2 + 1]); return Math.min(1, s); }

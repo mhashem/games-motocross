@@ -1,0 +1,261 @@
+# Rides for tests/tyres.mjs: tyres that slip, on every ground (docs/TYRES.md). Written as telemetry/scenarios.txt.
+terrain 1
+
+scenario go-hard
+about full gas from standing on hard, hands still
+world 5
+track flat 400 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario stop-hard
+about full brake from 10 m/s on hard; it is held until after the bike stands
+world 5
+track flat 400 0
+start 2000 0 0 10
+steps 540
+drive -30 b510
+
+scenario coast-hard
+about rolling out on hard from 4 m/s, nothing pressed
+world 5
+track flat 400 0
+start 2000 0 0 4
+steps 240
+drive -240
+
+scenario go-grass
+about full gas from standing on grass, hands still
+world 0
+track flat 400 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario stop-grass
+about full brake from 10 m/s on grass; it is held until after the bike stands
+world 0
+track flat 400 0
+start 2000 0 0 10
+steps 540
+drive -30 b510
+
+scenario coast-grass
+about rolling out on grass from 4 m/s, nothing pressed
+world 0
+track flat 400 0
+start 2000 0 0 4
+steps 240
+drive -240
+
+scenario go-snow
+about full gas from standing on snow, hands still
+world 3
+track flat 400 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario stop-snow
+about full brake from 10 m/s on snow; it is held until after the bike stands
+world 3
+track flat 400 0
+start 2000 0 0 10
+steps 540
+drive -30 b510
+
+scenario coast-snow
+about rolling out on snow from 4 m/s, nothing pressed
+world 3
+track flat 400 0
+start 2000 0 0 4
+steps 240
+drive -240
+
+scenario go-rock
+about full gas from standing on rock, hands still
+world 5
+track flat 60 0|slope 0 400 rock|flat 30 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario stop-rock
+about full brake from 10 m/s on rock; it is held until after the bike stands
+world 5
+track flat 60 0|slope 0 400 rock|flat 30 0
+start 2000 0 0 10
+steps 540
+drive -30 b510
+
+scenario coast-rock
+about rolling out on rock from 4 m/s, nothing pressed
+world 5
+track flat 60 0|slope 0 400 rock|flat 30 0
+start 2000 0 0 4
+steps 240
+drive -240
+
+scenario go-scree
+about full gas from standing on scree, hands still
+world 5
+track flat 60 0|slope 0 400 scree|flat 30 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario stop-scree
+about full brake from 10 m/s on scree; it is held until after the bike stands
+world 5
+track flat 60 0|slope 0 400 scree|flat 30 0
+start 2000 0 0 10
+steps 540
+drive -30 b510
+
+scenario coast-scree
+about rolling out on scree from 4 m/s, nothing pressed
+world 5
+track flat 60 0|slope 0 400 scree|flat 30 0
+start 2000 0 0 4
+steps 240
+drive -240
+
+scenario go-mud
+about full gas from standing on mud, hands still
+world 5
+track flat 60 0|slope 0 400 mud|flat 30 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario stop-mud
+about full brake from 10 m/s on mud; it is held until after the bike stands
+world 5
+track flat 60 0|slope 0 400 mud|flat 30 0
+start 2000 0 0 10
+steps 540
+drive -30 b510
+
+scenario coast-mud
+about rolling out on mud from 4 m/s, nothing pressed
+world 5
+track flat 60 0|slope 0 400 mud|flat 30 0
+start 2000 0 0 4
+steps 240
+drive -240
+
+scenario go-sand
+about full gas from standing on sand, hands still
+world 5
+track flat 60 0|slope 0 400 sand|flat 30 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario stop-sand
+about full brake from 10 m/s on sand; it is held until after the bike stands
+world 5
+track flat 60 0|slope 0 400 sand|flat 30 0
+start 2000 0 0 10
+steps 540
+drive -30 b510
+
+scenario coast-sand
+about rolling out on sand from 4 m/s, nothing pressed
+world 5
+track flat 60 0|slope 0 400 sand|flat 30 0
+start 2000 0 0 4
+steps 240
+drive -240
+
+scenario go-ice
+about full gas from standing on ice, hands still
+world 5
+track flat 60 0|slope 0 400 ice|flat 30 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario stop-ice
+about full brake from 10 m/s on ice; it is held until after the bike stands
+world 5
+track flat 60 0|slope 0 400 ice|flat 30 0
+start 2000 0 0 10
+steps 540
+drive -30 b510
+
+scenario coast-ice
+about rolling out on ice from 4 m/s, nothing pressed
+world 5
+track flat 60 0|slope 0 400 ice|flat 30 0
+start 2000 0 0 4
+steps 240
+drive -240
+
+scenario go-mud-dice
+about go-mud with other random numbers for what flies about: the ride must stay the same
+world 5
+seed 77
+track flat 60 0|slope 0 400 mud|flat 30 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario go-mud60
+about go-mud with 60 steps a second
+world 5
+hz 60
+track flat 60 0|slope 0 400 mud|flat 30 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario go-mud240
+about go-mud with 240 steps a second
+world 5
+hz 240
+track flat 60 0|slope 0 400 mud|flat 30 0
+start 2000
+steps 300
+drive -60 g240
+
+scenario lose
+about a climb of 14 degrees in mud: full gas, let go for half a second, gas again
+world 5
+track flat 60 0|slope 14 200 mud|flat 30 0
+start 1900 0 14 3
+steps 330
+drive g180 -60 g90
+
+scenario dig
+about a climb of 44 degrees in sand, too steep for every bike: the gas is held
+world 5
+track flat 60 0|slope 44 200 sand|flat 30 0
+start 1900 0 44 6
+steps 300
+drive g300
+
+scenario climb-back
+about full gas up 14 degrees of mud, leaning back all the time
+world 5
+track flat 60 0|slope 14 200 mud|flat 30 0
+start 1900 0 14 3
+steps 120
+drive g<120
+
+scenario climb-fore
+about full gas up 14 degrees of mud, leaning fore all the time
+world 5
+track flat 60 0|slope 14 200 mud|flat 30 0
+start 1900 0 14 3
+steps 120
+drive g>120
+
+scenario hill
+about a climb of 9 degrees on rock, nothing pressed: rolls to a stop, back, and is caught by the gas
+world 5
+track flat 60 0|slope 9 200 rock|flat 30 0
+start 1500 0 9 2
+steps 360
+drive -240 g120
