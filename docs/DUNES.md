@@ -187,7 +187,21 @@ Three ways to share them, with a lean:
 
 Lean: start the dunes repository with a one-time copy, so the port is not held up, and lift the shared parts into the library repository when the second game needs a change in them. The motocross game moves to the library at the same time, so both end on one copy.
 
-**Decision for Mahdi:** a repository of its own (recommended), and its name. Names that follow `games-motocross` and `games-airplane`: `games-offroad`, `games-dunes`, or `games-tatees`.
+**Decision for Mahdi:** a repository of its own (recommended), and its name. Names that follow `games-motocross` and `games-airplane`: `games-dunes` (recommended), `games-tatees`, or `games-offroad` (could be mistaken for Red Clay Run, see below).
+
+## Next to Red Clay Run 2D
+
+Mahdi's other off-road game, Red Clay Run (3D, repository `games-redclay`), is getting a 2D version from a specification written on 28 Dec 2026. The two are different games:
+
+| | This dunes game | Red Clay Run 2D |
+| --- | --- | --- |
+| Look | Cartoon, drawn in code, Gulf dunes by day and night | Realistic, red clay jungle track |
+| Cars | Seven invented cartoon 4x4s, upgraded in a garage | Four trucks with real published figures (gears, power, weights) |
+| Play | Arcade: coins, airtime, distance bonuses, step climbs | Slow simulation: gear choice, tyre pressure, diff lockers, axles that break |
+| Physics | planck.js (Box2D) with two wheels in side view | A hand-written solver with four wheels on two strips of ground |
+| Audience | Gulf and Arab players, Arabic | Off-road fans |
+
+Little code can be shared as it is: the physics, the car model and the feel differ on purpose. What carries over is the way of working (data files, a seeded course, an automatic driver in tests, landscape touch controls), and possibly the 2D drawing helpers once both games move to Java. Its name should not suggest Red Clay Run either, which is why `games-offroad` is a weaker choice than `games-dunes`.
 
 ## Names
 
