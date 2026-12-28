@@ -190,7 +190,7 @@ Degrees, on 18 m of an even climb with half of the balance help: from a standsti
 
 It does not have to suit every level. [`web/fit.js`](../web/fit.js) has a letter for each of the 100 levels and the 8 parts of the mountain (`y` suits it, `h` hard, `n` does not), measured with 20 tries each, and what holds it up. Java has the same in `Fit.java`. Nothing in the game reads it yet; it is there for a later version that offers a vehicle only where it suits.
 
-- **98 levels and 5 of the 8 parts of the mountain suit it.** STARS
+- **98 levels and 5 of the 8 parts of the mountain suit it.** Riding for the clock (20 tries) it gets the star for the time in 98 levels. It misses 46 by a second (39.8 s, target 39) and 87 by seven (105.9, target 99).
 - **Hard are levels 35 and 97** (9 of 20 tries, and all 20 but with 9 falls each) **and part 7** (9 of 12). **Parts 3 and 4 it hardly ever gets through** (1 and 3 of 12). What stops it is not the big jumps but loose crates and tyres: a motorcycle hops over them; the low, heavy quad pushes them along, up the next climb, to the edge of a gap or onto falling planks, and loses its run-up. In level 97 it is slow to get away from the hammers.
 - A rider who throws in the front axle at the wrong moment has a harder time: on level 20 the test rider first did so in the middle of the climb, pushing crates, and then only 4 of 20 tries came through; with two driven wheels there, all do.
 - The big jumps are no trouble: speed pads and ramps throw it as far as the others.
