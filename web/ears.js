@@ -10,14 +10,14 @@ const RATE = 22050; // samples a second: nothing here is higher than 7 kHz, so h
 const GROUNDS = ['hard', 'grass', 'snow', 'rock', 'scree', 'mud', 'sand', 'ice', 'bed', 'wood'];
 const ROLL = {
   hard: { hush: 1, bands: [[400, 1.1, 1], [820, 1.2, .55]], lump: .25, grains: [50, 1000, 2000, 3, .5, .6, 1, 0], lid: 2300, vol: .28 },
-  grass: { hush: 1, bands: [[1150, .9, 1], [2100, 1, .7]], lump: .6, grains: [16, 600, 1100, 7, .5, 1, 1, 0], lid: 3200, vol: .25 },
-  snow: { hush: .25, bands: [[1500, 1.6, 1]], lump: .4, grains: [95, 1450, 2500, 8, 1.2, .3, .75, .4], lid: 3400, vol: .27 },
-  rock: { hush: .3, bands: [[950, 2.5, 1], [2900, 3, .5]], lump: .2, grains: [28, 800, 1150, 12, 1.7, .1, 1, 0], lid: 4600, vol: .28 },
+  grass: { hush: 1, bands: [[1150, .9, 1], [2100, 1, .7]], lump: .6, grains: [16, 600, 1100, 7, .5, 1, 1, 0], lid: 3200, vol: .29 },
+  snow: { hush: .25, bands: [[1500, 1.6, 1]], lump: .4, grains: [95, 1450, 2500, 8, 1.2, .3, .75, .4], lid: 3400, vol: .3 },
+  rock: { hush: .3, bands: [[950, 2.5, 1], [2900, 3, .5]], lump: .2, grains: [28, 800, 1150, 12, 1.7, .1, 1, 0], lid: 4600, vol: .3 },
   scree: { hush: .3, bands: [[1500, 1, 1]], lump: .3, grains: [130, 1700, 4300, 5, 1.2, .3, 1, 0], lid: 5600, vol: .3 },
   mud: { hush: .5, bands: [[360, 1.4, 1], [760, 2, .5]], lump: .8, grains: [24, 330, 720, 26, 1.5, .1, 1.9, 0], lid: 1500, vol: .38 },
-  sand: { hush: 1, bands: [[3400, .9, 1], [5000, 1, .8]], lump: .12, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 6600, vol: .22 },
-  ice: { hush: .5, bands: [[3300, 5, 1], [4700, 6, .7]], lump: .3, grains: [16, 2600, 4200, 14, .5, 0, 1, 0], lid: 5600, vol: .15 },
-  bed: { hush: 1, bands: [[600, .8, 1], [2600, .8, 1]], lump: .7, grains: [55, 480, 1500, 18, .9, 0, 1.7, 0], lid: 5200, vol: .34 },
+  sand: { hush: 1, bands: [[3400, .9, 1], [5000, 1, .8]], lump: .12, grains: [0, 1000, 1000, 1, 0, 0, 1, 0], lid: 6600, vol: .28 },
+  ice: { hush: .5, bands: [[3300, 5, 1], [4700, 6, .7]], lump: .3, grains: [16, 2600, 4200, 14, .5, 0, 1, 0], lid: 5600, vol: .2 },
+  bed: { hush: 1, bands: [[600, .8, 1], [2600, .8, 1]], lump: .7, grains: [55, 480, 1500, 18, .9, 0, 1.7, 0], lid: 5200, vol: .42 },
   wood: { hush: .5, bands: [[330, 5, 1.2], [560, 6, 1], [1050, 5, .5]], lump: .15, grains: [13, 420, 640, 24, 1.8, .15, .9, .85], lid: 2200, vol: .34 } };
 const TEAR = {
   hard: { hush: 1, bands: [[600, 1, 1], [1300, 1.2, .6]], lump: .4, grains: [120, 1100, 2400, 5, 1.1, .4, 1, 0], lid: 3200, vol: .4 },
@@ -61,7 +61,8 @@ const RULES = {
   dip: .35, quick: 1.8, // suspension: silent below `dip`, full at `quick`
   heat: .35, // brakes: work, of weight x top speed, at which they are at full loudness
   calm: 4, gale: 14, // wind: none below `calm`, `vol` at `gale`; grows with the square
-  most: .5, mix: .65, ring: .3, // all endless sounds together never pass `most`; `mix` is what is played of them, so the engine stays on top, and `ring` what is left while a coin or another tone rings
+  most: .5, mix: .75, ring: .25, // all endless sounds together never pass `most`; `mix` is what is played of them, so the engine stays on top, and `ring` what is left while a coin or another tone rings
+  landing: .85, stopping: .5, splashing: .6, // loudness of what happens once
   up: .01, down: .025, // seconds to swell and to fade
   jump: .15, again: .4, long: .3, peak: 15, hear: .09, // a landing: both wheels free for `jump` s; the next one not before `again` s, or after a real jump of `long` s. Full loudness at a force of `peak` times the weight; it follows the force for `hear` s
   knock: .3, rest: .3, // end of the travel: heard when so much of the rubber is squeezed, once in `rest` s

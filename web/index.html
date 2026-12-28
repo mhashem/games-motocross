@@ -159,7 +159,7 @@ const thump=(d,f,v)=>{if(!ac||mute)return;const n=ac.createBufferSource(),b=ac.c
 const engine=(m,rpm)=>{const t=ac.currentTime+.02,v=ac.createGain();v.gain.value=0;v.connect(out());return{m,out:v,last:0,v:made[m].map((d,i)=>{const s=ac.createBufferSource(),g=ac.createGain(),b=ac.createBuffer(1,d.length,SND.RATE);b.getChannelData(0).set(d);s.buffer=b;s.loop=true;s.playbackRate.value=rpm/SND.rpmAt(SND.KINDS[m],i>>1);g.gain.value=0;s.connect(g).connect(v);s.start(t);return{s,g,w:0}})}};
 const engineOff=(e=eng)=>{for(const x of e.v){x.s.stop();x.s.disconnect()}e.out.disconnect();if(e===eng)eng=null};
 // the sounds of the ride. grit: all of them, made one a frame after the engine's. rus: the endless ones that are heard now; one that has been silent for a moment is taken away. live: the last landing, end of the travel and splash, which grow louder as long as the force does
-const grit=[],HITS=[[0,.85],[3,.5],[5,.6]];let rus={},live={},had=new Float64Array(7),heard=null,later=0;
+const grit=[],HITS=[[0,EAR.RULES.landing],[3,EAR.RULES.stopping],[5,EAR.RULES.splashing]];let rus={},live={},had=new Float64Array(7),heard=null,later=0;
 const sample=k=>{const d=grit[k];if(!(d instanceof Float32Array))return d;const b=ac.createBuffer(1,d.length,EAR.RATE);b.getChannelData(0).set(d);return grit[k]=b};
 const source=(k,loop,v)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=sample(k);s.loop=loop;g.gain.value=v;out();s.connect(g).connect(loop?soft:fx);s.start();return{s,g,v,r:1,t:0}};
 const rustle=(e,on,t)=>{const h=e.hits,ready=on&&grit.length===EAR.N+EAR.HITS.length;if(e!==heard){heard=e;had.set(h);live={}}

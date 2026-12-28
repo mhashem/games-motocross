@@ -87,6 +87,8 @@ jobs:
         run: node tests/rider.mjs --game web
       - name: The tyres slip and hold as they should
         run: node tests/tyres.mjs --game web
+      - name: The sounds of the ride start with what causes them
+        run: node tests/sounds.mjs --game web
   netlify:
     name: Send the release to Netlify
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')

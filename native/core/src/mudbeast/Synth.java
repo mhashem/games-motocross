@@ -13,7 +13,7 @@ public final class Synth {
   private Motor.Kind asked; private double toRpm, toLoad, toVol; private boolean want; private double rpm, load, loud, fire; private float[][] loops; private Motor.Kind kind; private final double[] was = new double[N * 2], now = new double[N * 2];
 
   // the sounds of the ride: how loud each endless one should be and is, how fast it runs, and where it is
-  private static final int G = Ears.N, HITS = 7; /** Loudness of a landing, of the end of the travel, of a splash. */ private static final double LAND = .85, KNOCK = .5, SPLASH = .6; private final double[] toLevel = new double[G], toRate = new double[G], level = new double[G], rate = new double[G], place = new double[G]; private final int[] seen = new int[HITS]; private Ears heard; private boolean riding; /** Samples left in which a coin or another tone rings; the endless sounds step back for it, so it stays easy to hear. */ private int ring; private double back = 1;
+  private static final int G = Ears.N, HITS = 7; private final double[] toLevel = new double[G], toRate = new double[G], level = new double[G], rate = new double[G], place = new double[G]; private final int[] seen = new int[HITS]; private Ears heard; private boolean riding; /** Samples left in which a coin or another tone rings; the endless sounds step back for it, so it stays easy to hear. */ private int ring; private double back = 1;
   /** Everything that sounds now is fading out, quickly, and is then forgotten. */ private boolean closing; private double gate = 1;
 
   /** A tone sliding from one pitch to another. */
@@ -30,7 +30,7 @@ public final class Synth {
   public void ride(Ears e, boolean playing) { if (Grit.made() == null) Grit.prepare(); listen(e, playing && !mute); }
   private synchronized void listen(Ears e, boolean playing) {
     boolean fresh = e != heard; heard = e; riding = playing; double[] h = e.hits; for (int k = 0; k < G; k++) { toLevel[k] = e.level[k] * EarsData.MIX; toRate[k] = e.rate[k]; }
-    for (int k = Ears.LANDS; k <= Ears.SPLASHES; k += k == Ears.LANDS ? Ears.STOPS : 2) { int n = (int) h[k]; double v = k == Ears.LANDS ? h[Ears.HARD] * LAND : h[k + 1] * (k == Ears.STOPS ? KNOCK : SPLASH);
+    for (int k = Ears.LANDS; k <= Ears.SPLASHES; k += k == Ears.LANDS ? Ears.STOPS : 2) { int n = (int) h[k]; double v = k == Ears.LANDS ? h[Ears.HARD] * EarsData.LANDING : h[k + 1] * (k == Ears.STOPS ? EarsData.STOPPING : EarsData.SPLASHING);
       if (n != seen[k] && !fresh && playing && Grit.made() != null) { Voice q = new Voice(); q.made = Grit.made()[G + (k == Ears.LANDS ? (int) h[Ears.WHERE] : k == Ears.STOPS ? 10 : 11)]; q.kind = k; q.nth = n; q.v = v; add(q); } seen[k] = n;
       for (int i = 0; i < on.size(); i++) { Voice q = on.get(i); if (q.made != null && q.kind == k && q.nth == n) q.to = v; } }
   }
