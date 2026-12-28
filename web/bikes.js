@@ -101,13 +101,13 @@ const defs = [
   { id: 'maxi', pose: { hip: [-18, -46], foot: [17, -18.5], hand: [10, -61] }, suit: ['#454b59', '#1b1d24', '#e07a2c', '#e9edf3', '#23262e', '#3a3f4b', '#4fb4e6'], n: 'ليل', L: 86, r: 15.6, draw: maxi, mk: [maxi, arm1, leg1], piv: [6, -38], sh: [[-196, -30], [-168, -126], 11, '#ffd21f'], wheel: { knob: 0, spokes: 0, rim: .68, disc: 34, c: ['#15171c', '#3b404b', '#c9702d'] }, sound: 'scooter' }];
 for (const b of defs) b.pal = BASE[b.id]; // the bike's own colours, for the paint shop
 // the bikes drawn from data in bikeart.js: numbers 3 to 7
-const Q = 1.5, ART = window.BIKEART; for (const b of ART.BIKES) defs.push({ ...b, art: 1 });
+const Q = 1.5, ART = window.BIKEART; for (const b of ART.BIKES) defs.push({ ...b, art: 1 }); defs.push({ ...window.QUADART.BIKE, quad: 1 }); // number 8 is the quad, from quadart.js
 defs.forEach((b, i) => { b.ph = PHYS.BIKES[i]; }); // how it rides: physics.js
-const stamp = (b, pal) => { b.pic = {}; for (const id in b.parts) { const [x, y, w, h] = ART.BOX[id], c = mk(w * Q, h * Q), g = c.getContext('2d'); g.scale(Q, Q); g.translate(-x, -y); RIDER.draw(g, b.parts[id], pal, ART.ORDER); b.pic[id] = c; } };
+const stamp = (b, pal) => { b.pic = {}; for (const id in b.parts) { const [x, y, w, h] = (b.quad ? window.QUADART : ART).BOX[id], c = mk(w * Q, h * Q), g = c.getContext('2d'); g.scale(Q, Q); g.translate(-x, -y); RIDER.draw(g, b.parts[id], pal, ART.ORDER); b.pic[id] = c; } };
 // a bike's pictures are made when it is first drawn, and only the last few are kept
 const KEEP = 3, chosen = {}; let made = [];
 const drop = k => { const b = defs[k]; b.rider = b.pic = b.body = b.arm = b.leg = b.tyre = null; made = made.filter(x => x !== k); };
-const need = k => { if (made[0] === k) return defs[k]; const b = defs[k]; if (!b.rider) { const c = PAINT[chosen[k] || 0].c, s = b.suit; b.rider = RIDER.bake(c ? [c[1], c[0], k === 2 ? c[2] : s[2], ...s.slice(3)] : s); if (b.art) stamp(b, c || b.pal); else { PAL[b.id] = c || b.pal; [b.body, b.arm, b.leg] = b.mk.map(f => f()); b.tyre = wheel(b.wheel); } } made = [k, ...made.filter(x => x !== k)]; if (made.length > KEEP) drop(made[KEEP]); return b; };
+const need = k => { if (made[0] === k) return defs[k]; const b = defs[k]; if (!b.rider) { const c = PAINT[chosen[k] || 0].c, s = b.suit; b.rider = RIDER.bake(c ? [c[1], c[0], k === 2 ? c[2] : s[2], ...s.slice(3)] : s); if (b.art || b.quad) stamp(b, c || b.pal); else { PAL[b.id] = c || b.pal; [b.body, b.arm, b.leg] = b.mk.map(f => f()); b.tyre = wheel(b.wheel); } } made = [k, ...made.filter(x => x !== k)]; if (made.length > KEEP) drop(made[KEEP]); return b; };
 const repaint = (k, i) => { chosen[k] = PAINT[i] ? i : 0; drop(k); };
 // ---- moving parts of the data bikes, from where the physics puts the wheels. Units of the drawing; rig: see bikeart.js
 const UP = -22, DOWN = 8, TAN = .5008; // how far a wheel may move in the picture; the fork leans, so the front wheel goes back as it goes up
@@ -126,10 +126,12 @@ const ride = (g, b, O) => { const z = b.L / 400, A = O.a || [0, 0, .3], B = O.b 
   ln(qx, qy, ux, uy, '#0f1116', 9); ln(qx, qy, ux, uy, '#c3cad6', 5); ln(qx + sx * dl * .66, qy + sy * dl * .66, ux, uy, '#23262e', 15); for (let i = 0; i < 6; i++) for (const [c, t] of [['#1a1c22', 7.5], [b.coil, 5]]) { const u = .1 + i * .1, v = u + .075; ln(qx + sx * dl * u - nx, qy + sy * dl * u - ny, qx + sx * dl * v + nx, qy + sy * dl * v + ny, c, t); }
   ln(kx, ky, qx, qy, '#15171c', 9); ln(kx, ky, qx, qy, '#8b93a2', 5);
   g.save(); g.translate(px, py); g.rotate(turn); g.translate(-px, -py); im('arm'); g.restore(); im('body'); im('guard', bx - 200, by); g.restore(); };
+const four = (g, b, O) => { const A = O.a || [-b.L / 2, 0, .3], B = O.b || [b.L / 2, 0, 1], z = .2; for (const q of [A, B]) { g.fillStyle = '#111'; g.beginPath(); g.arc(q[0], q[1], b.r, 0, TAU); g.fill(); } g.save(); g.scale(z, z); const [x, y, w, h] = window.QUADART.BOX.body; g.drawImage(b.pic.body, x, y, w, h); g.restore(); };
 // O: {a:[x,y,rot], b:[x,y,rot], sa, sb (tyre squash, as a share of the radius), shaft (how far the shock is pushed in), ga (ground angle), lean, up, bob, look, noRider}. The swingarm turns on its pivot,
 // the fork legs slide, the shock shortens and the tyres flatten, all from where the physics puts the wheels.
 const coil = (g, a, c, w, col) => { const dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w; g.lineCap = 'round'; const ln = (x0, y0, x1, y1, k, t) => { g.strokeStyle = k; g.lineWidth = t; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }; ln(...a, ...c, '#0f1116', 10); ln(...a, ...c, '#aab2c0', 6); for (let i = 0; i < 6; i++) { const t = .16 + i * .12, u = t + .08; for (const [k, q] of [['#1a1c22', 8.5], [col, 5.5]]) ln(a[0] + dx * t - nx, a[1] + dy * t - ny, a[0] + dx * u + nx, a[1] + dy * u + ny, k, q); } };
 const paint = (g, k, O = {}) => { const b = need(k), z = b.L / 400, r = b.r * 115 / 108, A = O.a || [-b.L / 2, 0, .3], B = O.b || [b.L / 2, 0, 1], J = O.noRider ? null : RIDER.ride(b.pose, O.dx, O.dy, O.look); if (J) RIDER.behind(g, b.rider, J);
+  if (b.quad) { four(g, b, O); if (J) RIDER.front(g, b.rider, J); return; }
   if (b.art) { ride(g, b, O); if (J) RIDER.front(g, b.rider, J); return; }
   for (const [p, s] of [[A, O.sa || 0], [B, O.sb || 0]]) { g.save(); g.translate(p[0], p[1]); g.rotate(O.ga || 0); g.scale(1 + s * .55, 1 - s); g.rotate(p[2] - (O.ga || 0)); g.drawImage(b.tyre, -r, -r, r * 2, r * 2); g.restore(); }
   g.save(); g.scale(z, z); const P = b.piv, h = [A[0] / z, A[1] / z], d = Math.atan2(h[1] - P[1], h[0] - P[0]) - Math.atan2(-P[1], -200 - P[0]), ca = Math.cos(d), sa = Math.sin(d), S = b.sh, q = [S[0][0] - P[0], S[0][1] - P[1]], low = [P[0] + q[0] * ca - q[1] * sa, P[1] + q[0] * sa + q[1] * ca];

@@ -7,23 +7,26 @@ public final class Bikes {
 
   public static final class Bike {
     public final String n; public final double L, r; /** How it rides. */ public final Phys ph; public final Motor.Kind sound; final double[] piv, sh0, sh1; final double coilW; final int coilC;
-    /** Only for the bikes made from data: see web/bikeart.js. */ final double[] rig; final double rf, rr; final int chain; final String[][] ops; private G.Img[] pic;
+    /** Only for the bikes made from data: see web/bikeart.js. */ final double[] rig; final double rf, rr; final int chain; final String[][] ops; /** Places of the parts' pictures. */ final int[][] box; private G.Img[] pic;
     G.Img body, arm, leg, tyre; int[] pal; final int[] basePal, suit; final Rider.Seat seat; Rider.Look rider;
     Bike(String n, Motor.Kind sound, double L, double r, Phys ph, double[] piv, double[] sh0, double[] sh1, double coilW, String coilC, int[] pal, int[] suit, double... pose) {
-      this.n = n; this.sound = sound; this.L = L; this.r = r; this.ph = ph; this.piv = piv; this.sh0 = sh0; this.sh1 = sh1; this.coilW = coilW; this.coilC = U.c(coilC); this.pal = basePal = pal; this.suit = suit; seat = new Rider.Seat(pose); rig = null; rf = rr = r; chain = 0; ops = null; }
+      this.n = n; this.sound = sound; this.L = L; this.r = r; this.ph = ph; this.piv = piv; this.sh0 = sh0; this.sh1 = sh1; this.coilW = coilW; this.coilC = U.c(coilC); this.pal = basePal = pal; this.suit = suit; seat = new Rider.Seat(pose); rig = null; rf = rr = r; chain = 0; ops = null; box = null; }
     Bike(String n, Motor.Kind sound, double L, double r, Phys ph, double[] rig, double rf, double rr, String coilC, String chain, int[] pal, int[] suit, String[][] ops, double... pose) {
-      this.n = n; this.sound = sound; this.L = L; this.r = r; this.ph = ph; this.rig = rig; this.rf = rf; this.rr = rr; this.coilC = U.c(coilC); this.chain = U.c(chain); this.pal = basePal = pal; this.suit = suit; this.ops = ops; seat = new Rider.Seat(pose); piv = sh0 = sh1 = null; coilW = 0; }
+      this.n = n; this.sound = sound; this.L = L; this.r = r; this.ph = ph; this.rig = rig; this.rf = rf; this.rr = rr; this.coilC = U.c(coilC); this.chain = U.c(chain); this.pal = basePal = pal; this.suit = suit; this.ops = ops; seat = new Rider.Seat(pose); piv = sh0 = sh1 = null; coilW = 0; box = BikeArt.BOX; }
+    /** The quad: see web/quadart.js. */
+    Bike(String n, Motor.Kind sound, double L, double r, Phys ph, int[] pal, int[] suit, String[][] ops, double... pose) {
+      this.n = n; this.sound = sound; this.L = L; this.r = r; this.ph = ph; rf = rr = r; coilC = chain = 0; this.pal = basePal = pal; this.suit = suit; this.ops = ops; seat = new Rider.Seat(pose); rig = piv = sh0 = sh1 = null; coilW = 0; box = QuadArt.BOX; }
   }
   public static final class Paint { public final String n; public final int price; public final int[] c; Paint(String n, int price, String... c) { this.n = n; this.price = price; this.c = c.length == 0 ? null : U.cs(c); } }
   public static final Paint[] PAINT = {new Paint("أصلي", 0), new Paint("ناري", 150, "#7d0f14", "#e2322b", "#ffa08c"), new Paint("بحري", 150, "#0c2f86", "#2467ea", "#9cc8ff"), new Paint("ليموني", 250, "#4f7a08", "#9bd41c", "#e6ff9a"), new Paint("بنفسجي", 350, "#3d1580", "#8a3fe0", "#dab6ff"), new Paint("ليلي", 500, "#08090c", "#2d323e", "#8f98aa"), new Paint("دهبي", 800, "#7d4d00", "#e9a913", "#fff0a6")};
 
   // the last numbers: the rider's hip when seated, peg, grip. Suit: main, dark, accent, shell, trousers, boots, goggle lens
   private static final Bike[] join(Bike[] a, Bike[] b) { Bike[] c = java.util.Arrays.copyOf(a, a.length + b.length); System.arraycopy(b, 0, c, a.length, b.length); return c; }
-  public static final int COUNT = 8;
+  public static final int COUNT = 9; /** The machine with four wheels, which alone has a 4x4 button and wears only black. */ public static final int QUAD = 8;
   public final Bike[] all = join(new Bike[] {
     new Bike("سهم", Motor.MOTO450, 80, 18.8, Phys.BIKES[0], new double[] {-16, -46}, new double[] {-62, -58}, new double[] {-32, -146}, 13, "#ffd21f", U.cs("#0b6f72", "#12b3ad", "#7ff3e4"), U.cs("#12b3ad", "#0a5b5d", "#ffd21f", "#f4f6fa", "#2b3140", "#eef1f6", "#ff8a2a"), -19, -51.5, 0, -7, 14, -65),
     new Bike("غزال", Motor.SCRAMBLER, 80, 17.6, Phys.BIKES[1], new double[] {-48, -42}, new double[] {-170, -14}, new double[] {-128, -188}, 11, "#e9edf3", U.cs("#0d2f22", "#1f6a49", "#8fd9b0"), U.cs("#a0622f", "#4d2f19", "#e8c25a", "#f3ecd8", "#3a3f35", "#7a4a28", "#59b98a"), -20, -50.5, 0, -8, 10, -62),
-    new Bike("ليل", Motor.SCOOTER, 86, 15.6, Phys.BIKES[2], new double[] {6, -38}, new double[] {-196, -30}, new double[] {-168, -126}, 11, "#ffd21f", U.cs("#6d3414", "#c9702d", "#ffc48c"), U.cs("#454b59", "#1b1d24", "#e07a2c", "#e9edf3", "#23262e", "#3a3f4b", "#4fb4e6"), -18, -46, 17, -18.5, 10, -61)}, BikeArt.bikes());
+    new Bike("ليل", Motor.SCOOTER, 86, 15.6, Phys.BIKES[2], new double[] {6, -38}, new double[] {-196, -30}, new double[] {-168, -126}, 11, "#ffd21f", U.cs("#6d3414", "#c9702d", "#ffc48c"), U.cs("#454b59", "#1b1d24", "#e07a2c", "#e9edf3", "#23262e", "#3a3f4b", "#4fb4e6"), -18, -46, 17, -18.5, 10, -61)}, join(BikeArt.bikes(), new Bike[] {QuadArt.bike(QUAD)}));
   private final G screen;
 
   public Bikes(G screen) { this.screen = screen; }
@@ -32,13 +35,13 @@ public final class Bikes {
   private static final int KEEP = 3; private final int[] chosen = new int[COUNT]; private final java.util.ArrayList<Integer> made = new java.util.ArrayList<Integer>();
   /** Bikes whose pictures are in memory now. */
   int made() { return made.size(); }
-  public void repaint(int k, int i) { chosen[k] = i; Bike b = all[k]; b.pal = PAINT[i].c == null ? b.basePal : PAINT[i].c; drop(k); }
+  public void repaint(int k, int i) { if (k == QUAD) i = 0; chosen[k] = i; Bike b = all[k]; b.pal = PAINT[i].c == null ? b.basePal : PAINT[i].c; drop(k); }
   private void drop(int k) { Bike b = all[k]; if (b.rider == null) return; made.remove((Object) k); b.rider.free(); b.rider = null; G.Img[] old = b.ops != null ? b.pic : new G.Img[] {b.body, b.arm, b.leg, b.tyre}; for (G.Img o : old) o.free(); b.pic = null; b.body = b.arm = b.leg = b.tyre = null; }
   /** The bike with its pictures ready. Call it before opening a layer. */
   Bike need(int k) {
     Bike b = all[k]; if (!made.isEmpty() && made.get(0) == k) return b;
     if (b.rider == null) { int[] c = PAINT[chosen[k]].c, s = b.suit.clone(); if (c != null) { s[0] = c[1]; s[1] = c[0]; if (k == MAXI) s[2] = c[2]; } b.rider = new Rider.Look(screen, s);
-      if (b.ops != null) { b.pic = new G.Img[b.ops.length]; for (int i = 0; i < b.pic.length; i++) { int[] q = BikeArt.BOX[i]; G.Img m = screen.make((int) (q[2] * Q), (int) (q[3] * Q)); G p = m.pen(); p.save(); p.scale(Q, Q); p.translate(-q[0], -q[1]); Art.draw(p, b.ops[i], b.pal, BikeArt.ORDER); p.restore(); m.done(); b.pic[i] = m; } }
+      if (b.ops != null) { b.pic = new G.Img[b.ops.length]; for (int i = 0; i < b.pic.length; i++) { int[] q = b.box[i]; G.Img m = screen.make((int) (q[2] * Q), (int) (q[3] * Q)); G p = m.pen(); p.save(); p.scale(Q, Q); p.translate(-q[0], -q[1]); Art.draw(p, b.ops[i], b.pal, BikeArt.ORDER); p.restore(); m.done(); b.pic[i] = m; } }
       else { b.body = make(k, 0); b.arm = make(k, 1); b.leg = make(k, 2); b.tyre = k == TRAIL ? wheel(true, .74, 36, "#0b0c10", "#2c303a", "#8b93a2") : k == SCRAM ? wheel(true, .74, 32, "#7b828f", "#dfe4ec", "#ffffff") : wheel(false, .68, 34, "#15171c", "#3b404b", "#c9702d"); } }
     made.remove((Object) k); made.add(0, k); while (made.size() > KEEP) drop(made.get(KEEP)); return b;
   }
@@ -164,12 +167,15 @@ public final class Bikes {
   /** The swingarm turns on its pivot, the fork legs slide, the shock shortens and the tyres flatten, all from where the physics puts the wheels. */
   public void paint(G g, int k, Pose o) {
     Bike b = need(k); double z = b.L / 400, r = b.r * 115 / 108; if (!o.noRider) { o.j.ride(b.seat, o.dx, o.dy, o.look); b.rider.behind(g, o.j); }
+    if (k == QUAD) { quad(g, b, o); if (!o.noRider) b.rider.front(g, o.j); return; }
     if (b.ops != null) { ride(g, b, o); if (!o.noRider) b.rider.front(g, o.j); return; }
     for (int n = 0; n < 2; n++) { double[] p = n == 0 ? o.a : o.b; double s = n == 0 ? o.sa : o.sb; g.save(); g.translate(p[0], p[1]); g.rotate(o.ga); g.scale(1 + s * .55, 1 - s); g.rotate(p[2] - o.ga); g.image(b.tyre, -r, -r, r * 2, r * 2); g.restore(); }
     g.save(); g.scale(z, z); double[] P = b.piv; double hx = o.a[0] / z, hy = o.a[1] / z, d = Math.atan2(hy - P[1], hx - P[0]) - Math.atan2(-P[1], -200 - P[0]), ca = Math.cos(d), sa = Math.sin(d), qx = b.sh0[0] - P[0], qy = b.sh0[1] - P[1], lx = P[0] + qx * ca - qy * sa, ly = P[1] + qx * sa + qy * ca;
     if (k != 1) coil(g, lx, ly, b.sh1, b.coilW, b.coilC); g.save(); g.translate(P[0], P[1]); g.rotate(d); g.image(b.arm, -OX - P[0], -OY - P[1], BW, BH); g.restore(); if (k == 1) coil(g, lx, ly, b.sh1, b.coilW, b.coilC);
     g.image(b.leg, -OX + o.b[0] / z - 200, -OY + o.b[1] / z, BW, BH); g.image(b.body, -OX, -OY, BW, BH); g.restore(); if (!o.noRider) b.rider.front(g, o.j);
   }
+
+  private static void quad(G g, Bike b, Pose o) { g.ink("#111111"); g.disc(o.a[0], o.a[1], b.r); g.disc(o.b[0], o.b[1], b.r); g.save(); g.scale(.2, .2); int[] q = QuadArt.BOX[0]; g.image(b.pic[0], q[0], q[1], q[2], q[3]); g.restore(); }
 
   // ---- the moving parts of the bikes made from data. The same as ride() in web/bikes.js, where the steps are explained: change both
   private static final double UP = -22, DOWN = 8, TAN = .5008;

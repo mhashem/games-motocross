@@ -21,6 +21,9 @@
 // tread: which of TREADS. ease: the help against spinning: how much of its pull the engine takes back at most when the rear wheel slips far more than is good for its hold, 0..1.
 // wheel: how hard the front and the rear wheel are to spin, g m² of the game's masses
 // ears: how loud this bike's own sounds are against the usual, 1: tyre (rolling), skid (sliding, spinning), land, spring (oil in the dampers), stop (end of the travel), brake, wind; tone: pitch of the tyre sounds. Only heard: they never touch the ride. docs/SOUNDS.md
+// head: where the helmet is that must not touch the ground, px; left out: [-3, 80]
+// four: only a machine with four driven wheels has it. loss: share of the engine's force that turning the front axle as well takes. top: how much top speed that costs, share. time: seconds until the front axle is in or out.
+//   lock: how hard the shaft between the axles holds them to the same speed, Nm for each rad/s they are apart
 // brake: strength of the front brake. grip: share of the ground's grip that the tyres use. drag: how deep they sink, in mud and in sand.
 window.PHYS = {
   // friction of the ground itself. grass: earth with grass on it. bed: the bottom of a stream. scree: loose stones on a mountain; tyres hold on it as they do on sand
@@ -33,7 +36,7 @@ window.PHYS = {
   // The help against spinning (`ease` of each bike): it begins at `from` times the best slip and is all there at `to` times; it never leaves the tyre less than `keep` of what it could pull. cost: where sliding costs this share of the hold or more, all of `ease` is taken; where it costs less, as on hard ground, less in proportion. calm: below this speed, m/s, slip is counted against this speed, or the first touch of the gas would count as spinning
   HELP: { from: 1, to: 2.5, keep: .97, cost: .15 }, CALM: 2,
   // The tyre's part, on firm and on loose ground (scree, mud, sand, bed): slip and slide of the ground times this. build: metres the tread winds up before it pulls with all its force. settle: damping of the tread while the wheel stands, seconds
-  TREADS: { knobbly: { slip: [1.15, 1], slide: [.98, 1.04], build: .15, settle: .05 }, dual: { slip: [1, 1], slide: [1, 1], build: .12, settle: .05 }, road: { slip: [.85, .9], slide: [1.02, .94], build: .1, settle: .05 } },
+  TREADS: { knobbly: { slip: [1.15, 1], slide: [.98, 1.04], build: .15, settle: .05 }, dual: { slip: [1, 1], slide: [1, 1], build: .12, settle: .05 }, road: { slip: [.85, .9], slide: [1.02, .94], build: .1, settle: .05 }, balloon: { slip: [1.2, 1.05], slide: [.98, 1.06], build: .17, settle: .05 } },
   BIKES: [
     { id: 'trail', max: 640, gears: [.26, .38, .51, .66, .83, 1.03], power: 95, pull: [.45, .75, .96, 1, .87, .62], mass: 1.06, com: 18.5, agile: .98, steady: .6, stand: 8.6, belly: 0, scrape: .4, brake: 1.25, grip: { hard: 1, grass: 1.01, rock: 1, mud: 1.02, sand: .95, snow: 1.01 }, drag: [1, 1], tread: 'knobbly', ease: .68, wheel: [38.3, 38.3], ears: { tyre: 1.05, wind: .85, tone: .97 },
       front: { mass: .09, travel: 305, rate: 190, pre: 20, compress: 17, rebound: 11, hold: 3, stop: [80, 8500, 190] },
@@ -74,7 +77,12 @@ window.PHYS = {
       front: { mass: .08, travel: 265, rate: 265, pre: 20, compress: 24, rebound: 15, hold: 3, stop: [75, 9000, 210] },
       rear: { mass: .1, travel: 265, rate: 255, pre: 20, compress: 22, rebound: 14, hold: 2.6, stop: [75, 9000, 210], lever: [2.8, 2.4] },
       rider: { mass: .24, at: [-10, 44.5], up: 8 },
-      tyre: [5000, 42, 40, 34000] }],
+      tyre: [5000, 42, 40, 34000] },
+    { id: 'quad', max: 560, gears: [.46, .69, 1.03], power: 62, pull: [.7, .97, 1, .92, .78, .6], mass: 2.1, com: 10, agile: .72, steady: .95, stand: 3, belly: -7, scrape: .38, brake: 1.1, grip: { hard: .93, grass: 1.02, rock: 1.05, mud: 1, sand: 1.05, snow: 1.03 }, drag: [.8, .75], tread: 'balloon', ease: .6, wheel: [72, 78], head: [-1, 72], four: { loss: .04, top: .05, time: .35, lock: 2.5 },
+      front: { mass: .092, travel: 175, rate: 630, pre: 20, compress: 46, rebound: 30, hold: 3, stop: [60, 16000, 380] },
+      rear: { mass: .105, travel: 203, rate: 560, pre: 20, compress: 44, rebound: 29, hold: 2.8, stop: [60, 16000, 380], lever: [1.6, 1.5] },
+      rider: { mass: .128, at: [-8, 37], back: 9, fwd: 9, up: 6, pull: 5, tuck: 4 },
+      tyre: [4600, 55, 110, 40000] }],
 };
 // What a bike's entry leaves out. An older entry has `sag`, `damp` and `stop` for both wheels: sag becomes `stand`, and each leg gets a travel, a spring and dampers in proportion to them and to the weight.
 // 22.7 N: what one leg of a 450 carries. The bike stands at .31 of its travel. The other numbers are those of the 450s
