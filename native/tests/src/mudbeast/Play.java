@@ -48,8 +48,24 @@ final class Play {
       if (!p.game.open("WW1:P" + Codes.e(9, 2) + "~" + s.str("hi.ghost.9") + ":")) Check.fail("code of a trail" + at); p.run(.3); if (!p.game.run) Check.fail("a friend's trail does not start" + at); if (p.game.open("WW1:P__:")) Check.fail("a trail that does not exist" + at); p.game.back(); p.frozen("a trail" + at); }
     System.out.println("mountain trails: list, card, bikes, offer, summit and code");
   }
+  /** Opens the game, or a ride, with one picture at most in each frame, as on a very slow phone, and looks at the first whole frame after it. meddle: what goes on meanwhile, once a frame. */
+  private long slowly(String what, int least, Runnable meddle) {
+    int n = 0; long s; do { int had = Blank.made; g.sum(); game.frame(g, w, h, 0, 0, 0, 0, DT, 2); g.check(); s = g.sum(); if (game.slice == 0 && Blank.made - had > (game.ready() ? 4 : 2)) Check.fail(what + ": " + (Blank.made - had) + " pictures in one frame"); if (meddle != null && !game.ready()) meddle.run(); } while (!game.ready() && ++n < 2000); if (n < least || n >= 2000) Check.fail(what + ": ready after " + n + " frames"); return s; }
+  /** The pictures are made in small pieces, so the phone can pause, turn or leave the game between any two of them; and they are the same pictures as if made at once. */
+  private static void opening() {
+    int n = 0; for (double[] z : new double[][] {{390, 844}, {844, 390}}) for (int i = 0; i < 100; i += 11) {
+      StringBuilder save = new StringBuilder("tip=1\npaint.0=2\nown.0.2=1\n"); for (int k = 0; k < i; k++) save.append("star.").append(k).append("=7\n"); long home = 0, ride = 0;
+      for (int way = 0; way < 4; way++) { // 0 all at once, 1 in pieces, 2 leaving and touching in every frame, 3 turning, and the phone takes the graphics away
+        String what = "opening at level " + (i + 1) + ", " + (int) z[0] + " wide, way " + way; final Play p = new Play(z[0], z[1]); final Game[] q = new Game[1]; p.saved = save.toString(); p.open(); q[0] = p.game; if (way > 0) p.game.slice = 0;
+        Runnable leave = way != 2 ? null : new Runnable() { @Override public void run() { q[0].hidden(); q[0].back(); q[0].touch(1, 0, 40, 40); q[0].touch(1, 2, 40, 40); q[0].shown(); } };
+        if (way == 3) { for (int k = 0; k < 90; k++) { double t = p.w; p.w = p.h; p.h = t; if (k % 20 == 13) p.game.surface(p.g); p.game.frame(p.g, p.w, p.h, 0, 0, 0, 0, DT, 2); p.g.check(); } p.game.surface(p.g); }
+        long s = p.slowly(what, way == 0 ? 0 : 25, leave); if (way == 0) home = s; else if (s != home && way < 3) Check.fail(what + ": another picture of the first screen"); if (!p.game.seen.equals("home") || p.game.synth.mute) Check.fail(what + ": in " + p.game.seen);
+        if (i % 2 == 0) p.game.start((i + 30) % 100); else p.game.trail(i / 9); s = p.slowly(what + ", a ride", 1, leave); if (way == 0) ride = s; else if (way == 1 && s != ride) Check.fail(what + ": another picture of the ride");
+        if (way == 2) { p.frozen(what + ", left while the ride loads"); p.game.back(); } if (!p.game.run) Check.fail(what + ": the ride does not start"); n++; } }
+    System.out.println("opened " + n + " times, most of them picture by picture while leaving, turning and touching: the same screens as when made at once");
+  }
   static void all() {
-    bikes(); trails(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
+    opening(); bikes(); trails(); int n = 0; double[][] sizes = {{390, 844}, {844, 390}, {320, 568}};
     for (double[] z : sizes) { Play p = new Play(z[0], z[1]); double[] stop = {35, 33};
       for (int i : new int[] {0, 3, 12, 27, 44, 55, 77, 99}) for (double wait : new double[] {.5, 2.5}) { p.game.start(i); p.run(.1); p.game.touch(1, 0, p.pad(0)[0], p.pad(0)[1]); p.run(wait); p.tap(2, stop[0], stop[1]); p.frozen("level " + (i + 1)); p.keys("", "paused with the gas held"); p.game.back(); if (!p.game.run) Check.fail("does not go on after a pause"); p.game.touch(1, 2, 0, 0); n++; }
       p.game.start(4); p.run(.1); p.game.e.jump(p.game.e.tr.end - 90); p.game.key(0, true); p.run(.15); p.game.back(); p.frozen("just before the finish"); p.game.key(0, false); p.game.back(); n++;

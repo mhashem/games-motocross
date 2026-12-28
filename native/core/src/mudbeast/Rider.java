@@ -9,9 +9,11 @@ final class Rider {
 
   // ---- making the pictures
   static final class Look {
-    private final G.Img[] near = new G.Img[RiderArt.OPS.length], far = new G.Img[RiderArt.OPS.length]; private final int[] suit;
-    Look(G screen, int[] suit) { this.suit = suit; for (int i = 0; i < near.length; i++) { near[i] = make(screen, i, false); if (RiderArt.FAR[i]) far[i] = make(screen, i, true); } }
-    void free() { for (int i = 0; i < near.length; i++) { near[i].free(); if (far[i] != null) far[i].free(); } }
+    private final G.Img[] near = new G.Img[RiderArt.OPS.length], far = new G.Img[RiderArt.OPS.length]; private final int[] suit; private final G screen;
+    Look(G screen, int[] suit) { this.screen = screen; this.suit = suit; }
+    /** Makes the next picture; false if there was none left to make. */
+    boolean piece() { for (int i = 0; i < near.length; i++) { if (near[i] == null) { near[i] = make(screen, i, false); return true; } if (RiderArt.FAR[i] && far[i] == null) { far[i] = make(screen, i, true); return true; } } return false; }
+    void free() { for (int i = 0; i < near.length; i++) { if (near[i] != null) near[i].free(); if (far[i] != null) far[i].free(); } }
 
     private G.Img make(G screen, int id, boolean dark) {
       int[] b = RiderArt.BOX[id]; G.Img pic = screen.make(b[2], b[3]); G g = pic.pen(); g.save(); g.translate(-b[0], -b[1]); Art.draw(g, RiderArt.OPS[id], suit, "MDASTBG");
