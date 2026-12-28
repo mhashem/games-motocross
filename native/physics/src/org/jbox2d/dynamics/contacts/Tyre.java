@@ -9,7 +9,7 @@ public final class Tyre {
   /** Force per metre of squash; force per m/s of squashing; squash at which the rim is reached, m; how stiff the rim is. */
   public final float rate, damp, most, rim;
   /** The largest squash in the last step, m. */
-  public float depth;
+  public float depth; /** The same against things that cannot move. */ public float hard;
   /** The directions, away from the wheel, in which it has pushed in this step. */
   private final float[] side = new float[16]; private int sides;
 
@@ -25,7 +25,7 @@ public final class Tyre {
   boolean fresh; float pushed, stiff, soft, worn, h;
   /** Before every step of the game: what the last one left. In the air the tread springs back, and the slip is forgotten in a tenth of a second. */
   public void start(double d) {
-    depth = 0; sides = 0; rolled = now = could = load = 0;
+    depth = hard = 0; sides = 0; rolled = now = could = load = 0;
     if (soft > 0) { float s = (pushed - worn * wind * stiff) / soft; wind = worn * (wind + h * s); } else { wind = 0; slip *= (float) Math.max(0, 1 - d * 10); }
     fresh = false; pushed = stiff = soft = 0; }
   void pushed(float x, float y) { if (sides < 8) { side[sides * 2] = x; side[sides * 2 + 1] = y; sides++; } }

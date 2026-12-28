@@ -15,8 +15,8 @@ const of = s => { const travel = s.travel / 1000, pre = s.pre / 1000, [len, stop
     press: x => Math.min(1, deep(x) / stop), // how much of the rubber at the end is squeezed, 0..1, for the sound
     rest: load => { let a = -.02, b = travel; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (spring(m) + stops(m) < load) a = m; else b = m; } return (a + b) / 2; } }; }; // where it stands still under a load
 
-// The tyre: force per metre of squash, force per m/s, squash at which the rim is reached (mm), how stiff the rim is. depth: the largest squash in the last step. sides: the directions, away from the wheel, in which it has pushed in this step
-const tyre = ([rate, damp, mm, rim]) => { const most = mm / 1000; return { most, depth: 0, sides: [], slip: 0, now: 0, could: 0, wind: 0, rolled: 0, grip: null, fresh: false, pushed: 0, stiff: 0, soft: 0, worn: 0, h: 0, load: 0, going: 0, skid: 0,
+// The tyre: force per metre of squash, force per m/s, squash at which the rim is reached (mm), how stiff the rim is. depth: the largest squash in the last step; hard: the same against things that cannot move. sides: the directions, away from the wheel, in which it has pushed in this step
+const tyre = ([rate, damp, mm, rim]) => { const most = mm / 1000; return { most, depth: 0, hard: 0, sides: [], slip: 0, now: 0, could: 0, wind: 0, rolled: 0, grip: null, fresh: false, pushed: 0, stiff: 0, soft: 0, worn: 0, h: 0, load: 0, going: 0, skid: 0,
   force: d => d <= 0 ? 0 : rate * d + (d > most ? rim * (d - most) : 0),
   energy: d => d <= 0 ? 0 : rate * d * d / 2 + (d > most ? rim * (d - most) ** 2 / 2 : 0),
   damping: (d, v, h) => Math.max(damp, (d + v * h > most ? rim : rate) * h / 2) }; }; // never less than what the step needs to stay calm on the rim
@@ -28,7 +28,7 @@ const REST = .5; // m/s: at this speed half of the damping of a standing wheel i
 // Before every step of the game: what the last one left. In the air the tread springs back, and the slip is forgotten in a tenth of a second.
 // slip: a little late, for digging loose and finding grip again both take some ground; now: the same with no delay. could: the most the ground could hold, Ns. wind: how far the tread is wound up against the rim, m, pulling forward is +. rolled: turning that rolling resistance gave the wheel, Nms.
 // Only read, for the sounds: load: push of the ground into the wheel, Ns; going: speed of the axle over the ground, m/s; skid: how much faster the tyre's surface moves than that
-const start = (t, d) => { t.depth = 0; t.sides.length = 0; t.rolled = t.now = t.could = t.load = 0; if (t.soft > 0) { const s = (t.pushed - t.worn * t.wind * t.stiff) / t.soft; t.wind = t.worn * (t.wind + t.h * s); } else { t.wind = 0; t.slip *= Math.max(0, 1 - d * 10); } t.fresh = false; t.pushed = t.stiff = t.soft = 0; };
+const start = (t, d) => { t.depth = t.hard = 0; t.sides.length = 0; t.rolled = t.now = t.could = t.load = 0; if (t.soft > 0) { const s = (t.pushed - t.worn * t.wind * t.stiff) / t.soft; t.wind = t.worn * (t.wind + t.h * s); } else { t.wind = 0; t.slip *= Math.max(0, 1 - d * 10); } t.fresh = false; t.pushed = t.stiff = t.soft = 0; };
 
 // planck.js knows only hard contacts. A body with a `tyre` gets soft ones: its contacts give way like a spring with a damper, worked out by the library's solver together with everything else,
 // so the friction still is a share of the real force into the ground. Nothing else changes: without a tyre each of these does what it did.
@@ -45,7 +45,7 @@ const soften = pl => { const C = pl.Contact.prototype; if (C.soft) return; C.sof
   // When a wheel runs into something new in the middle of a step, the library goes back to that moment and solves the rest of the step again, with everything the wheel touches then. A hard contact does nothing
   // the second time, but a spring would push twice. So a tyre remembers which way it has pushed, and gives that push only once a step
   const share = (c, t, h) => { const out = first(c) ? 1 : -1, x = out * c.v_normal.x, y = out * c.v_normal.y; let all = 0, given = 0; for (const o of t.list) all += Math.max(0, (first(o) ? 1 : -1) * (x * o.v_normal.x + y * o.v_normal.y)); for (const s of t.sides) given += Math.max(0, x * s[0] + y * s[1]);
-    const part = (1 - Math.min(1, given)) / Math.max(1, all), D = part * t.damping(c.squash, c.closing, h), p = c.v_points[0]; if (c.squash > t.depth) t.depth = c.squash;
+    const part = (1 - Math.min(1, given)) / Math.max(1, all), D = part * t.damping(c.squash, c.closing, h), p = c.v_points[0]; if (c.squash > t.depth) t.depth = c.squash; if (c.squash > t.hard && (first(c) ? c.m_fixtureB : c.m_fixtureA).m_body.m_invMass === 0) t.hard = c.squash;
     if (D < 1e-3) { c.give = c.push = 0; p.normalMass = 0; p.normalImpulse = p.tangentImpulse = 0; if (c.grip) bite(c, t, h, 0); } else { c.give = 1 / (h * D); c.push = part * t.force(c.squash) / D; p.normalMass = 1 / (1 / p.normalMass + c.give); if (c.grip) bite(c, t, h, Math.max(0, part * (t.force(c.squash) + t.damping(c.squash, c.closing, h) * c.closing))); } };
   // The tyre along the ground. The tread is a spring between rim and ground: it winds up as the wheel slips and unwinds as it rolls on, so a steady slip gives a steady force, and a standing wheel holds still.
   // More than `holds` times the real load it cannot give; then it slides. load: what will press on it in this step, to make the spring stiffer under more weight

@@ -353,7 +353,7 @@ public class ContactSolver {
       float out = own(i) ? 1 : -1, x = out * vc.normal.x, y = out * vc.normal.y, all = 0;
       for (int j = 0; j < m_count; ++j) { ContactVelocityConstraint o = m_velocityConstraints[j]; if (o.tyre == t) all += Math.max(0, (own(j) ? 1 : -1) * (x * o.normal.x + y * o.normal.y)); }
       VelocityConstraintPoint vcp = vc.points[0]; float share = (1 - t.given(x, y)) / Math.max(1, all), h = m_step.dt, D = share * t.damping(vc.squash, vc.closing, h);
-      if (vc.squash > t.depth) t.depth = vc.squash;
+      if (vc.squash > t.depth) t.depth = vc.squash; if (vc.squash > t.hard && (own(i) ? vc.invMassB : vc.invMassA) == 0) t.hard = vc.squash;
       if (D < 1e-3f) { vc.give = vc.push = 0; vcp.normalMass = 0; vcp.normalImpulse = vcp.tangentImpulse = 0; if (vc.grip != null) bite(vc, vcp, own(i), 0); continue; }
       vc.give = 1 / (h * D); vc.push = share * t.force(vc.squash) / D; vcp.normalMass = 1 / (1 / vcp.normalMass + vc.give);
       if (vc.grip != null) bite(vc, vcp, own(i), Math.max(0, share * (t.force(vc.squash) + t.damping(vc.squash, vc.closing, h) * vc.closing)));

@@ -17,7 +17,9 @@
 //   legs, arms: how he holds on, up and down and along the bike: N/m, N per m/s, and how far they give before they are at their end: mm (legs: down, up)
 // help: what is given from outside so that riding stays easy. All of it is measured: h_lean, h_air and spin_help in the telemetry
 //   back, fwd: turning force of leaning on the ground, with what his weight gives; the help is only what is missing, N m for a 450. spin: turning speed that a held lean goes to in the air, rad/s; turn: how quickly, 1/s;
-//   ease: how quickly this turning is taken back when the button is let go, 1/s. level: how quickly the bike is levelled with no button pressed, at full balance help, 1/s; falls with the square of the level's help
+//   ease: how quickly this turning is taken back when the button is let go, 1/s. level: how quickly the bike is levelled when he does not lean, at full balance help, 1/s; falls with the square of the level's help, down to the next three.
+//   calm: how quickly the bike stops turning in the air when he does not lean, however little the level helps, 1/s; even: turning speed towards the slope ahead for each radian that the bike is crooked, 1/s; most: the most of it, rad/s, so a big fault stays one.
+//   loop: how far the front may come up against level before the engine gives way, rad; a bike falls over backwards at about 1.3. nose: how far the nose may go down against the ground before the front brake gives way, rad
 // tread: which of TREADS. ease: the help against spinning: how much of its pull the engine takes back at most when the rear wheel slips far more than is good for its hold, 0..1.
 // wheel: how hard the front and the rear wheel are to spin, g m² of the game's masses
 // ears: how loud this bike's own sounds are against the usual, 1: tyre (rolling), skid (sliding, spinning), land, spring (oil in the dampers), stop (end of the travel), brake, wind; tone: pitch of the tyre sounds. Only heard: they never touch the ride. docs/SOUNDS.md
@@ -35,6 +37,8 @@ window.PHYS = {
     mud: { slip: .22, slide: .75, fade: .35, dig: .6, roll: .05, plough: 1.15 }, sand: { slip: .26, slide: .78, fade: .4, dig: .7, roll: .06, plough: .6 }, ice: { slip: .08, slide: .7, fade: .2, dig: .3, roll: .005 }, bed: { slip: .2, slide: .8, fade: .3, dig: .4, roll: .035 }, wood: { slip: .12, slide: .9, fade: .3, dig: .3, roll: .007 } },
   // The help against spinning (`ease` of each bike): it begins at `from` times the best slip and is all there at `to` times; it never leaves the tyre less than `keep` of what it could pull. cost: where sliding costs this share of the hold or more, all of `ease` is taken; where it costs less, as on hard ground, less in proportion. calm: below this speed, m/s, slip is counted against this speed, or the first touch of the gas would count as spinning
   HELP: { from: 1, to: 2.5, keep: .97, cost: .15 }, CALM: 2,
+  // Crates and loose tyres. slides: their friction on the ground. holds: the share of its grip that a bike's tyre has on them. With more, a turning tyre presses a crate down, it jams, and the bike pushes it along instead of knocking it away
+  LOOSE: { slides: .35, holds: .4 },
   // The tyre's part, on firm and on loose ground (scree, mud, sand, bed): slip and slide of the ground times this. build: metres the tread winds up before it pulls with all its force. settle: damping of the tread while the wheel stands, seconds
   TREADS: { knobbly: { slip: [1.15, 1], slide: [.98, 1.04], build: .15, settle: .05 }, dual: { slip: [1, 1], slide: [1, 1], build: .12, settle: .05 }, road: { slip: [.85, .9], slide: [1.02, .94], build: .1, settle: .05 }, balloon: { slip: [1.2, 1.05], slide: [.98, 1.06], build: .17, settle: .05 } },
   BIKES: [
@@ -44,8 +48,8 @@ window.PHYS = {
       rider: { mass: .255, at: [-10, 50], back: 9, up: 4, pull: 8 },
       tyre: [4200, 42, 50, 30000] },
     { id: 'scram', max: 645, gears: [.27, .42, .59, .79, 1.04], power: 93, pull: [.6, .92, 1, .96, .85, .66], mass: 1.32, com: 18.5, agile: .88, steady: .45, stand: 7, belly: 0, scrape: .45, brake: 1.24, grip: { hard: 1.02, grass: .97, rock: .955, mud: .915, sand: .855, snow: .92 }, drag: [1.15, 1.15], tread: 'dual', ease: .74, wheel: [36.6, 36.6], ears: { tyre: .95, spring: 1.1 },
-      front: { mass: .09, travel: 245, rate: 295, pre: 20, compress: 26, rebound: 17, hold: 3, stop: [80, 10000, 240] },
-      rear: { mass: .115, travel: 240, rate: 300, pre: 20, compress: 25.5, rebound: 17, hold: 2.8, stop: [80, 10000, 240], lever: [2.6, 2.4] },
+      front: { mass: .09, travel: 245, rate: 295, pre: 20, compress: 30, rebound: 17, hold: 3, stop: [80, 6500, 150] },
+      rear: { mass: .115, travel: 240, rate: 300, pre: 20, compress: 24, rebound: 17, hold: 3.2, stop: [80, 6500, 150], lever: [2.6, 2.4] },
       rider: { mass: .205, at: [-11, 49], back: 9, up: 4, pull: 8 },
       tyre: [5200, 48, 50, 36000] },
     { id: 'maxi', max: 620, gears: [], power: 71, pull: [.6, .85, 1, .98, .9, .75], mass: 1.31, com: 16, agile: .84, steady: .8, stand: 7.6, belly: -1, scrape: .45, brake: 1.05, grip: { hard: .99, grass: .93, rock: .93, mud: .905, sand: .85, snow: .9 }, drag: [1.05, 1.1], tread: 'road', ease: .8, wheel: [22.4, 22.4], ears: { tyre: .8, skid: .9, spring: .8, stop: 1.15, brake: .85, wind: .7, tone: 1.08 },
@@ -74,13 +78,13 @@ window.PHYS = {
       rider: { mass: .27, at: [-10, 44] },
       tyre: [4000, 40, 50, 30000] },
     { id: 'moto', max: 700, gears: [.267, .417, .586, .749, .888, 1.03], power: 105, pull: [.5, .8, .97, 1, .92, .72], mass: 1.12, com: 19, agile: .93, steady: .3, stand: 7.4, belly: 0, scrape: .45, brake: 1.36, grip: { hard: 1.1, grass: .95, rock: .93, mud: .74, sand: .745, snow: .85 }, drag: [1.3, 1.35], tread: 'road', ease: .85, wheel: [24.0, 24.0], ears: { tyre: .8, skid: 1.1, stop: 1.1, brake: 1.2, wind: 1.05, tone: 1.1 },
-      front: { mass: .08, travel: 265, rate: 265, pre: 20, compress: 24, rebound: 15, hold: 3, stop: [75, 9000, 210] },
-      rear: { mass: .1, travel: 265, rate: 255, pre: 20, compress: 22, rebound: 14, hold: 2.6, stop: [75, 9000, 210], lever: [2.8, 2.4] },
+      front: { mass: .08, travel: 265, rate: 265, pre: 20, compress: 24, rebound: 15, hold: 3.8, stop: [75, 5800, 130] },
+      rear: { mass: .1, travel: 265, rate: 255, pre: 20, compress: 22, rebound: 14, hold: 3.7, stop: [75, 5800, 130], lever: [2.8, 2.4] },
       rider: { mass: .24, at: [-10, 44.5], up: 8 },
       tyre: [5000, 42, 40, 34000] },
     { id: 'quad', max: 560, gears: [.46, .69, 1.03], power: 62, pull: [.7, .97, 1, .92, .78, .6], mass: 2.1, com: 7, agile: .72, steady: .95, stand: 3, belly: -7, scrape: .38, brake: 1.1, grip: { hard: .93, grass: 1, rock: .98, mud: .96, sand: .92, snow: 1 }, drag: [.85, .8], tread: 'balloon', ease: .6, wheel: [72, 78], ears: { tyre: 1.15, skid: .9, land: .85, spring: .9, stop: 1.15, brake: .9, wind: .85, tone: .84 }, head: [-1, 72], four: { loss: .04, top: .05, time: .35, lock: 2.5 },
-      front: { mass: .092, travel: 175, rate: 630, pre: 20, compress: 46, rebound: 30, hold: 3, stop: [60, 16000, 380] },
-      rear: { mass: .105, travel: 203, rate: 560, pre: 20, compress: 44, rebound: 29, hold: 2.8, stop: [60, 16000, 380], lever: [1.6, 1.5] },
+      front: { mass: .092, travel: 175, rate: 630, pre: 20, compress: 68, rebound: 30, hold: 4, stop: [60, 10000, 250] },
+      rear: { mass: .105, travel: 203, rate: 560, pre: 20, compress: 68, rebound: 29, hold: 2.2, stop: [60, 10000, 250], lever: [1.6, 1.5] },
       rider: { mass: .128, at: [-8, 37], back: 9, fwd: 9, up: 6, pull: 5, tuck: 4 },
       tyre: [4600, 55, 110, 40000] }],
 };
@@ -88,7 +92,7 @@ window.PHYS = {
 // 22.7 N: what one leg of a 450 carries. The bike stands at .31 of its travel. The other numbers are those of the 450s
 window.PHYS.fill = b => { const { sag = 8.4, damp = .42, stop = 11.5, ...n } = b, m = b.mass || 1, round = v => +v.toFixed(1), travel = Math.round((stop + 4.5) * 20), c = damp / .42 * m,
   leg = (l, mass) => ({ mass, travel, rate: Math.round(22.7 * m / (travel * .31 + 20) * 1000), pre: 20, compress: round(17 * c), rebound: round(11 * c), hold: 3, stop: [80, Math.round(8000 * m), Math.round(180 * m)], top: [3000, 20], lever: [1, 1], ...l });
-  const rider = { back: 13, fwd: 13, up: 10, pull: 12, tuck: 6, quick: 9, legs: [450, 50, 220, 240], arms: [700, 45, 330], mass: .27 / m, at: [-10, 44], ...b.rider }, tread = b.tread || 'dual', t = window.PHYS.TREADS[tread], hold = {}, help = { back: 21, fwd: 24, spin: 8.4, turn: 5.5, ease: 3, level: 8, ...b.help };
+  const rider = { back: 13, fwd: 13, up: 10, pull: 12, tuck: 6, quick: 9, legs: [450, 50, 220, 240], arms: [700, 45, 330], mass: .27 / m, at: [-10, 44], ...b.rider }, tread = b.tread || 'dual', t = window.PHYS.TREADS[tread], hold = {}, help = { back: 21, fwd: 24, spin: 8.4, turn: 5.5, ease: 3, level: 8, calm: 2, even: 1.2, most: 1.2, loop: .9, nose: .35, ...b.help };
   // slip, slide, fade, dig, build, settle, roll on every ground
   for (const [k, g] of Object.entries(window.PHYS.TRACTION)) { const i = +['scree', 'mud', 'sand', 'bed'].includes(k), cut = v => +v.toFixed(3); hold[k] = [cut(g.slip * t.slip[i]), cut(Math.min(1, g.slide * t.slide[i])), g.fade, g.dig, t.build, t.settle, g.roll]; }
   return { ...n, ears: { tyre: 1, skid: 1, land: 1, spring: 1, stop: 1, brake: 1, wind: 1, tone: 1, ...b.ears }, stand: b.stand ?? sag, rider, help, front: leg(b.front, .085), rear: leg(b.rear, .11), tyre: b.tyre || [Math.round(4000 * m), Math.round(40 * m), 50, 30000], wheel: b.wheel || [round(33 * m), round(33 * m)], tread, ease: b.ease ?? .6, hold }; };
