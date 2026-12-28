@@ -1,10 +1,7 @@
 name: Native
 on:
   push:
-    branches: [main, 'release/**', '!release/netlify']
-    # no paths filter: a new release branch has no new commits, so a filter would skip its whole build and release
-  pull_request:
-  workflow_dispatch:
+    branches: ['measure-**']
 permissions:
   contents: read
 concurrency:
@@ -15,67 +12,6 @@ defaults:
 # The kept libraries of a job are named after the build files listed at its setup-java. Each kind of job lists its own: with one name for all, the first job to finish kept only what it needs itself,
 # and the others then downloaded the rest every time, until Maven Central refused (#31). tools/again.sh runs a build again if a download failed, and only then
 jobs:
-  ride:
-    name: Java ride ${{ matrix.args }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        args: ['tracks', 'levels 1/2 5', 'levels 2/2 5', 'mountain', 'endless', 'extra', 'trails 1/2 5', 'trails 2/2 5', 'fair 1/2', 'fair 2/2', 'bench', 'tyre', 'long', 'play', 'sound', 'telemetry']
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22 }
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-          cache-dependency-path: |
-            native/*.gradle
-            native/gradle.properties
-            native/gradle/wrapper/gradle-wrapper.properties
-            native/tests/build.gradle
-            native/core/build.gradle
-      - name: The Java levels are the same as the browser's
-        run: node tools/export-data.mjs --check
-        working-directory: .
-      - name: Build
-        run: bash ../tools/again.sh env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:classes
-      - run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="${{ matrix.args }}"
-      - name: The physics is the current baseline, and agrees with the browser
-        if: matrix.args == 'telemetry'
-        run: node tools/telemetry.mjs check --game java --raw native/out/telemetry
-        working-directory: .
-      - name: The simple rides at 60, 120 and 240 steps a second
-        if: matrix.args == 'telemetry'
-        run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="telemetry tests/suspension.txt native/out/steps"
-      - name: The suspension does what it should, against v0
-        if: matrix.args == 'telemetry'
-        run: node tests/suspension.mjs --game java --raw native/out/telemetry --steps native/out/steps
-        working-directory: .
-      - name: Rides for the rider's weight
-        if: matrix.args == 'telemetry'
-        run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="telemetry tests/rider.txt native/out/rider"
-      - name: The rider's weight moves as it should
-        if: matrix.args == 'telemetry'
-        run: node tests/rider.mjs --game java --raw native/out/telemetry --rides native/out/rider
-        working-directory: .
-      - name: Rides for the tyres
-        if: matrix.args == 'telemetry'
-        run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="telemetry tests/tyres.txt native/out/tyres"
-      - name: The tyres slip and hold as they should
-        if: matrix.args == 'telemetry'
-        run: node tests/tyres.mjs --game java --raw native/out/telemetry --rides native/out/tyres
-        working-directory: .
-      - name: Rides for the sounds
-        if: matrix.args == 'telemetry'
-        run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :tests:run --args="telemetry tests/sounds.txt native/out/sounds"
-      - name: The sounds of the ride start with what causes them, and agree with the browser
-        if: matrix.args == 'telemetry'
-        run: node tests/sounds.mjs --game java --raw native/out/telemetry --rides native/out/sounds
-        working-directory: .
   android:
     name: Android app
     runs-on: ubuntu-latest
@@ -95,12 +31,12 @@ jobs:
             native/gdx/build.gradle
       - run: bash tools/version.sh
         working-directory: .
-      - run: bash ../tools/again.sh ./gradlew :android:assembleTrial :android:bundleRelease :android:lintDebug
-      - run: mkdir -p out && cp android/build/outputs/apk/trial/*.apk out/mud-beast.apk && cp android/build/outputs/bundle/release/*.aab out/mud-beast-unsigned.aab && ls -l out
+      - run: bash ../tools/again.sh ./gradlew :android:assembleTrial
+      - run: mkdir -p out && cp android/build/outputs/apk/trial/*.apk out/mud-beast.apk && ls -l out
       - uses: actions/upload-artifact@v7
         with: { name: android, path: native/out }
   phone:
-    name: On a phone, Android ${{ matrix.api }}
+    name: On a phone, Android ${{ matrix.api }} ${{ matrix.fresh }}
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -109,7 +45,10 @@ jobs:
       matrix:
         include:
           - { api: 24, target: default }
-          - { api: 35, target: google_apis }
+          - { api: 24, target: default, fresh: b }
+          - { api: 35, target: google_apis, fresh: 1 }
+          - { api: 35, target: google_apis, fresh: 2 }
+          - { api: 35, target: google_apis, fresh: 3 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -126,113 +65,3 @@ jobs:
           disable-animations: true
           working-directory: native
           script: bash tests/phone.sh
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with: { name: 'phone-${{ matrix.api }}', path: native/shots, if-no-files-found: ignore }
-  mac:
-    name: Mac app (${{ matrix.chip }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: macos-15, chip: apple }
-          - { os: macos-15-intel, chip: intel }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-          cache-dependency-path: |
-            native/*.gradle
-            native/gradle.properties
-            native/gradle/wrapper/gradle-wrapper.properties
-            native/desktop/build.gradle
-            native/gdx/build.gradle
-      - run: bash tools/version.sh
-        working-directory: .
-      - run: bash ../tools/again.sh env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :desktop:installDist
-      - run: bash desktop/mac.sh "${APP_VERSION:-$(sed -n 's/^versionName=//p' gradle.properties)}"
-      - uses: actions/upload-artifact@v7
-        with: { name: 'mac-${{ matrix.chip }}', path: native/out }
-  linux:
-    name: Desktop game on Linux
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-          cache-dependency-path: |
-            native/*.gradle
-            native/gradle.properties
-            native/gradle/wrapper/gradle-wrapper.properties
-            native/desktop/build.gradle
-            native/gdx/build.gradle
-      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool imagemagick libgl1-mesa-dri mesa-utils
-      - run: bash ../tools/again.sh env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew :desktop:installDist
-      - run: xvfb-run -s "-screen 0 1280x800x24" bash tests/desktop.sh
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with: { name: desktop, path: native/shots, if-no-files-found: ignore }
-  web:
-    name: Browser game
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - run: bash tools/pack-web.sh out/mud-beast-web.zip
-        working-directory: .
-      - uses: actions/upload-artifact@v7
-        with: { name: web, path: out }
-  builds:
-    name: Keep every build on the builds branch
-    if: always() && github.event_name != 'pull_request'
-    needs: [web, android, phone, mac, linux]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with: { path: native/all }
-      - run: bash ../tools/keep-builds.sh all
-        env: { TOKEN: '${{ github.token }}', PHONE: '${{ needs.phone.result }}' }
-  publish:
-    name: GitHub Packages and Release
-    if: ${{ always() && github.event_name == 'push' && needs.ride.result == 'success' && needs.web.result == 'success' && needs.android.result == 'success' && needs.phone.result == 'success' && needs.linux.result == 'success' && needs.mac.result != 'failure' }}
-    needs: [ride, web, android, phone, mac, linux]
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    concurrency: { group: publish, cancel-in-progress: false }
-    permissions:
-      contents: write
-      packages: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with: { path: native/all }
-      - uses: oras-project/setup-oras@v1
-      - run: echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-        env: { GH_TOKEN: '${{ github.token }}' }
-      - run: bash ../tools/publish.sh all
-        env: { GH_TOKEN: '${{ github.token }}' }
-      # only the newest version of each package is kept
-      - uses: actions/delete-package-versions@v5
-        with: { package-name: mud-beast-android, package-type: container, min-versions-to-keep: 1 }
-      - uses: actions/delete-package-versions@v5
-        if: hashFiles('native/all/mac-apple/mud-beast-mac.zip') != ''
-        with: { package-name: mud-beast-mac-apple, package-type: container, min-versions-to-keep: 1 }
-      - uses: actions/delete-package-versions@v5
-        if: hashFiles('native/all/mac-intel/mud-beast-mac.zip') != ''
-        with: { package-name: mud-beast-mac-intel, package-type: container, min-versions-to-keep: 1 }
-      - uses: actions/delete-package-versions@v5
-        with: { package-name: mud-beast-web, package-type: container, min-versions-to-keep: 1 }

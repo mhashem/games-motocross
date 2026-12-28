@@ -24,13 +24,14 @@ public final class App extends InputAdapter implements ApplicationListener, Game
   public void challenge(String text) { message = text; }
 
   @Override public void create() {
-    prefs = Gdx.app.getPreferences("mudbeast"); game = new Game(this);
+    prefs = Gdx.app.getPreferences("mudbeast"); game = new Game(this); born = System.nanoTime();
     stage = new Stage(game, new Stage.Files() { @Override public InputStream open(String name) { return Gdx.files.internal(name).read(); } });
     Gdx.input.setInputProcessor(this); Gdx.input.setCatchKey(Input.Keys.BACK, true); open = sound = true; listen(game.synth);
   }
+  private long born; private boolean told;
   @Override public void render() {
-    int w = Gdx.graphics.getBackBufferWidth(), h = Gdx.graphics.getBackBufferHeight(); unit = Math.max(1, Gdx.graphics.getDensity()) * Math.max(1, w / (double) Math.max(1, Gdx.graphics.getWidth())); if (Math.min(w, h) / unit < 320) unit = Math.min(w, h) / 320.0;
-    stage.frame(w, h, unit, Gdx.graphics.getSafeInsetLeft(), Gdx.graphics.getSafeInsetTop(), Gdx.graphics.getSafeInsetRight(), Gdx.graphics.getSafeInsetBottom(), Gdx.graphics.getDeltaTime()); String m = message; if (m != null) { message = null; if (!game.open(m)) game.say("ما في كود كامل بالرسالة"); }
+    long began = System.nanoTime(); int w = Gdx.graphics.getBackBufferWidth(), h = Gdx.graphics.getBackBufferHeight(); unit = Math.max(1, Gdx.graphics.getDensity()) * Math.max(1, w / (double) Math.max(1, Gdx.graphics.getWidth())); if (Math.min(w, h) / unit < 320) unit = Math.min(w, h) / 320.0;
+    stage.frame(w, h, unit, Gdx.graphics.getSafeInsetLeft(), Gdx.graphics.getSafeInsetTop(), Gdx.graphics.getSafeInsetRight(), Gdx.graphics.getSafeInsetBottom(), Gdx.graphics.getDeltaTime()); String m = message; if (m != null) { message = null; if (!game.open(m)) game.say("ما في كود كامل بالرسالة"); } if (!told) { told = true; long now = System.nanoTime(); Gdx.app.log("mudbeast", "open after " + (now - born) / 1000000 + " ms, longest frame " + (now - began) / 1000000 + " ms"); }
   }
   @Override public void resize(int w, int h) { }
   @Override public void pause() { sound = false; if (game != null) game.hidden(); }
