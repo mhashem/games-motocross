@@ -92,7 +92,7 @@ Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the t
 | `offer` | Nm | the most torque the engine lets the rear wheel have now | largest torque of the rear motor, while it drives | 0.0001 |
 | `drive` | Nm | torque of the engine on the rear wheel, forward is + | motor impulse of the rear joint / step, while it drives | 0.0001 |
 | `rear_brake` | Nm | torque holding the rear wheel back: brake, or the engine's drag with nothing pressed; against rolling forward is + | the same impulse, while it does not drive | 0.0001 |
-| `front_brake` | Nm | torque of the front brake, against rolling forward is + | motor impulse of the front joint / step | 0.0001 |
+| `front_brake` | Nm | torque holding the front wheel back: brake, or with four driven wheels its part of the engine's drag; against rolling forward is + | the same impulse, while it does not drive | 0.0001 |
 | `gas` |  | gas button, 0 or 1 | input | 1 |
 | `brake` |  | brake button, 0 or 1 | input | 1 |
 | `lean` |  | lean buttons: forward 1, back -1 | input | 1 |
@@ -138,6 +138,9 @@ Schema version: see `VERSION` in `web/telemetry.js`. Version 2 (#21) added the t
 | `front_roll` | Nm | rolling resistance on the front wheel, against rolling forward is + | impulse in the solver / step | 0.0001 |
 | `l_roll` | J | lost in rolling: tyre and ground give way and do not spring back | that impulse x mean turning speed | 0.001 |
 | `eased` | Nm | torque that the help against spinning took from the engine in this step | pull asked for, less the pull allowed | 0.0001 |
+| `four` |  | how far the front axle is coupled to the engine: 0 two driven wheels, 1 four. Always 0 on a motorcycle | game state | 0.0001 |
+| `front_offer` | Nm | the most torque the engine lets the front wheel have now; `offer` is then the rear wheel's part | largest torque of the front motor, while it drives | 0.0001 |
+| `front_drive` | Nm | torque of the engine on the front wheel, forward is + | motor impulse of the front joint / step, while it drives | 0.0001 |
 <!-- /fields -->
 
 Codes in `rear_ground` and `front_ground`: <!-- grounds -->
@@ -302,6 +305,23 @@ Each cell: measured / **allowed**. Fields left out are equal.
 The quad (since v4) weighs twice as much, so its forces and their differences are larger. It is held to a table of its own in `telemetry/tolerance.json`, so that it does not widen the one of the motorcycles. The fields that matter most:
 
 <!-- quad -->
+| Field | Unit | Calm rides | Rides with hits | Means | Worst, with hits |
+| --- | --- | --- | --- | --- | --- |
+| `x` | m | 0.000264 / **0.00053** | 0.0124 / **0.025** | 0.00492 / **0.0099** | jump quad |
+| `y` | m | 0.00003 / **0.00006** | 0.00346 / **0.007** | 0.00151 / **0.0031** | hard quad 2.99 s |
+| `angle` | rad | 0.00036 / **0.00072** | 0.00405 / **0.0081** | 0.00112 / **0.0023** | jump quad |
+| `vx` | m/s | 0.000968 / **0.002** | 0.068 / **0.14** | 0.0056 / **0.012** | start quad 1.07 s |
+| `rear_load` | N | 1.27 / **2.6** | 5.65 / **12** | 0.08 / **0.16** | trail quad 1.57 s |
+| `rear_slip` | m/s | 0.00246 / **0.005** | 3.41 / **6.9** | 0.0279 / **0.056** | jump quad |
+| `front_load` | N | 0.551 / **1.2** | 32 / **64** | 0.03 / **0.06** | drop2 quad 0.58 s |
+| `front_slip` | m/s | 0.00121 / **0.0025** | 0.638 / **1.3** | 0.007 / **0.014** | start quad |
+| `offer` | Nm | 0 / **0.0002** | 7.07 / **15** | 0.0356 / **0.072** | trail quad 1.54 s |
+| `drive` | Nm | 0.00699 / **0.014** | 2.28 / **4.6** | 0.0419 / **0.084** | hard quad 2.91 s |
+| `l_slip` | J | 0.0172 / **0.035** | 1.62 / **3.3** | 0.493 / **0.99** | trail quad 1.57 s |
+| `spin` | Nms | 0.0286 / **0.058** | 0.193 / **0.39** | 0.0033 / **0.0066** | jump quad |
+| `four` |  | 0 / **0.0002** | 0 / **0.0002** | 0 / **0.0002** |  |
+| `front_offer` | Nm | 0 / **0.0002** | 0.101 / **0.21** | 0.0028 / **0.0056** | switch quad 5.79 s |
+| `front_drive` | Nm | 0 / **0.0002** | 0.101 / **0.21** | 0.0028 / **0.0056** | switch quad 5.79 s |
 <!-- /quad -->
 
 ## What v0 did
