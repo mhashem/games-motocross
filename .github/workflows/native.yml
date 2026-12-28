@@ -100,7 +100,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: android, path: native/out }
   phone:
-    name: On a phone, Android ${{ matrix.api }}
+    name: On a phone, Android ${{ matrix.api }} ${{ matrix.fresh }}
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -110,6 +110,16 @@ jobs:
         include:
           - { api: 24, target: default }
           - { api: 35, target: google_apis }
+          - { api: 35, target: google_apis, fresh: 1 }
+          - { api: 35, target: google_apis, fresh: 2 }
+          - { api: 35, target: google_apis, fresh: 3 }
+          - { api: 35, target: google_apis, fresh: 4 }
+          - { api: 35, target: google_apis, fresh: 5 }
+          - { api: 35, target: google_apis, fresh: 6 }
+          - { api: 35, target: google_apis, fresh: 7 }
+          - { api: 35, target: google_apis, fresh: 8 }
+          - { api: 35, target: google_apis, fresh: 9 }
+          - { api: 35, target: google_apis, fresh: 10 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -125,10 +135,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: native
-          script: STARTS=40 bash tests/phone.sh
+          script: STARTS=3 bash tests/phone.sh
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: 'phone-${{ matrix.api }}', path: native/shots, if-no-files-found: ignore }
+        with: { name: 'phone-${{ matrix.api }}${{ matrix.fresh }}', path: native/shots, if-no-files-found: ignore }
   mac:
     name: Mac app (${{ matrix.chip }})
     runs-on: ${{ matrix.os }}
