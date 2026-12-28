@@ -33,14 +33,21 @@ public final class Bikes {
   /** Bikes whose pictures are in memory now. */
   int made() { return made.size(); }
   public void repaint(int k, int i) { chosen[k] = i; Bike b = all[k]; b.pal = PAINT[i].c == null ? b.basePal : PAINT[i].c; drop(k); }
-  private void drop(int k) { Bike b = all[k]; if (b.rider == null) return; made.remove((Object) k); b.rider.free(); b.rider = null; G.Img[] old = b.ops != null ? b.pic : new G.Img[] {b.body, b.arm, b.leg, b.tyre}; for (G.Img o : old) o.free(); b.pic = null; b.body = b.arm = b.leg = b.tyre = null; }
+  private void drop(int k) { Bike b = all[k]; if (b.rider == null) return; made.remove((Object) k); b.rider.free(); b.rider = null; G.Img[] old = b.ops != null ? b.pic : new G.Img[] {b.body, b.arm, b.leg, b.tyre}; if (old != null) for (G.Img o : old) if (o != null) o.free(); b.pic = null; b.body = b.arm = b.leg = b.tyre = null; }
   /** The bike with its pictures ready. Call it before opening a layer. */
-  Bike need(int k) {
-    Bike b = all[k]; if (!made.isEmpty() && made.get(0) == k) return b;
-    if (b.rider == null) { int[] c = PAINT[chosen[k]].c, s = b.suit.clone(); if (c != null) { s[0] = c[1]; s[1] = c[0]; if (k == MAXI) s[2] = c[2]; } b.rider = new Rider.Look(screen, s);
-      if (b.ops != null) { b.pic = new G.Img[b.ops.length]; for (int i = 0; i < b.pic.length; i++) { int[] q = BikeArt.BOX[i]; G.Img m = screen.make((int) (q[2] * Q), (int) (q[3] * Q)); G p = m.pen(); p.save(); p.scale(Q, Q); p.translate(-q[0], -q[1]); Art.draw(p, b.ops[i], b.pal, BikeArt.ORDER); p.restore(); m.done(); b.pic[i] = m; } }
-      else { b.body = make(k, 0); b.arm = make(k, 1); b.leg = make(k, 2); b.tyre = k == TRAIL ? wheel(true, .74, 36, "#0b0c10", "#2c303a", "#8b93a2") : k == SCRAM ? wheel(true, .74, 32, "#7b828f", "#dfe4ec", "#ffffff") : wheel(false, .68, 34, "#15171c", "#3b404b", "#c9702d"); } }
-    made.remove((Object) k); made.add(0, k); while (made.size() > KEEP) drop(made.get(KEEP)); return b;
+  Bike need(int k) { Bike b = all[k]; if (!made.isEmpty() && made.get(0) == k) return b; while (!piece(k)) { } made.remove((Object) k); made.add(0, k); while (made.size() > KEEP) drop(made.get(KEEP)); return b; }
+  /** Makes pictures of a bike until the slice of time is over, at least one. True when it has all. */
+  boolean ready(int k, Slice time) { while (!piece(k)) if (time.over()) return false; return true; }
+  /** Reads the outlines of a bike and its rider. On any thread. */
+  void read(int k) { for (String[] o : RiderArt.OPS) Art.read(o); if (all[k].ops != null) for (String[] o : all[k].ops) Art.read(o); }
+  /** Makes the next picture of a bike. True if it already had all. */
+  private boolean piece(int k) {
+    Bike b = all[k]; if (b.rider == null) { int[] c = PAINT[chosen[k]].c, s = b.suit.clone(); if (c != null) { s[0] = c[1]; s[1] = c[0]; if (k == MAXI) s[2] = c[2]; } b.rider = new Rider.Look(screen, s); }
+    if (b.rider.piece()) return false;
+    if (b.ops != null) { if (b.pic == null) b.pic = new G.Img[b.ops.length]; for (int i = 0; i < b.pic.length; i++) if (b.pic[i] == null) { int[] q = BikeArt.BOX[i]; G.Img m = screen.make((int) (q[2] * Q), (int) (q[3] * Q)); G p = m.pen(); p.save(); p.scale(Q, Q); p.translate(-q[0], -q[1]); Art.draw(p, b.ops[i], b.pal, BikeArt.ORDER); p.restore(); m.done(); b.pic[i] = m; return false; } }
+    else if (b.body == null) { b.body = make(k, 0); return false; } else if (b.arm == null) { b.arm = make(k, 1); return false; } else if (b.leg == null) { b.leg = make(k, 2); return false; }
+    else if (b.tyre == null) { b.tyre = k == TRAIL ? wheel(true, .74, 36, "#0b0c10", "#2c303a", "#8b93a2") : k == SCRAM ? wheel(true, .74, 32, "#7b828f", "#dfe4ec", "#ffffff") : wheel(false, .68, 34, "#15171c", "#3b404b", "#c9702d"); return false; }
+    return true;
   }
   private static final double Q = 1.5;
   private G.Img make(int k, int part) {

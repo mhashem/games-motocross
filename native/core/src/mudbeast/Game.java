@@ -37,7 +37,7 @@ public final class Game implements Engine.Api {
 
   // ================= platform side
   /** A new drawing surface: at the start, and again if the phone took the graphics away. */
-  public void surface(G g) { this.g = ui.g = g; View.lost(); bikes = new Bikes(g); for (int i = 0; i < Bikes.COUNT; i++) if (paint(i) > 0) bikes.repaint(i, paint(i)); mini = new G.Img[Bikes.COUNT]; view = new View(g, bikes, e); shot = null; if (e.lvl != null) { view.reset(); } else dirtyArt = true; }
+  public void surface(G g) { this.g = ui.g = g; View.lost(); bikes = new Bikes(g); for (int i = 0; i < Bikes.COUNT; i++) if (paint(i) > 0) bikes.repaint(i, paint(i)); mini = new G.Img[Bikes.COUNT]; view = new View(g, bikes, e); drawn = false; fresh = true; shot = null; if (e.lvl != null) { view.reset(); } else dirtyArt = true; }
   private int paint(int k) { return (int) U.clamp(sv.get("paint." + k), 0, Bikes.PAINT.length - 1); }
   /** Which control each finger holds: finger id, control. */
   private final java.util.LinkedHashMap<Integer, Integer> fingers = new java.util.LinkedHashMap<Integer, Integer>(); private int menuFinger = -1;
@@ -49,7 +49,8 @@ public final class Game implements Engine.Api {
       if (phase == 0) { int i = padAt(x, y, 30); if (i >= 0) { fingers.put(id, i); pressPad(i); return; } }
       else if (fingers.containsKey(id)) { if (phase == 2) fingers.remove(id); else { int i = padAt(x, y, 1); if (i >= 0) fingers.put(id, i); } keys(); return; }
     } else fingers.remove(id);
-    if (phase == 0) { if (menuFinger >= 0 && menuFinger != id) return; menuFinger = id; ui.down(x, y); } else if (id == menuFinger) { if (phase == 1) ui.drag(x, y); else { ui.up(); menuFinger = -1; } }
+    if (phase == 0) { if (!drawn || menuFinger >= 0 && menuFinger != id) return; // on the title there is nothing to tap yet
+      menuFinger = id; ui.down(x, y); } else if (id == menuFinger) { if (phase == 1) ui.drag(x, y); else { ui.up(); menuFinger = -1; } }
   }
   /** The phone took the touch away (a call, a swipe from the edge): nothing was tapped. */
   public void cancel(int id) { fingers.remove(id); if (id == menuFinger) { menuFinger = -1; ui.held = false; } keys(); }
@@ -61,7 +62,7 @@ public final class Game implements Engine.Api {
   private void keys() { e.key.gas = holds(0); e.key.brake = holds(1); e.key.back = holds(2); e.key.fwd = holds(3); }
   private void letGo() { fingers.clear(); for (int i = 0; i < 4; i++) typed[i] = false; e.key.clear(); }
   /** The phone's back button. */
-  public void back() { if (loading > 0 || later != null) return; // the ride is just starting, or the result is about to show
+  public void back() { if (loading > 0 || !drawn || later != null) return; // the ride is just starting, or the result is about to show
     if (sheet >= 0 || climb >= 0) sheet = climb = -1; else if (run) pause(); else if (seen.equals("stop")) resume(); else if (seen.equals("end")) leave(); else if (seen.equals("draw") || seen.equals("code") || seen.equals("trails")) show("mine"); else if (!seen.equals("home")) show("home"); else { store(); host.quit(); } }
   /** The game went to the background. */
   public void hidden() { letGo(); away = true; if (run) pause(); synth.hush(); store(); }
@@ -83,9 +84,14 @@ public final class Game implements Engine.Api {
   public void trails(int i) { show("trails"); climb = i; trailTo = i; }
   private void daily() { int d = host.today(); Run r = new Run('d', Pieces.daily(d)); r.i = d; if (sv.get("day.date") == d) r.gh = ghost(sv.str("day.ghost")); play(r); }
   private int loading;
+  private final Slice slice = new Slice(); private boolean drawn, fresh;
+  /** Seconds a frame may go on making pictures before it lets the phone have its say; then the title is shown, and the next frame goes on. Without it everything is made at once. */ public void slice(double most) { slice.most = most; }
+  /** The phone waits for the drawing thread, or no longer: while it does, a frame ends after the piece of a picture at hand. From any thread. */ public void hurry(boolean on) { slice.asked = on; }
+  /** Nothing is being made or loaded: what is asked now happens at once. */
+  public boolean ready() { return drawn && loading == 0; }
   private void play(Run r) { later = null; cur = r; loading = 2; show("game"); }
   private void begin() {
-    Run r = cur; if (dirtyArt) dirtyArt = false; e.build(r.l); view.reset(); time = far = endT = recT = slow = 0; falls = got = camp = 0; lives = 3; missAt = -1; missN = 0; offer = false; over = wasDead = false; rec.clear(); if (shot != null) { shot.free(); shot = null; } if (r.kind == 'm') { camp = sv.get("mt.camp"); e.goCp(camp); } run = true; sinceStart = 0; tips = null; letGo();
+    Run r = cur; if (dirtyArt) dirtyArt = false; e.build(r.l); view.reset(); drawn = false; time = far = endT = recT = slow = 0; falls = got = camp = 0; lives = 3; missAt = -1; missN = 0; offer = false; over = wasDead = false; rec.clear(); if (shot != null) { shot.free(); shot = null; } if (r.kind == 'm') { camp = sv.get("mt.camp"); e.goCp(camp); } run = true; sinceStart = 0; tips = null; letGo();
     String n = r.kind == 'l' ? news(r.i) : ""; say(r.friend ? "اسبق " + trim(r.gh.t) + " ثانية!" : r.kind == 'e' ? "لوين بتوصل؟" : r.kind == 'm' ? "مخيم " + (r.i * Pieces.CAMPS + camp) : n.isEmpty() ? r.l.n : n); if (!n.isEmpty()) msgT = 2.4; if (r.kind == 'l' && sv.get("tip") == 0) tips = new boolean[] {true, true, true, true};
   }
   private static final int[] FIRST = new int[NEWS.length]; static { for (int k = 0; k < NEWS.length; k++) { FIRST[k] = -1; for (int i = 0; i < 100 && FIRST[k] < 0; i++) for (String p : Data.LEVELS[i].p.split("\\|")) if (p.trim().split(" ")[0].equals(NEWS[k][0])) { FIRST[k] = i; break; } } }
@@ -133,14 +139,16 @@ public final class Game implements Engine.Api {
   /** w x h screen units; insets keep clear of notches; dpr is dots per unit. */
   public void frame(G g, double w, double h, double left, double top, double right, double bottom, double dt, double dpr) {
     this.g = ui.g = g; W = w; H = h; sl = left; st = top; sr = right; sb = bottom; this.dpr = dpr; wide = h < 480 && w > h; dt = Math.min(.05, dt); double real = dt; clock += dt;
-    if (loading > 0) { splash(); if (--loading == 0) { begin(); if (away) pause(); } ui.endFrame(); return; }
-    if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); }
+    slice.begin(); if (loading > 0) { splash(); if (--loading == 0) { begin(); if (away) pause(); } ui.endFrame(); return; }
+    if (fresh) { fresh = false; if (slice.over() || slice.most < 5) { splash(); ui.endFrame(); return; } } // getting the graphics chip ready was enough for one frame
+    if (e.lvl == null) { cur = null; e.build(level(sv.next())); view.reset(); if (slice.over()) { splash(); ui.endFrame(); return; } }
+    if (!drawn) { view.bike = bike; if (!view.ready(w, h, zoom(), dpr, slice) || !bikes.ready(bike, slice)) { splash(); ui.endFrame(); return; } drawn = true; }
     if (run) dt = ride(dt, real); if (msgT > 0 && (msgT -= real) <= 0) msg = "";
     if (later != null && (wait -= real) <= 0) { Runnable r = later; later = null; r.run(); }
     boolean over3d = seen.equals("home") || seen.equals("game") || seen.equals("stop") || seen.equals("end");
     if (over3d) { if (!seen.equals("stop") && !seen.equals("end")) e.update(dt, run); // a paused or finished ride stands still
       if (run && endT > 0) { endT -= real; if (shot == null && endT < .5) snap(); if (endT <= 0) { endT = 0; gameOver(); } } if (snapNow) { snapNow = false; snap(); }
-      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, U.clamp(Math.min(w / 800, h / 520), .62, 1.25), dpr); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
+      view.bike = bike; view.hideBike = seen.equals("home"); view.mark = cur != null && cur.kind == 'e' && sv.num("far") > 60 ? sv.num("far") * 50 : -1e9; view.ghost = cur != null && cur.gh != null && (run || over) ? cur.gh.at(time) : null; if (view.ghost != null) view.ghostBike = cur.gh.bike; view.draw(g, w, h, zoom(), dpr); if (telemetry) { if (e.tele == null) e.record(600, true); TeleView.draw(g, e.tele, w, h); } }
     else { g.ink(Ui.SAND); g.rect(0, 0, w, h); }
     synth.motor(e.motor, e.pop(), run); synth.ride(e.ears, run);
     ui.blocked = sheet >= 0 || climb >= 0; boolean tab = seen.equals("trails"); for (String t : TAB) tab |= t.equals(seen);
@@ -149,6 +157,7 @@ public final class Game implements Engine.Api {
     if (!msg.isEmpty() && (seen.equals("game") || !over3d)) { double s = wide ? 36 : 44, y = H * .24, tw = g.measure(msg, s, G.HEAD); if (tw > W - 32) s *= (W - 32) / tw; ui.text(msg, W / 2, y + 2, s, G.HEAD, 0, U.alpha(Ui.INK, .9)); for (int i = 0; i < 8; i++) ui.text(msg, W / 2 + Math.cos(i * .785) * 2.2, y + Math.sin(i * .785) * 2.2, s, G.HEAD, 0, U.alpha(Ui.INK, .55)); ui.text(msg, W / 2, y, s, G.HEAD, 0, Ui.SAND); }
     ui.endFrame();
   }
+  private double zoom() { return U.clamp(Math.min(W / 800, H / 520), .62, 1.25); }
   private double ride(double dt, double real) {
     boolean dead = e.dead > 0; if (dead && !wasDead) slow = .42; wasDead = dead; if (slow > 0) { slow -= dt; dt *= .25; } time += dt; sinceStart += real; while (recT <= time && rec.size() < 900) { rec.add(new double[] {e.x(), e.y(), e.angle()}); recT += .2; }
     if (cur.kind == 'e') { double m = e.x() / 50 - 4, best = sv.num("far"); if (m > far) { if ((int) (m / 1000) > (int) (far / 1000) && lives < 3) { lives++; say("خوذة زيادة!"); } else if (best > 60 && far <= best && m > best) say("كسرت رقمك!"); far = m; } }
@@ -207,12 +216,12 @@ public final class Game implements Engine.Api {
   private void hero(double x, double y, double w, double h) { double s = Math.min(w / 145, h / 106); s = Math.min(s, 4.200); g.save(); g.translate(x + w / 2 + 2 * s, y + h / 2 + 34 * s); g.scale(s, s); g.ink(U.alpha(Ui.INK, .3)); g.begin(); g.ellipse(0, 19, 62, 5, 0); g.fill(); still.noRider = true; bikes.paint(g, bike, still.at(bikes.all[bike], .3)); g.restore(); }
   private final Bikes.Pose still = new Bikes.Pose();
   private void swap(int d) { bike = (bike + d + Bikes.COUNT) % Bikes.COUNT; miniTo = true; store(); }
-  // ---- small pictures of all bikes to choose from. One is painted each frame, so opening the screen never waits
+  // ---- small pictures of all bikes to choose from. At most one is painted each frame, and it may take a few frames
   private G.Img[] mini = new G.Img[Bikes.COUNT]; private final int[] miniPaint = new int[Bikes.COUNT]; private double miniX; private boolean miniTo = true; private final Bikes.Pose small = new Bikes.Pose();
   private boolean rows() { return !wide && H >= 700 && W < H; }
   int made() { return bikes.made(); }
   private double miniH() { return wide ? 50 : rows() ? 128 : 66; }
-  private void needMini() { int n = Bikes.COUNT; double k = Math.min(3, Math.max(1, dpr)); for (int i = 0; i < n; i++) if (mini[i] == null || miniPaint[i] != paint(i)) { if (mini[i] != null) mini[i].free(); mini[i] = g.make((int) (84 * k), (int) (56 * k)); miniPaint[i] = paint(i); small.noRider = true; bikes.need(i); G p = mini[i].pen(); p.save(); p.scale(k, k); p.translate(41.5, 39.5); p.scale(.68, .68); bikes.paint(p, i, small.at(bikes.all[i], .3)); p.restore(); mini[i].done(); break; } }
+  private void needMini() { int n = Bikes.COUNT; double k = Math.min(3, Math.max(1, dpr)); for (int i = 0; i < n; i++) if (mini[i] == null || miniPaint[i] != paint(i)) { if (!bikes.ready(i, slice)) break; if (mini[i] != null) mini[i].free(); mini[i] = g.make((int) (84 * k), (int) (56 * k)); miniPaint[i] = paint(i); small.noRider = true; bikes.need(i); G p = mini[i].pen(); p.save(); p.scale(k, k); p.translate(41.5, 39.5); p.scale(.68, .68); bikes.paint(p, i, small.at(bikes.all[i], .3)); p.restore(); mini[i].done(); break; } }
   private void minis(double x, double y, double w) {
     int n = Bikes.COUNT; boolean two = rows(); double gap = wide ? 6 : 8, cw = two ? Math.min(92, (w - gap * 3) / 4) : wide ? 62 : 76, ch = wide ? 44 : 54, tot = (two ? 4 : n) * (cw + gap) - gap, lim = Math.max(0, tot - w);
     needMini();

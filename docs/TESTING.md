@@ -24,7 +24,9 @@ GitHub Actions runs all of this on every push and pull request (`.github/workflo
 
 `Check fair` (Java) lets a rider in a hurry try each level up to 60 times on each bike: at least five of the eight bikes must beat the target time.
 
-The Java game has the same checks without a screen: `cd native && ./gradlew :tests:run --args=play` runs the whole app, with pause and finger cases and 72,000 careless touches.
+The Java game has the same checks without a screen: `cd native && ./gradlew :tests:run --args=play` runs the whole app, with pause and finger cases and 72,000 careless touches. It also opens the game and rides 80 times, most of them with one piece of a picture in each frame, while leaving, touching, turning and losing the graphics memory: no frame may finish more than two pictures, and the first screen and the ride must be drawn exactly as when everything is made at once.
+
+`native/tests/phone.sh` plays the real app on emulated phones. While the game opens it presses the home key after 0.2, 0.5, 1, 1.5, 2 and 3 seconds, turns the phone, and changes the theme of the phone; the same process must still be there and finish opening. It fails if one frame of opening takes 3.5 seconds or more, because Android's pause would then close the game (libGDX waits 4). It prints both times for each opening; the game before issue #36 took 3 to 10 seconds in one frame on the same phones.
 
 ## The automatic rider
 
