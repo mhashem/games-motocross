@@ -215,7 +215,7 @@ public final class Game implements Engine.Api {
   private void hero(double x, double y, double w, double h) { double s = Math.min(w / 145, h / 106); s = Math.min(s, 4.200); g.save(); g.translate(x + w / 2 + 2 * s, y + h / 2 + 34 * s); g.scale(s, s); g.ink(U.alpha(Ui.INK, .3)); g.begin(); g.ellipse(0, 19, 62, 5, 0); g.fill(); still.noRider = true; bikes.paint(g, bike, still.at(bikes.all[bike], .3)); g.restore(); }
   private final Bikes.Pose still = new Bikes.Pose();
   private void swap(int d) { bike = (bike + d + Bikes.COUNT) % Bikes.COUNT; miniTo = true; store(); }
-  // ---- small pictures of all bikes to choose from. At most one is painted each frame, and a slow phone takes a few frames for it, so opening the screen never waits
+  // ---- small pictures of all bikes to choose from. At most one is painted each frame, and it may take a few frames
   private G.Img[] mini = new G.Img[Bikes.COUNT]; private final int[] miniPaint = new int[Bikes.COUNT]; private double miniX; private boolean miniTo = true; private final Bikes.Pose small = new Bikes.Pose();
   private boolean rows() { return !wide && H >= 700 && W < H; }
   int made() { return bikes.made(); }
